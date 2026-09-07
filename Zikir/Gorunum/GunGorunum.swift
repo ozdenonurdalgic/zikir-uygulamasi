@@ -19,6 +19,8 @@ struct GunGorunum: View {
         NavigationStack {
             List {
                 Group {
+                    virdKarti
+
                     gunSecici
 
                     if !virt.not.isEmpty {
@@ -108,6 +110,69 @@ struct GunGorunum: View {
     /// Kaynağı âyet/hadise dayanan günler farklı simgeyle işaretlenir.
     private var kaynakliMi: Bool {
         virt.not.contains("Müslim") || virt.not.contains("Ebû Dâvûd") || virt.not.contains("Buhârî")
+    }
+
+    /// Vird programına giriş kartı. Sıralı bir program olduğu için ayrı ekranda
+    /// yürür; buradan durumu görünür ve tek dokunuşla kaldığı yerden devam eder.
+    private var virdKarti: some View {
+        Section {
+            NavigationLink {
+                VirdGorunum()
+            } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "list.bullet.rectangle.portrait")
+                            .foregroundStyle(tema.vurgu)
+                        Text(Virdler.ucKapi.baslik)
+                            .font(.headline)
+                            .foregroundStyle(tema.metin)
+                        Spacer()
+                        if depo.virdBugunTamam {
+                            Label("bugün tamam", systemImage: "checkmark.seal.fill")
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(.green)
+                        } else if depo.virdSerisi > 0 {
+                            Text("\(depo.virdSerisi) gün")
+                                .font(.caption2.monospacedDigit().weight(.medium))
+                                .foregroundStyle(tema.vurgu)
+                        }
+                    }
+
+                    Text(Virdler.ucKapi.ozet)
+                        .font(.footnote)
+                        .foregroundStyle(tema.ikincilMetin)
+
+                    HStack(spacing: 10) {
+                        Text("\(Virdler.ucKapi.adimSayisi) adım")
+                        Text("·")
+                        Text("\(Virdler.ucKapi.toplamAdet) zikir")
+                        if !depo.virdBugunTamam, depo.virdOkunanToplam > 0 {
+                            Text("·")
+                            Text("kaldığın yer: \(depo.virdDurumu.adimIndeksi + 1). adım")
+                                .foregroundStyle(tema.vurgu)
+                        }
+                    }
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(tema.ucuncuMetin)
+
+                    if !depo.virdBugunTamam, depo.virdIlerlemeOrani > 0 {
+                        GeometryReader { olcu in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(tema.dolgu)
+                                Capsule().fill(tema.vurgu)
+                                    .frame(width: olcu.size.width * depo.virdIlerlemeOrani)
+                            }
+                        }
+                        .frame(height: 4)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        } header: {
+            Text("Vird")
+        } footer: {
+            Text("Sıralı program: açılış, üç kapı, kapanış. Her gün aynı vakitte tutulması adetten önemlidir.")
+        }
     }
 
     private var gunSecici: some View {

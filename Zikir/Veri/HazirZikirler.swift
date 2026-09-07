@@ -346,7 +346,7 @@ enum HazirZikirler {
     ]
 
     /// Yerleşik (silinemeyen) zikirlerin tamamı.
-    static let hepsi: [Zikir] = temel + EsmaulHusna.hepsi + vakit
+    static let hepsi: [Zikir] = temel + EsmaulHusna.hepsi + vakit + Virdler.zikirler
 
     static func bul(_ id: String) -> Zikir? { hepsi.first { $0.id == id } }
 }

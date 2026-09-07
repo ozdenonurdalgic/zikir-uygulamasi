@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DF74E6777A8B285CAE42D7AD /* VirdGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4CF9F7319CC317E410BAB36 /* VirdGorunum.swift */; };
+		CB72FA7B1FFFF6268CB9F271 /* Virdler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C43B27F52E7B6B92BD1477DD /* Virdler.swift */; };
+		093AA4789B1B0643261DD80E /* Vird.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12957E46CCD5DAD081435EC1 /* Vird.swift */; };
 		E214B2FDC226A304CE1EC259 /* Tema.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C28D27F4AD76E7E146B8E1E /* Tema.swift */; };
 		125893D098B1ECC72217CE46 /* Ayarlar.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8E917A52FA69CC7B24D78E6 /* Ayarlar.swift */; };
 		21E185A7DEFA8930AC009FB6 /* Zikir.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31DBB76EBB78E7908F911787 /* Zikir.swift */; };
@@ -30,6 +33,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		E4CF9F7319CC317E410BAB36 /* VirdGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirdGorunum.swift; sourceTree = "<group>"; };
+		C43B27F52E7B6B92BD1477DD /* Virdler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Virdler.swift; sourceTree = "<group>"; };
+		12957E46CCD5DAD081435EC1 /* Vird.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vird.swift; sourceTree = "<group>"; };
 		5C28D27F4AD76E7E146B8E1E /* Tema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tema.swift; sourceTree = "<group>"; };
 		02974E6D06B897436BF7C3BB /* SayacGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SayacGorunum.swift; sourceTree = "<group>"; };
 		1EB089C3731AC1DD81E18687 /* ZikirDepo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZikirDepo.swift; sourceTree = "<group>"; };
@@ -69,6 +75,7 @@
 			children = (
 				F38A84104CF9E262CFCD2FA8 /* EsmaulHusna.swift */,
 				6621F94A7FCA8A5842607BAD /* GunZikirleri.swift */,
+				C43B27F52E7B6B92BD1477DD /* Virdler.swift */,
 				8CCF6429A7B0091DBF569D4A /* HazirZikirler.swift */,
 			);
 			path = Veri;
@@ -79,6 +86,7 @@
 			children = (
 				E8E917A52FA69CC7B24D78E6 /* Ayarlar.swift */,
 				84E2862BBA09CC9000EC6345 /* Ebced.swift */,
+				12957E46CCD5DAD081435EC1 /* Vird.swift */,
 				5C28D27F4AD76E7E146B8E1E /* Tema.swift */,
 				31DBB76EBB78E7908F911787 /* Zikir.swift */,
 			);
@@ -108,6 +116,7 @@
 				9C18F430EAA7020CF3AC742E /* IstatistikGorunum.swift */,
 				7B96E0E7A949E41CF2777108 /* KokGorunum.swift */,
 				02974E6D06B897436BF7C3BB /* SayacGorunum.swift */,
+				E4CF9F7319CC317E410BAB36 /* VirdGorunum.swift */,
 				3E746210495D8DBAF3BE80C7 /* YeniZikirGorunum.swift */,
 				5300FF5D51201AE85FB460D8 /* ZikirListesiGorunum.swift */,
 			);
@@ -219,14 +228,17 @@
 				DCD535EB1FFE1AC0710DDB0D /* IstatistikGorunum.swift in Sources */,
 				AE0E92F7A40EC1A1C94466D9 /* KokGorunum.swift in Sources */,
 				B7A484CC189CDFFC683F28AD /* SayacGorunum.swift in Sources */,
+				DF74E6777A8B285CAE42D7AD /* VirdGorunum.swift in Sources */,
 				B946490D21FFF4830BFEB53D /* YeniZikirGorunum.swift in Sources */,
 				3C8E20397CB29C233A428D3D /* ZikirListesiGorunum.swift in Sources */,
 				125893D098B1ECC72217CE46 /* Ayarlar.swift in Sources */,
 				84B42FC9BE26ED46EAC30E95 /* Ebced.swift in Sources */,
+				093AA4789B1B0643261DD80E /* Vird.swift in Sources */,
 				E214B2FDC226A304CE1EC259 /* Tema.swift in Sources */,
 				21E185A7DEFA8930AC009FB6 /* Zikir.swift in Sources */,
 				B1ABEC6F30235EBCD9EB65A0 /* EsmaulHusna.swift in Sources */,
 				BF4870EEFE6A21B4F2FDDD38 /* GunZikirleri.swift in Sources */,
+				CB72FA7B1FFFF6268CB9F271 /* Virdler.swift in Sources */,
 				853156B5D85C99703C0A0CFE /* HazirZikirler.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

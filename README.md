@@ -150,6 +150,41 @@ Zikir/
 Proje `.xcodeproj` dosyası klasik biçimde üretildi (objectVersion 56), Xcode 15 ve 16
 ile açılır. Yeni bir Swift dosyası eklersen Xcode'a sürükleyip bırakman yeterli.
 
+## Vird — Üç Kapı
+
+Tek tek zikirlerden ayrı olarak **sıralı bir program**. *Günün Virdi* sekmesinin
+başındaki karttan girilir, kaldığı yerden devam eder.
+
+| Bölüm | Adım | Adet |
+|---|---|---|
+| Açılış — istiğfar ve salavât | 2 | 36 |
+| **Kıyâm kapısı** — ertelemeyi kesen | 4 | 173 |
+| **Fetih kapısı** — kavrayış | 4 | 173 |
+| **Sekîne kapısı** — anksiyete ve vesvese | 6 | 138 |
+| Kapanış — salavât ve sebat | 2 | 12 |
+| | **18** | **532** |
+
+Merkezinde *Yâ Hayyu yâ Kayyûm* durur: Kayyûm, kıyâm kökünden gelir — ayakta duran ve
+ayakta tutan. Ertelemenin kelime olarak zıddı.
+
+Ekran adımı adıma götürür: her adımın hedefi sabittir, hedefe varınca yeşile döner ve
+"Sonraki adım" düğmesi öne çıkar. Sayma etkileşimi ve titreşim ayarları sayaç ekranıyla
+aynı yerden okunur. Menüden bütün adımların listesine atlanabilir, ölçü/vakit/devam
+notlarına bakılabilir, gün baştan alınabilir.
+
+**Devam takibi.** Metnin kendi vurgusu adette değil devamda olduğu için, uygulama günlük
+tamamlamayı ve kesintisiz seriyi tutar; bitişte son 30 günün şeridi görünür. Gün değişince
+ilerleme kendiliğinden başa alınır.
+
+**İstatistik bağı.** Her adım, karşılığı olan zikire bağlıdır (ör. "Yâ Bâis" adımı
+`esma-49`'a). Virdde çekilen sayılar o zikirin günlük toplamına işlenir; vird dışında
+tutulanlarla aynı yerde birikir. Virdde geçip listede karşılığı olmayan yedi isim
+(*Yâ Kaviyyu yâ Metîn*, acz-kesel duası, *Rabbi zidnî ilmâ* gibi) zikir listesine de
+eklendi — tek başına da çekilebilirler.
+
+**Ölçü notu.** Program bilerek cemâlî ağırlıklıdır; celâlî isimlerin yüksek adetlerle ve
+rehbersiz çekilmesinin kabz verdiği uyarısı uygulamanın içinde yazılıdır.
+
 ## Temalar
 
 Ayarlar → Görünüm'deki yatay şeritten seçilir. Yedi tema var:

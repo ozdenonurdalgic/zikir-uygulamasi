@@ -25,6 +25,9 @@ private struct DiskVerisi: Codable {
     var seciliZikirID: String = "temel-subhanallah"
     /// Yerleşik zikirlerin hedefini kullanıcı değiştirdiyse burada tutulur.
     var ozelHedefler: [String: Int] = [:]
+    var virdDurumu: VirdDurumu = .bos
+    /// Virdin tamamlandığı günler ("yyyy-MM-dd") — devam serisi buradan hesaplanır.
+    var virdTamamlananGunler: [String] = []
 }
 
 // MARK: - Depo
@@ -40,6 +43,8 @@ final class ZikirDepo: ObservableObject {
     @Published var favoriler: Set<String> = []
     @Published var seciliZikirID: String = "temel-subhanallah"
     @Published private(set) var ozelHedefler: [String: Int] = [:]
+    @Published private(set) var virdDurumu: VirdDurumu = .bos
+    @Published private(set) var virdTamamlananGunler: Set<String> = []
 
     @Published var ayarlar: Ayarlar = .varsayilan {
         didSet { if !yukleniyor, ayarlar != oldValue { kaydetGecikmeli() } }
@@ -258,6 +263,142 @@ final class ZikirDepo: ObservableObject {
         kaydetGecikmeli()
     }
 
+    // MARK: - Vird
+
+    /// Şu an takip edilen vird.
+    var aktifVird: Vird { Virdler.vird(virdDurumu.virdID) ?? Virdler.ucKapi }
+
+    /// Gün değiştiyse ilerlemeyi başa alır. Vird ekranı açılırken çağrılır.
+    func virdiHazirla() {
+        let bugun = gunAnahtari()
+        guard virdDurumu.gun != bugun else { return }
+        virdDurumu = VirdDurumu(
+            virdID: virdDurumu.virdID,
+            gun: bugun,
+            adimIndeksi: 0,
+            adimSayaci: 0,
+            tamamlandi: false
+        )
+        kaydetGecikmeli()
+    }
+
+    /// Üzerinde bulunulan adım.
+    var virdAdimi: VirdAdimi? { aktifVird.adim(virdDurumu.adimIndeksi) }
+
+    var virdBugunTamam: Bool { virdTamamlananGunler.contains(gunAnahtari()) }
+
+    /// Bugün virdde okunan toplam adet (tamamlanan adımlar + o anki sayaç).
+    var virdOkunanToplam: Int {
+        aktifVird.adimOncesiToplam(virdDurumu.adimIndeksi) + virdDurumu.adimSayaci
+    }
+
+    var virdIlerlemeOrani: Double {
+        let toplam = aktifVird.toplamAdet
+        guard toplam > 0 else { return 0 }
+        return min(1, Double(virdOkunanToplam) / Double(toplam))
+    }
+
+    /// Vird adımını bir artırır. Sayım, adımın bağlı olduğu zikirin günlük
+    /// toplamına da işlenir; böylece vird dışında tutulanlarla aynı yerde birikir.
+    @discardableResult
+    func virdArtir() -> VurusSonucu {
+        guard let adim = virdAdimi else { return .normal }
+        let yeni = virdDurumu.adimSayaci + 1
+        virdDurumu.adimSayaci = yeni
+
+        if let zikirID = adim.zikirID {
+            gunlugeEkle(zikirID: zikirID, adet: 1)
+        }
+        kaydetGecikmeli()
+
+        if yeni >= adim.adet { return .hedef }
+        let aralik = ayarlar.dorukAraligi
+        if aralik > 0, yeni % aralik == 0 { return .doruk(yeni / aralik) }
+        return .normal
+    }
+
+    @discardableResult
+    func virdAzalt() -> Bool {
+        guard let adim = virdAdimi, virdDurumu.adimSayaci > 0 else { return false }
+        virdDurumu.adimSayaci -= 1
+        if let zikirID = adim.zikirID { gunlugeEkle(zikirID: zikirID, adet: -1) }
+        kaydetGecikmeli()
+        return true
+    }
+
+    /// Sonraki adıma geçer. Son adımdaysa virdi tamamlar.
+    func virdSonraki() {
+        let sonIndeks = aktifVird.adimSayisi - 1
+        if virdDurumu.adimIndeksi >= sonIndeks {
+            virdTamamla()
+        } else {
+            virdDurumu.adimIndeksi += 1
+            virdDurumu.adimSayaci = 0
+            kaydetGecikmeli()
+        }
+    }
+
+    func virdOnceki() {
+        guard virdDurumu.adimIndeksi > 0 else { return }
+        virdDurumu.adimIndeksi -= 1
+        virdDurumu.adimSayaci = 0
+        virdDurumu.tamamlandi = false
+        kaydetGecikmeli()
+    }
+
+    func virdAdimaGit(_ indeks: Int) {
+        guard indeks >= 0, indeks < aktifVird.adimSayisi else { return }
+        virdDurumu.adimIndeksi = indeks
+        virdDurumu.adimSayaci = 0
+        kaydetGecikmeli()
+    }
+
+    private func virdTamamla() {
+        virdDurumu.tamamlandi = true
+        virdTamamlananGunler.insert(gunAnahtari())
+        kaydetHemen()
+    }
+
+    /// Bugünkü ilerlemeyi başa alır (tamamlanan günler silinmez).
+    func virdSifirla() {
+        virdDurumu = VirdDurumu(
+            virdID: virdDurumu.virdID,
+            gun: gunAnahtari(),
+            adimIndeksi: 0,
+            adimSayaci: 0,
+            tamamlandi: false
+        )
+        kaydetHemen()
+    }
+
+    /// Virdin kesintisiz tamamlandığı gün sayısı. Metnin kendi vurgusu:
+    /// semere adette değil devamdadır.
+    var virdSerisi: Int {
+        let takvim = Calendar.current
+        var gun = takvim.startOfDay(for: Date())
+        if !virdTamamlananGunler.contains(gunAnahtari(gun)) {
+            guard let dun = takvim.date(byAdding: .day, value: -1, to: gun) else { return 0 }
+            gun = dun
+        }
+        var sayi = 0
+        while virdTamamlananGunler.contains(gunAnahtari(gun)) {
+            sayi += 1
+            guard let onceki = takvim.date(byAdding: .day, value: -1, to: gun) else { break }
+            gun = onceki
+        }
+        return sayi
+    }
+
+    /// Son 30 günün hangilerinde vird tamamlandı — küçük şerit için.
+    func virdSonGunler(_ gunSayisi: Int = 30) -> [(tarih: Date, tamam: Bool)] {
+        let takvim = Calendar.current
+        let bugun = takvim.startOfDay(for: Date())
+        return (0..<gunSayisi).reversed().compactMap { geri in
+            guard let tarih = takvim.date(byAdding: .day, value: -geri, to: bugun) else { return nil }
+            return (tarih, virdTamamlananGunler.contains(gunAnahtari(tarih)))
+        }
+    }
+
     // MARK: - İstatistik
 
     static let gunBicimi: DateFormatter = {
@@ -390,6 +531,8 @@ final class ZikirDepo: ObservableObject {
         favoriler = Set(disk.favoriler)
         seciliZikirID = disk.seciliZikirID
         ozelHedefler = disk.ozelHedefler
+        virdDurumu = disk.virdDurumu
+        virdTamamlananGunler = Set(disk.virdTamamlananGunler)
     }
 
     private func anlikGoruntu() -> DiskVerisi {
@@ -402,7 +545,9 @@ final class ZikirDepo: ObservableObject {
             gunVirdleri: gunVirdleri,
             favoriler: Array(favoriler),
             seciliZikirID: seciliZikirID,
-            ozelHedefler: ozelHedefler
+            ozelHedefler: ozelHedefler,
+            virdDurumu: virdDurumu,
+            virdTamamlananGunler: Array(virdTamamlananGunler)
         )
     }
 
