@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct YeniZikirGorunum: View {
+    @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
     @Environment(\.dismiss) private var kapat
 
@@ -28,60 +29,65 @@ struct YeniZikirGorunum: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Zikir") {
-                    TextField("Okunuş (ör. Yâ Latîf)", text: $okunus)
-                        .textInputAutocapitalization(.words)
+                Group {
+                    Section("Zikir") {
+                        TextField("Okunuş (ör. Yâ Latîf)", text: $okunus)
+                            .textInputAutocapitalization(.words)
 
-                    TextField("Arapça yazım", text: $arapca)
-                        .font(.system(size: 22))
-                        .environment(\.layoutDirection, .rightToLeft)
+                        TextField("Arapça yazım", text: $arapca)
+                            .font(.system(size: 22))
+                            .environment(\.layoutDirection, .rightToLeft)
 
-                    TextField("Anlamı", text: $anlam, axis: .vertical)
-                        .lineLimit(1...3)
+                        TextField("Anlamı", text: $anlam, axis: .vertical)
+                            .lineLimit(1...3)
 
-                    TextField("Kaynak (isteğe bağlı)", text: $kaynak)
-                }
+                        TextField("Kaynak (isteğe bağlı)", text: $kaynak)
+                    }
 
-                Section {
-                    Toggle(isOn: $hedefiEbcedeBagla) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Hedef = ebced değeri")
-                            if Ebced.gecerliMi(arapca) {
-                                Text("Ebced-i kebîr: \(Ebced.kokKebir(arapca))")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                Text("Arapça yazımı gir ki ebced hesaplanabilsin.")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                    Section {
+                        Toggle(isOn: $hedefiEbcedeBagla) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Hedef = ebced değeri")
+                                if Ebced.gecerliMi(arapca) {
+                                    Text("Ebced-i kebîr: \(Ebced.kokKebir(arapca))")
+                                        .font(.caption)
+                                        .foregroundStyle(tema.ikincilMetin)
+                                } else {
+                                    Text("Arapça yazımı gir ki ebced hesaplanabilsin.")
+                                        .font(.caption)
+                                        .foregroundStyle(tema.ikincilMetin)
+                                }
                             }
                         }
-                    }
-                    .disabled(!Ebced.gecerliMi(arapca))
+                        .disabled(!Ebced.gecerliMi(arapca))
 
-                    if !hedefiEbcedeBagla {
-                        HStack {
-                            Text("Hedef")
-                            Spacer()
-                            TextField("0", text: $hedefMetni)
-                                .keyboardType(.numberPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 90)
-                        }
-                        HStack(spacing: 8) {
-                            ForEach([33, 99, 100, 313, 500, 1000], id: \.self) { sayi in
-                                Button("\(sayi)") { hedefMetni = "\(sayi)" }
-                                    .buttonStyle(.bordered)
-                                    .font(.caption)
+                        if !hedefiEbcedeBagla {
+                            HStack {
+                                Text("Hedef")
+                                Spacer()
+                                TextField("0", text: $hedefMetni)
+                                    .keyboardType(.numberPad)
+                                    .multilineTextAlignment(.trailing)
+                                    .frame(width: 90)
+                            }
+                            HStack(spacing: 8) {
+                                ForEach([33, 99, 100, 313, 500, 1000], id: \.self) { sayi in
+                                    Button("\(sayi)") { hedefMetni = "\(sayi)" }
+                                        .buttonStyle(.bordered)
+                                        .font(.caption)
+                                }
                             }
                         }
+                    } header: {
+                        Text("Hedef")
+                    } footer: {
+                        Text(hedef > 0 ? "Hedef: \(hedef). 0 girersen hedefsiz (serbest) sayar." : "Hedefsiz — sayaç sınırsız artar.")
                     }
-                } header: {
-                    Text("Hedef")
-                } footer: {
-                    Text(hedef > 0 ? "Hedef: \(hedef). 0 girersen hedefsiz (serbest) sayar." : "Hedefsiz — sayaç sınırsız artar.")
+            
                 }
+                .temaliSatir(tema)
             }
+            .temaliListe(tema)
             .navigationTitle(duzenlenen == nil ? "Yeni Zikir" : "Zikri Düzenle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct EbcedGorunum: View {
+    @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
 
     var baslangicMetni: String = ""
@@ -39,16 +40,21 @@ struct EbcedGorunum: View {
     private var icerik: some View {
         Group {
             List {
-                girisBolumu
-                if Ebced.gecerliMi(metin) {
-                    sonucBolumu
-                    dokumBolumu
-                    if !esdegerEsmalar.isEmpty { esdegerBolumu }
+                Group {
+                    girisBolumu
+                    if Ebced.gecerliMi(metin) {
+                        sonucBolumu
+                        dokumBolumu
+                        if !esdegerEsmalar.isEmpty { esdegerBolumu }
+                    }
+                    tabloBolumu
+                    aciklamaBolumu
+            
                 }
-                tabloBolumu
-                aciklamaBolumu
+                .temaliSatir(tema)
             }
             .listStyle(.insetGrouped)
+            .temaliListe(tema)
             .navigationTitle("Ebced Hesabı")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -87,7 +93,7 @@ struct EbcedGorunum: View {
                     Text("Harf-i tarifi (ال) sayma")
                     Text("Esmâ değerleri gelenekte tarifsiz köke göre verilir.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tema.ikincilMetin)
                 }
             }
         } header: {
@@ -110,7 +116,7 @@ struct EbcedGorunum: View {
                     .animation(.snappy(duration: 0.2), value: kebir)
                 Text("ebced-i kebîr")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tema.ikincilMetin)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
@@ -142,18 +148,18 @@ struct EbcedGorunum: View {
                             .font(.system(size: 24))
                         Text("\(harf.deger)")
                             .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(tema.ikincilMetin)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .background(tema.dolgu, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
             }
             .padding(.vertical, 4)
 
             Text(dokum.map { "\($0.deger)" }.joined(separator: " + ") + " = \(kebir)")
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tema.ikincilMetin)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -181,18 +187,18 @@ struct EbcedGorunum: View {
                             Text(String(harf)).font(.system(size: 20))
                             Text("\(Ebced.kebirTablosu[harf] ?? 0)")
                                 .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(tema.ikincilMetin)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
-                        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .background(tema.dolgu, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                 }
                 .padding(.vertical, 6)
 
                 Text("Meşrikî tertip: أبجد هوز حطي كلمن سعفص قرشت ثخذ ضظغ")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tema.ikincilMetin)
             }
         }
     }
@@ -234,7 +240,7 @@ struct EbcedGorunum: View {
                             Text(String(harf))
                                 .font(.system(size: 20))
                                 .frame(maxWidth: .infinity, minHeight: 38)
-                                .background(Color(.secondarySystemBackground),
+                                .background(tema.kart,
                                             in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                         }
                         .buttonStyle(.plain)
@@ -248,7 +254,7 @@ struct EbcedGorunum: View {
                 } label: {
                     Image(systemName: "space")
                         .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(Color(.secondarySystemBackground),
+                        .background(tema.kart,
                                     in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -259,7 +265,7 @@ struct EbcedGorunum: View {
                 } label: {
                     Image(systemName: "delete.left")
                         .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(Color(.secondarySystemBackground),
+                        .background(tema.kart,
                                     in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -271,7 +277,7 @@ struct EbcedGorunum: View {
                     Text("Temizle")
                         .font(.footnote)
                         .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(Color(.secondarySystemBackground),
+                        .background(tema.kart,
                                     in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 .buttonStyle(.plain)

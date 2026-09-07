@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct SayacGorunum: View {
+    @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
 
     @State private var seciciAcik = false
@@ -16,7 +17,6 @@ struct SayacGorunum: View {
     @State private var nabiz: CGFloat = 1
     @State private var parilti: Double = 0
 
-    private var tema: UygulamaTemas { depo.ayarlar.tema }
 
     private var zikir: Zikir { depo.seciliZikir }
     private var sayi: Int { depo.sayac(zikir.id) }
@@ -40,7 +40,7 @@ struct SayacGorunum: View {
                 saymaBolgesi
                 altCubuk
             }
-            .background(Color(.systemBackground))
+            .background(tema.zemin)
             .navigationTitle("Zikirmatik")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -51,7 +51,7 @@ struct SayacGorunum: View {
                     } label: {
                         Image(systemName: depo.favoriler.contains(zikir.id) ? "star.fill" : "star")
                     }
-                    .tint(depo.favoriler.contains(zikir.id) ? .yellow : .accentColor)
+                    .tint(depo.favoriler.contains(zikir.id) ? .yellow : tema.vurgu)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { AyarlarGorunum() } label: {
@@ -106,10 +106,10 @@ struct SayacGorunum: View {
                     Image(systemName: "chevron.down")
                         .font(.caption2.weight(.semibold))
                 }
-                .foregroundStyle(.primary)
+                .foregroundStyle(tema.metin)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
-                .background(Color(.secondarySystemBackground), in: Capsule())
+                .background(tema.kart, in: Capsule())
             }
             .buttonStyle(.plain)
 
@@ -124,7 +124,7 @@ struct SayacGorunum: View {
             if depo.ayarlar.anlamGoster, !zikir.anlam.isEmpty {
                 Text(zikir.anlam)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tema.ikincilMetin)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .padding(.horizontal, 28)
@@ -135,7 +135,7 @@ struct SayacGorunum: View {
                     if !zikir.etiket.isEmpty {
                         Text(zikir.etiket)
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(tema.vurgu)
                     }
                     KaynakEtiketi(kaynak: zikir.kaynak)
                 }
@@ -160,7 +160,7 @@ struct SayacGorunum: View {
     /// Dokunma ve sürüklemenin ortak hedefi: ekranın orta bölümünün tamamı.
     private var saymaAlani: some View {
         ZStack {
-            Color(.systemBackground)
+            tema.zemin
             halka
             if suruklemeAktif { suruklemeIpucu }
         }
@@ -182,19 +182,19 @@ struct SayacGorunum: View {
     private var halka: some View {
         ZStack {
             Circle()
-                .stroke(Color(.tertiarySystemFill), lineWidth: 14)
+                .stroke(tema.dolgu, lineWidth: 14)
 
             Circle()
                 .trim(from: 0, to: ilerleme)
                 .stroke(
-                    hedefTamam ? Color.green : tema.halka,
+                    hedefTamam ? Color.green : tema.vurgu,
                     style: StrokeStyle(lineWidth: 14, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
                 .animation(.easeOut(duration: 0.18), value: ilerleme)
 
             Circle()
-                .stroke(tema.halka, lineWidth: 14)
+                .stroke(tema.vurgu, lineWidth: 14)
                 .opacity(parilti)
                 .blur(radius: 6)
 
@@ -204,20 +204,20 @@ struct SayacGorunum: View {
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(gosterilenSayi)))
                     .animation(.snappy(duration: 0.16), value: gosterilenSayi)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(tema.metin)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
 
                 if zikir.hedef > 0 {
                     Text(depo.ayarlar.kalaniGoster ? "kalan · hedef \(zikir.hedef)" : "hedef \(zikir.hedef)")
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tema.ikincilMetin)
                 }
 
                 if bugunkuAdet > 0 {
                     Text("bugün \(bugunkuAdet)")
                         .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(tema.ucuncuMetin)
                 }
             }
             .padding(30)
@@ -248,11 +248,11 @@ struct SayacGorunum: View {
         VStack {
             Image(systemName: depo.ayarlar.suruklemeTersCevir ? "chevron.compact.down" : "chevron.compact.up")
                 .font(.system(size: 34, weight: .light))
-                .foregroundStyle(Color.accentColor.opacity(0.55))
+                .foregroundStyle(tema.vurgu.opacity(0.55))
             Spacer()
             Image(systemName: depo.ayarlar.suruklemeTersCevir ? "chevron.compact.up" : "chevron.compact.down")
                 .font(.system(size: 34, weight: .light))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(tema.ucuncuMetin)
         }
         .padding(.vertical, 24)
         .allowsHitTesting(false)
@@ -265,7 +265,7 @@ struct SayacGorunum: View {
         VStack(spacing: 12) {
             Text(depo.ayarlar.saymaModu.aciklama)
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(tema.ucuncuMetin)
 
             HStack(spacing: 10) {
                 Button {
@@ -344,16 +344,37 @@ struct SayacGorunum: View {
                 if !suruklemeAktif {
                     withAnimation(.easeOut(duration: 0.15)) { suruklemeAktif = true }
                 }
-                // Her dokunuş+flick hareketinde yalnızca bir kere say.
-                guard !flickSayildi else { return }
                 let esik = max(12, depo.ayarlar.suruklemeEsigi)
-                let yer = deger.translation.height
-                if yer <= -esik {
+
+                guard depo.ayarlar.suruklemeCoklu else {
+                    // Varsayılan: her dokunuş+flick hareketi yalnızca bir kere sayar.
+                    // Parmak kalkana kadar kilitli kalır.
+                    guard !flickSayildi else { return }
+                    let yer = deger.translation.height
+                    if yer <= -esik {
+                        yukariHareket()
+                        flickSayildi = true
+                    } else if yer >= esik {
+                        asagiHareket()
+                        flickSayildi = true
+                    }
+                    return
+                }
+
+                // Çoklu mod: parmak kalkmadan da her eşikte bir sayar (tespih çevirir gibi).
+                var yer = deger.translation.height - suruklemeTabani
+                var guvenlik = 0
+                while yer <= -esik, guvenlik < 40 {
                     yukariHareket()
-                    flickSayildi = true
-                } else if yer >= esik {
+                    suruklemeTabani -= esik
+                    yer += esik
+                    guvenlik += 1
+                }
+                while yer >= esik, guvenlik < 40 {
                     asagiHareket()
-                    flickSayildi = true
+                    suruklemeTabani += esik
+                    yer -= esik
+                    guvenlik += 1
                 }
             }
             .onEnded { _ in

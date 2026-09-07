@@ -4,15 +4,16 @@ import SwiftUI
 
 /// Arapça metni sistem yazı tipiyle, sağdan sola ve okunaklı satır aralığıyla gösterir.
 struct ArapcaMetin: View {
+    @Environment(\.tema) private var tema
     let metin: String
     var boyut: CGFloat = 34
     var agirlik: Font.Weight = .regular
-    var renk: Color = .primary
+    var renk: Color? = nil
 
     var body: some View {
         Text(metin)
             .font(.system(size: boyut, weight: agirlik))
-            .foregroundStyle(renk)
+            .foregroundStyle(renk ?? tema.metin)
             .multilineTextAlignment(.center)
             .lineSpacing(boyut * 0.42)
             .environment(\.layoutDirection, .rightToLeft)
@@ -23,6 +24,7 @@ struct ArapcaMetin: View {
 // MARK: - Ebced rozeti
 
 struct EbcedRozeti: View {
+    @Environment(\.tema) private var tema
     let deger: Int
     var baslik: String = "ebced"
 
@@ -30,20 +32,21 @@ struct EbcedRozeti: View {
         HStack(spacing: 4) {
             Text(baslik)
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tema.ikincilMetin)
             Text("\(deger)")
                 .font(.caption.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(tema.metin)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(Color(.tertiarySystemFill), in: Capsule())
+        .background(tema.dolgu, in: Capsule())
     }
 }
 
 // MARK: - Kaynak etiketi
 
 struct KaynakEtiketi: View {
+    @Environment(\.tema) private var tema
     let kaynak: String
 
     var body: some View {
@@ -54,7 +57,7 @@ struct KaynakEtiketi: View {
                 Text(kaynak)
                     .font(.caption2)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(tema.ikincilMetin)
         }
     }
 }
@@ -62,6 +65,7 @@ struct KaynakEtiketi: View {
 // MARK: - Liste satırı
 
 struct ZikirSatiri: View {
+    @Environment(\.tema) private var tema
     let zikir: Zikir
     var sayac: Int? = nil
     var ebcedGoster: Bool = true
@@ -73,7 +77,7 @@ struct ZikirSatiri: View {
                 HStack(spacing: 6) {
                     Text(zikir.baslik)
                         .font(.body.weight(.medium))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(tema.metin)
                         .lineLimit(1)
                     if favoriMi {
                         Image(systemName: "star.fill")
@@ -85,7 +89,7 @@ struct ZikirSatiri: View {
                 if !zikir.arapca.isEmpty {
                     Text(zikir.arapca)
                         .font(.system(size: 17))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tema.ikincilMetin)
                         .lineLimit(1)
                         .environment(\.layoutDirection, .rightToLeft)
                 }
@@ -93,7 +97,7 @@ struct ZikirSatiri: View {
                 if !zikir.anlam.isEmpty {
                     Text(zikir.anlam)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tema.ikincilMetin)
                         .lineLimit(2)
                 }
             }
@@ -104,11 +108,11 @@ struct ZikirSatiri: View {
                 if let sayac, sayac > 0 {
                     Text("\(sayac)")
                         .font(.callout.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(tema.vurgu)
                 } else if zikir.hedef > 0 {
                     Text("\(zikir.hedef)")
                         .font(.callout.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tema.ikincilMetin)
                 }
                 if ebcedGoster, zikir.ebced > 0 {
                     EbcedRozeti(deger: zikir.ebced)
@@ -122,6 +126,7 @@ struct ZikirSatiri: View {
 // MARK: - Bilgi kartı
 
 struct BilgiKarti: View {
+    @Environment(\.tema) private var tema
     let metin: String
     var simge: String = "info.circle"
 
@@ -129,21 +134,22 @@ struct BilgiKarti: View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: simge)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tema.ikincilMetin)
             Text(metin)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tema.ikincilMetin)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(tema.kart, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
 // MARK: - İstatistik kutusu
 
 struct IstatistikKutusu: View {
+    @Environment(\.tema) private var tema
     let baslik: String
     let deger: String
     var altBaslik: String? = nil
@@ -155,25 +161,25 @@ struct IstatistikKutusu: View {
                 if let simge {
                     Image(systemName: simge)
                         .font(.caption)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(tema.vurgu)
                 }
                 Text(baslik)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tema.ikincilMetin)
             }
             Text(deger)
                 .font(.title2.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(tema.metin)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
             if let altBaslik {
                 Text(altBaslik)
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(tema.ucuncuMetin)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(tema.kart, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }

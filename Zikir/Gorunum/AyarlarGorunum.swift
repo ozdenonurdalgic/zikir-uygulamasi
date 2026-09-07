@@ -1,18 +1,25 @@
 import SwiftUI
 
 struct AyarlarGorunum: View {
+    @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
+    @ObservedObject private var haptik = Haptik.paylasilan
     @State private var sifirlaSorusu = false
     @State private var istatistikSilSorusu = false
 
     var body: some View {
         Form {
-            saymaBolumu
-            titresimBolumu
-            gorunumBolumu
-            veriBolumu
-            hakkindaBolumu
+            Group {
+                saymaBolumu
+                titresimBolumu
+                gorunumBolumu
+                veriBolumu
+                hakkindaBolumu
+        
+            }
+            .temaliSatir(tema)
         }
+        .temaliListe(tema)
         .navigationTitle("Ayarlar")
         .navigationBarTitleDisplayMode(.inline)
         .alert("Bütün sayaçları sıfırla", isPresented: $sifirlaSorusu) {
@@ -47,7 +54,7 @@ struct AyarlarGorunum: View {
 
             Text(depo.ayarlar.saymaModu.aciklama)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tema.ikincilMetin)
 
             if depo.ayarlar.saymaModu == .surukleme {
                 Toggle("Yönleri ters çevir", isOn: $depo.ayarlar.suruklemeTersCevir)
@@ -58,7 +65,7 @@ struct AyarlarGorunum: View {
                         Spacer()
                         Text("\(Int(depo.ayarlar.suruklemeEsigi)) pt")
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(tema.ikincilMetin)
                     }
                     Slider(value: $depo.ayarlar.suruklemeEsigi, in: 12...70, step: 2) {
                         Text("Hassasiyet")
@@ -67,9 +74,20 @@ struct AyarlarGorunum: View {
                     } maximumValueLabel: {
                         Image(systemName: "tortoise").font(.caption2)
                     }
-                    Text("Parmağını kaydırırken her \(Int(depo.ayarlar.suruklemeEsigi)) punto bir zikir sayar; tek hamlede birden çok sayabilirsin.")
+                    Text(depo.ayarlar.suruklemeCoklu
+                         ? "Parmağını kaldırmadan kaydırdıkça her \(Int(depo.ayarlar.suruklemeEsigi)) puntoda bir sayar."
+                         : "Kaydırmanın sayması için gereken en az mesafe: \(Int(depo.ayarlar.suruklemeEsigi)) punto.")
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tema.ikincilMetin)
+                }
+
+                Toggle(isOn: $depo.ayarlar.suruklemeCoklu) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Tek hamlede çoklu sayım")
+                        Text("Kapalıyken her dokunuş+kaydırma yalnızca bir sayar. Açıkken parmağını kaldırmadan tespih çevirir gibi sayabilirsin.")
+                            .font(.caption)
+                            .foregroundStyle(tema.ikincilMetin)
+                    }
                 }
             }
         } header: {
@@ -87,8 +105,12 @@ struct AyarlarGorunum: View {
                 }
             }
             .onChange(of: depo.ayarlar.vurusTitresimi) { _, yeni in
-                Haptik.paylasilan.vurus(yeni)
+                Haptik.paylasilan.onizle(yeni)
             }
+
+            Text(depo.ayarlar.vurusTitresimi.aciklama)
+                .font(.caption)
+                .foregroundStyle(tema.ikincilMetin)
 
             Picker("Doruk deseni", selection: $depo.ayarlar.dorukDeseni) {
                 ForEach(DorukDeseni.allCases) { desen in
@@ -96,12 +118,13 @@ struct AyarlarGorunum: View {
                 }
             }
             .onChange(of: depo.ayarlar.dorukDeseni) { _, yeni in
+                Haptik.paylasilan.hazirla()
                 Haptik.paylasilan.doruk(yeni)
             }
 
             Text(depo.ayarlar.dorukDeseni.aciklama)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tema.ikincilMetin)
 
             Picker("Doruk aralığı", selection: $depo.ayarlar.dorukAraligi) {
                 Text("Kapalı").tag(0)
@@ -116,20 +139,35 @@ struct AyarlarGorunum: View {
             Toggle("Geri sayarken titreşim", isOn: $depo.ayarlar.geriSayimTitresimi)
 
             Button {
-                Haptik.paylasilan.vurus(depo.ayarlar.vurusTitresimi)
+                Haptik.paylasilan.onizle(depo.ayarlar.vurusTitresimi)
             } label: {
                 Label("Vuruş titreşimini dene", systemImage: "hand.tap")
             }
 
             Button {
+                Haptik.paylasilan.hazirla()
                 Haptik.paylasilan.hedefTamamlandi()
             } label: {
                 Label("Hedef titreşimini dene", systemImage: "waveform")
             }
+
+            HStack(spacing: 8) {
+                Image(systemName: haptik.durum.simge)
+                    .foregroundStyle(haptik.durum == .coreHaptics ? Color.green : Color.orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(haptik.durum.metin)
+                        .font(.caption)
+                    if let hata = haptik.sonHata {
+                        Text(hata)
+                            .font(.caption2)
+                            .foregroundStyle(tema.ucuncuMetin)
+                    }
+                }
+            }
         } header: {
             Text("Titreşim")
         } footer: {
-            Text("Titreşimler CoreHaptics ile üretilir; desteklemeyen cihazlarda standart iOS geri bildirimlerine düşülür. Cihazın Ayarlar → Sesler ve Dokunsal Tepkiler bölümünde sistem titreşimi kapalıysa hiçbiri çalışmaz.")
+            Text("Şiddet arttıkça vuruş sertleşmez, ağırlaşır: yoğunluk yükselirken keskinlik düşürülür ve üst iki kademeye kısa bir gövde eklenir. Titreşim hiç gelmiyorsa cihazın Ayarlar → Sesler ve Dokunsal Tepkiler bölümünde sistem titreşiminin açık olduğunu kontrol et; simülatörde haptik yoktur.")
         }
     }
 
@@ -141,7 +179,7 @@ struct AyarlarGorunum: View {
                 Text("Tema")
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
-                        ForEach(UygulamaTemas.allCases) { t in
+                        ForEach(Tema.allCases) { t in
                             Button {
                                 withAnimation(.easeInOut(duration: 0.2)) {
                                     depo.ayarlar.tema = t
@@ -150,7 +188,7 @@ struct AyarlarGorunum: View {
                             } label: {
                                 VStack(spacing: 6) {
                                     Circle()
-                                        .fill(t.onizleme)
+                                        .fill(t.onizlemeGradyani)
                                         .frame(width: 38, height: 38)
                                         .overlay {
                                             if depo.ayarlar.tema == t {
@@ -161,7 +199,7 @@ struct AyarlarGorunum: View {
                                         }
                                         .overlay {
                                             Circle()
-                                                .stroke(depo.ayarlar.tema == t ? t.accent : .clear, lineWidth: 3)
+                                                .stroke(depo.ayarlar.tema == t ? t.vurgu : .clear, lineWidth: 3)
                                                 .frame(width: 44, height: 44)
                                         }
                                     Text(t.baslik)
@@ -185,7 +223,7 @@ struct AyarlarGorunum: View {
         } header: {
             Text("Görünüm")
         } footer: {
-            Text("Uygulama iOS’un açık/koyu tema ayarını takip eder; renk teması bağımsız olarak seçilir.")
+            Text(depo.ayarlar.tema.aciklama)
         }
     }
 

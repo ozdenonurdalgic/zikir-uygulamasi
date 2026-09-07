@@ -8,7 +8,6 @@ struct ZikirApp: App {
         WindowGroup {
             KokGorunum()
                 .environmentObject(depo)
-                .tint(depo.ayarlar.tema.accent)
         }
     }
 }

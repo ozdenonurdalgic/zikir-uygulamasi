@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct GunGorunum: View {
+    @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
     @EnvironmentObject private var yonlendirme: Yonlendirme
 
@@ -17,75 +18,80 @@ struct GunGorunum: View {
     var body: some View {
         NavigationStack {
             List {
-                gunSecici
+                Group {
+                    gunSecici
 
-                if !virt.not.isEmpty {
+                    if !virt.not.isEmpty {
+                        Section {
+                            BilgiKarti(metin: virt.not, simge: kaynakliMi ? "book.closed" : "info.circle")
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
+                        }
+                    }
+
                     Section {
-                        BilgiKarti(metin: virt.not, simge: kaynakliMi ? "book.closed" : "info.circle")
+                        if zikirler.isEmpty {
+                            Text("Bu güne henüz zikir eklenmemiş.")
+                                .foregroundStyle(tema.ikincilMetin)
+                        } else {
+                            ForEach(zikirler) { zikir in
+                                NavigationLink {
+                                    ZikirDetayGorunum(zikirID: zikir.id)
+                                } label: {
+                                    ZikirSatiri(
+                                        zikir: zikir,
+                                        sayac: depo.bugunToplami(zikir.id),
+                                        ebcedGoster: depo.ayarlar.ebcedGoster,
+                                        favoriMi: depo.favoriler.contains(zikir.id)
+                                    )
+                                }
+                                .swipeActions(edge: .leading) {
+                                    Button {
+                                        depo.seciliZikirID = zikir.id
+                                        yonlendirme.sekme = .sayac
+                                        Haptik.paylasilan.secim()
+                                    } label: { Label("Çek", systemImage: "play.fill") }
+                                    .tint(.accentColor)
+                                }
+                            }
+                            .onDelete { indeksler in
+                                for indeks in indeksler {
+                                    depo.virttenCikar(gun: secilenGun, zikirID: zikirler[indeks].id)
+                                }
+                            }
+                            .onMove { kaynak, hedef in tasi(kaynak, hedef) }
+                        }
+
+                        Button {
+                            ekleAcik = true
+                        } label: {
+                            Label("Bu güne zikir ekle", systemImage: "plus.circle")
+                        }
+                    } header: {
+                        HStack {
+                            Text("\(virt.gunAdi) virdi")
+                            Spacer()
+                            if bugunMu {
+                                Text("bugün")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(tema.vurgu)
+                            }
+                        }
+                    } footer: {
+                        Text("Sağa kaydırıp doğrudan çekmeye başlayabilir, sola kaydırıp listeden çıkarabilirsin.")
+                    }
+
+                    Section {
+                        BilgiKarti(metin: GunZikirleri.genelNot, simge: "exclamationmark.circle")
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                     }
+            
                 }
-
-                Section {
-                    if zikirler.isEmpty {
-                        Text("Bu güne henüz zikir eklenmemiş.")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(zikirler) { zikir in
-                            NavigationLink {
-                                ZikirDetayGorunum(zikirID: zikir.id)
-                            } label: {
-                                ZikirSatiri(
-                                    zikir: zikir,
-                                    sayac: depo.bugunToplami(zikir.id),
-                                    ebcedGoster: depo.ayarlar.ebcedGoster,
-                                    favoriMi: depo.favoriler.contains(zikir.id)
-                                )
-                            }
-                            .swipeActions(edge: .leading) {
-                                Button {
-                                    depo.seciliZikirID = zikir.id
-                                    yonlendirme.sekme = .sayac
-                                    Haptik.paylasilan.secim()
-                                } label: { Label("Çek", systemImage: "play.fill") }
-                                .tint(.accentColor)
-                            }
-                        }
-                        .onDelete { indeksler in
-                            for indeks in indeksler {
-                                depo.virttenCikar(gun: secilenGun, zikirID: zikirler[indeks].id)
-                            }
-                        }
-                        .onMove { kaynak, hedef in tasi(kaynak, hedef) }
-                    }
-
-                    Button {
-                        ekleAcik = true
-                    } label: {
-                        Label("Bu güne zikir ekle", systemImage: "plus.circle")
-                    }
-                } header: {
-                    HStack {
-                        Text("\(virt.gunAdi) virdi")
-                        Spacer()
-                        if bugunMu {
-                            Text("bugün")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(Color.accentColor)
-                        }
-                    }
-                } footer: {
-                    Text("Sağa kaydırıp doğrudan çekmeye başlayabilir, sola kaydırıp listeden çıkarabilirsin.")
-                }
-
-                Section {
-                    BilgiKarti(metin: GunZikirleri.genelNot, simge: "exclamationmark.circle")
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                }
+                .temaliSatir(tema)
             }
             .listStyle(.insetGrouped)
+            .temaliListe(tema)
             .navigationTitle("Günün Virdi")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { EditButton() }
@@ -121,13 +127,13 @@ struct GunGorunum: View {
                                 if bugun {
                                     Circle()
                                         .frame(width: 4, height: 4)
-                                        .foregroundStyle(secili ? Color.white : Color.accentColor)
+                                        .foregroundStyle(secili ? Color.white : tema.vurgu)
                                 }
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
                             .background(
-                                secili ? Color.accentColor : Color(.secondarySystemBackground),
+                                secili ? tema.vurgu : tema.kart,
                                 in: Capsule()
                             )
                             .foregroundStyle(secili ? Color.white : Color.primary)

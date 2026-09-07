@@ -3,6 +3,7 @@ import SwiftUI
 // MARK: - Zikir listesi
 
 struct ZikirListesiGorunum: View {
+    @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
     @EnvironmentObject private var yonlendirme: Yonlendirme
 
@@ -23,39 +24,44 @@ struct ZikirListesiGorunum: View {
     var body: some View {
         NavigationStack {
             List {
-                if !favoriler.isEmpty {
-                    Section("Favoriler") {
-                        ForEach(favoriler) { zikir in satir(zikir) }
+                Group {
+                    if !favoriler.isEmpty {
+                        Section("Favoriler") {
+                            ForEach(favoriler) { zikir in satir(zikir) }
+                        }
                     }
-                }
 
-                ForEach(ZikirKategori.allCases) { kat in
-                    let liste = gosterilecekler.filter { $0.kategori == kat }
-                    if !liste.isEmpty {
-                        Section {
-                            ForEach(liste) { zikir in satir(zikir) }
-                                .onDelete { indeksler in sil(kat: kat, liste: liste, indeksler: indeksler) }
-                        } header: {
-                            Text(kat.baslik)
-                        } footer: {
-                            if kat == .esma {
-                                Text("Hedef sayılar, her ismin harf-i tarifsiz ebced-i kebîr değeridir. Sayaç ekranından 33 / 100 / serbest hedefe geçebilirsin.")
-                            } else if kat == .kendi, liste.isEmpty == false {
-                                Text("Kendi eklediğin zikirleri sola kaydırarak silebilirsin.")
+                    ForEach(ZikirKategori.allCases) { kat in
+                        let liste = gosterilecekler.filter { $0.kategori == kat }
+                        if !liste.isEmpty {
+                            Section {
+                                ForEach(liste) { zikir in satir(zikir) }
+                                    .onDelete { indeksler in sil(kat: kat, liste: liste, indeksler: indeksler) }
+                            } header: {
+                                Text(kat.baslik)
+                            } footer: {
+                                if kat == .esma {
+                                    Text("Hedef sayılar, her ismin harf-i tarifsiz ebced-i kebîr değeridir. Sayaç ekranından 33 / 100 / serbest hedefe geçebilirsin.")
+                                } else if kat == .kendi, liste.isEmpty == false {
+                                    Text("Kendi eklediğin zikirleri sola kaydırarak silebilirsin.")
+                                }
                             }
                         }
                     }
-                }
 
-                if gosterilecekler.isEmpty {
-                    ContentUnavailableView(
-                        "Sonuç yok",
-                        systemImage: "magnifyingglass",
-                        description: Text("Okunuş, anlam, Arapça yazım veya ebced değeriyle arayabilirsin.")
-                    )
+                    if gosterilecekler.isEmpty {
+                        ContentUnavailableView(
+                            "Sonuç yok",
+                            systemImage: "magnifyingglass",
+                            description: Text("Okunuş, anlam, Arapça yazım veya ebced değeriyle arayabilirsin.")
+                        )
+                    }
+            
                 }
+                .temaliSatir(tema)
             }
             .listStyle(.insetGrouped)
+            .temaliListe(tema)
             .navigationTitle("Zikirler")
             .searchable(text: $arama, prompt: "Zikir, anlam veya ebced ara")
             .toolbar {
@@ -134,6 +140,7 @@ struct ZikirListesiGorunum: View {
 // MARK: - Zikir seçici (sayaç ekranındaki sayfa)
 
 struct ZikirSeciciGorunum: View {
+    @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
     @Environment(\.dismiss) private var kapat
 
@@ -146,20 +153,25 @@ struct ZikirSeciciGorunum: View {
     var body: some View {
         NavigationStack {
             List {
-                if arama.isEmpty, !depo.favoriZikirler.isEmpty {
-                    Section("Favoriler") {
-                        ForEach(depo.favoriZikirler) { zikir in dugme(zikir) }
-                    }
-                }
-                ForEach(ZikirKategori.allCases) { kat in
-                    let alt = liste.filter { $0.kategori == kat }
-                    if !alt.isEmpty {
-                        Section(kat.baslik) {
-                            ForEach(alt) { zikir in dugme(zikir) }
+                Group {
+                    if arama.isEmpty, !depo.favoriZikirler.isEmpty {
+                        Section("Favoriler") {
+                            ForEach(depo.favoriZikirler) { zikir in dugme(zikir) }
                         }
                     }
+                    ForEach(ZikirKategori.allCases) { kat in
+                        let alt = liste.filter { $0.kategori == kat }
+                        if !alt.isEmpty {
+                            Section(kat.baslik) {
+                                ForEach(alt) { zikir in dugme(zikir) }
+                            }
+                        }
+                    }
+            
                 }
+                .temaliSatir(tema)
             }
+            .temaliListe(tema)
             .navigationTitle("Zikir seç")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $arama, prompt: "Ara")
@@ -181,7 +193,7 @@ struct ZikirSeciciGorunum: View {
                             favoriMi: depo.favoriler.contains(zikir.id))
                 if zikir.id == depo.seciliZikirID {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(tema.vurgu)
                 }
             }
         }
@@ -192,6 +204,7 @@ struct ZikirSeciciGorunum: View {
 // MARK: - Detay
 
 struct ZikirDetayGorunum: View {
+    @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
     @EnvironmentObject private var yonlendirme: Yonlendirme
 
@@ -203,74 +216,79 @@ struct ZikirDetayGorunum: View {
     var body: some View {
         if let zikir {
             List {
-                Section {
-                    VStack(spacing: 14) {
-                        ArapcaMetin(metin: zikir.arapca, boyut: zikir.arapca.count > 60 ? 22 : 32)
-                            .frame(maxWidth: .infinity)
-                        Text(zikir.okunus)
-                            .font(.headline)
-                            .multilineTextAlignment(.center)
-                        if !zikir.anlam.isEmpty {
-                            Text(zikir.anlam)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                Group {
+                    Section {
+                        VStack(spacing: 14) {
+                            ArapcaMetin(metin: zikir.arapca, boyut: zikir.arapca.count > 60 ? 22 : 32)
+                                .frame(maxWidth: .infinity)
+                            Text(zikir.okunus)
+                                .font(.headline)
                                 .multilineTextAlignment(.center)
+                            if !zikir.anlam.isEmpty {
+                                Text(zikir.anlam)
+                                    .font(.subheadline)
+                                    .foregroundStyle(tema.ikincilMetin)
+                                    .multilineTextAlignment(.center)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                    }
+
+                    Section("Ebced") {
+                        LabeledContent("Ebced-i kebîr", value: "\(zikir.ebced)")
+                        LabeledContent("Ebced-i sagîr", value: "\(zikir.ebcedSagir)")
+                        if Ebced.harfiTarifVar(zikir.arapca) {
+                            LabeledContent("Harf-i tarif ile", value: "\(Ebced.kebir(zikir.arapca))")
+                        }
+                        NavigationLink {
+                            EbcedGorunum(baslangicMetni: zikir.arapca, kokEkran: false)
+                        } label: {
+                            Label("Harf dökümünü gör", systemImage: "number.square")
                         }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                }
 
-                Section("Ebced") {
-                    LabeledContent("Ebced-i kebîr", value: "\(zikir.ebced)")
-                    LabeledContent("Ebced-i sagîr", value: "\(zikir.ebcedSagir)")
-                    if Ebced.harfiTarifVar(zikir.arapca) {
-                        LabeledContent("Harf-i tarif ile", value: "\(Ebced.kebir(zikir.arapca))")
-                    }
-                    NavigationLink {
-                        EbcedGorunum(baslangicMetni: zikir.arapca, kokEkran: false)
-                    } label: {
-                        Label("Harf dökümünü gör", systemImage: "number.square")
-                    }
-                }
-
-                Section("Zikir") {
-                    LabeledContent("Hedef", value: zikir.hedef > 0 ? "\(zikir.hedef)" : "Serbest")
-                    LabeledContent("Sayaç", value: "\(depo.sayac(zikir.id))")
-                    LabeledContent("Bugün", value: "\(depo.bugunToplami(zikir.id))")
-                    if !zikir.etiket.isEmpty {
-                        LabeledContent("Etiket", value: zikir.etiket)
-                    }
-                    if !zikir.kaynak.isEmpty {
-                        LabeledContent("Kaynak", value: zikir.kaynak)
-                    }
-                }
-
-                Section {
-                    Button {
-                        depo.seciliZikirID = zikir.id
-                        yonlendirme.sekme = .sayac
-                        Haptik.paylasilan.secim()
-                    } label: {
-                        Label("Zikirmatikte aç", systemImage: "circle.circle")
-                    }
-
-                    Button {
-                        depo.favoriDegistir(zikir)
-                    } label: {
-                        Label(
-                            depo.favoriler.contains(zikir.id) ? "Favoriden çıkar" : "Favorilere ekle",
-                            systemImage: depo.favoriler.contains(zikir.id) ? "star.slash" : "star"
-                        )
-                    }
-
-                    if zikir.kullaniciZikri {
-                        Button { duzenleAcik = true } label: {
-                            Label("Düzenle", systemImage: "pencil")
+                    Section("Zikir") {
+                        LabeledContent("Hedef", value: zikir.hedef > 0 ? "\(zikir.hedef)" : "Serbest")
+                        LabeledContent("Sayaç", value: "\(depo.sayac(zikir.id))")
+                        LabeledContent("Bugün", value: "\(depo.bugunToplami(zikir.id))")
+                        if !zikir.etiket.isEmpty {
+                            LabeledContent("Etiket", value: zikir.etiket)
+                        }
+                        if !zikir.kaynak.isEmpty {
+                            LabeledContent("Kaynak", value: zikir.kaynak)
                         }
                     }
+
+                    Section {
+                        Button {
+                            depo.seciliZikirID = zikir.id
+                            yonlendirme.sekme = .sayac
+                            Haptik.paylasilan.secim()
+                        } label: {
+                            Label("Zikirmatikte aç", systemImage: "circle.circle")
+                        }
+
+                        Button {
+                            depo.favoriDegistir(zikir)
+                        } label: {
+                            Label(
+                                depo.favoriler.contains(zikir.id) ? "Favoriden çıkar" : "Favorilere ekle",
+                                systemImage: depo.favoriler.contains(zikir.id) ? "star.slash" : "star"
+                            )
+                        }
+
+                        if zikir.kullaniciZikri {
+                            Button { duzenleAcik = true } label: {
+                                Label("Düzenle", systemImage: "pencil")
+                            }
+                        }
+                    }
+            
                 }
+                .temaliSatir(tema)
             }
+            .temaliListe(tema)
             .navigationTitle(zikir.okunus)
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $duzenleAcik) {

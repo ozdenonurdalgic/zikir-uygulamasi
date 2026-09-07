@@ -2,6 +2,7 @@ import SwiftUI
 import Charts
 
 struct IstatistikGorunum: View {
+    @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
     @State private var aralik: Aralik = .otuzGun
 
@@ -27,12 +28,17 @@ struct IstatistikGorunum: View {
     var body: some View {
         NavigationStack {
             List {
-                ozetBolumu
-                grafikBolumu
-                if !dagilim.isEmpty { dagilimBolumu }
-                if !depo.oturumlar.isEmpty { gecmisBolumu }
+                Group {
+                    ozetBolumu
+                    grafikBolumu
+                    if !dagilim.isEmpty { dagilimBolumu }
+                    if !depo.oturumlar.isEmpty { gecmisBolumu }
+            
+                }
+                .temaliSatir(tema)
             }
             .listStyle(.insetGrouped)
+            .temaliListe(tema)
             .navigationTitle("İstatistik")
         }
     }
@@ -76,7 +82,7 @@ struct IstatistikGorunum: View {
             if gunler.allSatisfy({ $0.adet == 0 }) {
                 Text("Bu aralıkta henüz kayıt yok.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tema.ikincilMetin)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 40)
             } else {
@@ -86,18 +92,18 @@ struct IstatistikGorunum: View {
                             x: .value("Gün", gun.tarih, unit: .day),
                             y: .value("Zikir", gun.adet)
                         )
-                        .foregroundStyle(Color.accentColor.gradient)
+                        .foregroundStyle(tema.vurgu.gradient)
                         .cornerRadius(2)
                     }
 
                     if ortalama > 0 {
                         RuleMark(y: .value("Ortalama", ortalama))
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(tema.ikincilMetin)
                             .annotation(position: .top, alignment: .leading) {
                                 Text("ort. \(Int(ortalama))")
                                     .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(tema.ikincilMetin)
                             }
                     }
                 }
@@ -140,14 +146,14 @@ struct IstatistikGorunum: View {
                         Spacer()
                         Text(bicim(kayit.adet))
                             .font(.subheadline.monospacedDigit().weight(.medium))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(tema.vurgu)
                     }
                     GeometryReader { olcu in
                         ZStack(alignment: .leading) {
                             Capsule()
-                                .fill(Color(.tertiarySystemFill))
+                                .fill(tema.dolgu)
                             Capsule()
-                                .fill(Color.accentColor.opacity(0.75))
+                                .fill(tema.vurgu.opacity(0.75))
                                 .frame(width: olcu.size.width * (Double(kayit.adet) / Double(enYuksek)))
                         }
                     }
@@ -170,7 +176,7 @@ struct IstatistikGorunum: View {
                             .lineLimit(1)
                         Text(oturum.bitis.formatted(date: .abbreviated, time: .shortened))
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(tema.ikincilMetin)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
@@ -183,7 +189,7 @@ struct IstatistikGorunum: View {
                         } else if oturum.hedef > 0 {
                             Text("/ \(oturum.hedef)")
                                 .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(tema.ikincilMetin)
                         }
                     }
                 }

@@ -33,18 +33,33 @@ Mod, sayaç ekranının altındaki iki simgeli düğmeden anında değiştirilir
 
 ## Titreşim
 
-`Depo/Haptik.swift` içinde CoreHaptics ile yazıldı; her vuruşun **yoğunluğu ve keskinliği**
-ayrı ayrı verildiği için beş kademe gerçekten farklı hissedilir. CoreHaptics'i desteklemeyen
-cihazlarda `UIFeedbackGenerator` karşılıklarına düşülür.
+`Depo/Haptik.swift` içinde CoreHaptics ile yazıldı.
 
-- **Her vuruş:** kapalı / çok hafif / hafif / orta / güçlü
-- **Doruk deseni:** çift vuruş · yükselen · dalga · sistem bildirimi · kapalı
+- **Her vuruş:** kapalı / çok hafif / hafif / orta / güçlü / **ağır**
+- **Doruk deseni:** çift vuruş · yükselen · dalga · **çekiç** · sistem bildirimi · kapalı
 - **Doruk aralığı:** 10 / 33 / 50 / 99 / 100'de bir, ya da kapalı
-- **Hedef:** hedefe ulaşınca üç yükselen vuruş + uzayan bir dalga
+- **Hedef:** üç yükselen vuruş + uzayan bir dalga
 - **Geri sayım:** daha donuk, yumuşak bir vuruş
 
-Cihazın *Ayarlar → Sesler ve Dokunsal Tepkiler* bölümünde sistem titreşimi kapalıysa
-hiçbiri çalışmaz.
+Ayarlar ekranının altında bir **tanılama satırı** var: motorun CoreHaptics'le mi yoksa yedek
+modda mı çalıştığını ve varsa son hatayı gösterir.
+
+### İlk sürümdeki üç titreşim hatası
+
+1. **Çalıcı tutulmuyordu.** `makePlayer` ile üretilen `CHHapticPatternPlayer` yerel değişkende
+   duruyordu; `start` çağrısından hemen sonra ARC onu serbest bırakınca titreşim ya hiç çalmıyor
+   ya da yarıda kesiliyordu. Artık çalıcılar profil başına bir kez üretilip sözlükte tutuluyor.
+2. **Durmuş motor yeniden başlatılmıyordu.** `hazirla()` "motor zaten var" deyip erken dönüyordu;
+   oysa iOS motoru arka plana geçince ya da boşta kalınca durduruyor. *Ayarlarda test edince
+   çalışıp ana ekranda susmasının sebebi buydu.* Artık `isAutoShutdownEnabled = false` ve her
+   `hazirla()` motoru çalışır hâle getiriyor; uygulama öne gelince de yeniden kuruluyor.
+3. **Şiddet arttıkça keskinlik de artıyordu.** CoreHaptics'te keskinlik yüksek olunca vuruş
+   *incelir*; "güçlü" ayarı bu yüzden ağır değil cırlak hissettiriyordu. Artık yoğunluk
+   yükselirken keskinlik düşüyor (ağır = yoğunluk 1.0, keskinlik 0.06) ve en üst iki kademeye
+   kısa bir sürekli "gövde" ekleniyor — ağırlığı veren şey bu.
+
+Cihazın *Ayarlar → Sesler ve Dokunsal Tepkiler* bölümünde sistem titreşimi kapalıysa hiçbiri
+çalışmaz; simülatörde de haptik yoktur.
 
 ## İçerik
 
@@ -135,9 +150,34 @@ Zikir/
 Proje `.xcodeproj` dosyası klasik biçimde üretildi (objectVersion 56), Xcode 15 ve 16
 ile açılır. Yeni bir Swift dosyası eklersen Xcode'a sürükleyip bırakman yeterli.
 
+## Temalar
+
+Ayarlar → Görünüm'deki yatay şeritten seçilir. Yedi tema var:
+
+| Tema | Renk şeması | Karakter |
+|---|---|---|
+| **Sistem** | cihaz ayarı | iOS'un kendi uyarlanabilir renkleri |
+| **Açık** | zorla açık | aynı palet, hep açık |
+| **Koyu** | zorla koyu | aynı palet, hep koyu |
+| **Gece** | koyu | saf siyah zemin, sıcak altın vurgu — OLED ve gece için |
+| **Kâğıt** | açık | krem zemin, kahve-altın vurgu |
+| **Zümrüt** | koyu | derin yeşil zemin, zümrüt vurgu |
+| **Lacivert** | koyu | derin lacivert zemin, gök mavisi vurgu |
+
+Tema `Model/Tema.swift` içinde tanımlı ve `\.tema` ortam değeriyle kök görünümden bütün
+ekranlara dağıtılıyor; her tema kendi renk şemasını zorladığı için klavye, uyarı kutusu ve
+menü gibi sistem parçaları da uyumlu çıkıyor. Yeni tema eklemek için `Tema` enum'una bir
+`case` ve palet satırları eklemek yeterli — ekranlarda değişiklik gerekmez.
+
+## Sürüm takibi
+
+Proje git ile izleniyor. İlk commit sabahki çalışan sürüm, ikincisi bu değişiklikler.
+İki farklı araçla (Xcode/Antigravity ve buradan) çalışıldığında `git diff` ile kimin neyi
+değiştirdiği görülebilir.
+
 ## Bilinmesi gerekenler
 
-- Uygulama iOS'un açık/koyu tema ayarını takip eder; ayrı bir tema seçici yok.
+- Tema, iOS'un açık/koyu ayarını hem takip edebilir hem de geçersiz kılabilir.
 - Uygulama simgesi (`Assets.xcassets/AppIcon.appiconset`) boş — 1024×1024 bir PNG koyman
   yeterli, o zamana kadar Xcode varsayılan boş simgeyle derler.
 - Kod Xcode'da derlenmedi (bu oturum senin Mac'indeki Xcode'u çalıştıramıyor); sözdizimi ve

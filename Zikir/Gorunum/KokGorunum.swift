@@ -37,14 +37,25 @@ struct KokGorunum: View {
                 .tag(Sekme.istatistik)
         }
         .environmentObject(yonlendirme)
+        // Tema buradan bütün alt görünümlere (sayfalar dâhil) dağıtılır.
+        .environment(\.tema, depo.ayarlar.tema)
+        .preferredColorScheme(depo.ayarlar.tema.renkSemasi)
+        .tint(depo.ayarlar.tema.vurgu)
+        .background(depo.ayarlar.tema.zemin.ignoresSafeArea())
         .onChange(of: yonlendirme.sekme) { _, _ in
             depo.acikOturumlariKapat()
         }
         .onChange(of: asama) { _, yeni in
-            if yeni != .active {
+            if yeni == .active {
+                // Motor arka planda durur; öne gelince yeniden kurulmazsa
+                // titreşim sessizce kaybolur.
+                Haptik.paylasilan.hazirla()
+            } else {
                 depo.acikOturumlariKapat()
                 depo.kaydetHemen()
+                Haptik.paylasilan.duraklat()
             }
         }
+        .onAppear { Haptik.paylasilan.hazirla() }
     }
 }

@@ -3,255 +3,320 @@ import UIKit
 
 /// Titreşim motoru.
 ///
-/// Öncelik **CoreHaptics**tedir: her vuruşun yoğunluğu ve keskinliği ayrı ayrı
-/// ayarlanabildiği için "çok hafif → güçlü" aralığı gerçekten hissedilir farkla
-/// verilebilir. CoreHaptics bulunmayan cihazlarda (veya motor açılamazsa)
-/// `UIFeedbackGenerator` ile yaklaşık karşılıklara düşülür.
+/// Tasarım notları — ilk sürümdeki üç hata buradan giderildi:
+///
+/// 1. **Çalıcı tutulmuyordu.** `makePlayer` ile üretilen `CHHapticPatternPlayer`
+///    yerel değişkende duruyordu; `start` çağrısından hemen sonra ARC onu serbest
+///    bırakınca titreşim ya hiç çalmıyor ya da yarıda kesiliyordu. Artık çalıcılar
+///    profil başına bir kez üretilip `calicilar` sözlüğünde tutuluyor.
+///
+/// 2. **Durmuş motor yeniden başlatılmıyordu.** `hazirla()` "motor zaten var" deyip
+///    erken dönüyordu; oysa iOS motoru arka plana geçince ya da boşta kalınca
+///    durduruyor. Ayarlar ekranına gidip dönünce titreşimin susmasının sebebi
+///    buydu. Artık her `hazirla()` motoru çalışır hâle getiriyor.
+///
+/// 3. **Şiddet arttıkça keskinlik de artıyordu.** CoreHaptics'te keskinlik yüksek
+///    olunca vuruş inceliyor; "güçlü" ayarı bu yüzden ağır değil cırlak
+///    hissettiriyordu. Artık yoğunluk yükselirken keskinlik düşüyor ve en üst iki
+///    kademeye kısa bir sürekli "gövde" ekleniyor — ağırlığı veren şey bu.
 @MainActor
-final class Haptik {
+final class Haptik: ObservableObject {
 
     static let paylasilan = Haptik()
 
+    // MARK: - Durum (ayarlar ekranındaki tanılama satırı)
+
+    enum Durum: Equatable {
+        case coreHaptics      // tam yetenek
+        case yedek            // CoreHaptics yok, UIKit geri bildirimi
+        case desteklenmiyor   // cihaz titreşimi hiç desteklemiyor
+
+        var metin: String {
+            switch self {
+            case .coreHaptics:    return "CoreHaptics etkin — tam çözünürlüklü titreşim"
+            case .yedek:          return "Yedek mod — standart iOS geri bildirimi"
+            case .desteklenmiyor: return "Bu cihaz dokunsal geri bildirimi desteklemiyor"
+            }
+        }
+
+        var simge: String {
+            switch self {
+            case .coreHaptics:    return "checkmark.circle.fill"
+            case .yedek:          return "exclamationmark.triangle.fill"
+            case .desteklenmiyor: return "xmark.circle.fill"
+            }
+        }
+    }
+
+    @Published private(set) var durum: Durum = .yedek
+    @Published private(set) var sonHata: String?
+
+    // MARK: - İç durum
+
     private var motor: CHHapticEngine?
-    private var motorHazir = false
+    private var motorCalisiyor = false
 
-    private let hafifJenerator  = UIImpactFeedbackGenerator(style: .light)
-    private let ortaJenerator   = UIImpactFeedbackGenerator(style: .medium)
-    private let gucluJenerator  = UIImpactFeedbackGenerator(style: .heavy)
-    private let yumusakJenerator = UIImpactFeedbackGenerator(style: .soft)
-    private let bildirimJenerator = UINotificationFeedbackGenerator()
-    private let secimJenerator = UISelectionFeedbackGenerator()
+    /// Profil başına üretilmiş, **tutulan** çalıcılar. Tutulmazsa titreşim kesilir.
+    private var calicilar: [String: CHHapticPatternPlayer] = [:]
 
-    private var donanimDestekliyor: Bool {
+    private let yumusak  = UIImpactFeedbackGenerator(style: .soft)
+    private let hafifJen = UIImpactFeedbackGenerator(style: .light)
+    private let ortaJen  = UIImpactFeedbackGenerator(style: .medium)
+    private let agirJen  = UIImpactFeedbackGenerator(style: .heavy)
+    private let katiJen  = UIImpactFeedbackGenerator(style: .rigid)
+    private let bildirim = UINotificationFeedbackGenerator()
+    private let secimJen = UISelectionFeedbackGenerator()
+
+    private var donanimVar: Bool {
         CHHapticEngine.capabilitiesForHardware().supportsHaptics
     }
 
-    private init() {}
+    private init() {
+        durum = donanimVar ? .coreHaptics : .yedek
+    }
 
     // MARK: - Yaşam döngüsü
 
-    /// Sayaç ekranı açılırken çağrılır. Motoru önceden başlatmak ilk vuruştaki
-    /// gecikmeyi ortadan kaldırır.
+    /// Sayaç ekranı açılırken, uygulama öne gelirken ve ayarlar ekranında çağrılır.
+    /// Motor durmuşsa yeniden başlatır — erken dönmez.
     func hazirla() {
-        hafifJenerator.prepare()
-        ortaJenerator.prepare()
-        gucluJenerator.prepare()
-        yumusakJenerator.prepare()
-        bildirimJenerator.prepare()
+        yumusak.prepare()
+        hafifJen.prepare()
+        ortaJen.prepare()
+        agirJen.prepare()
+        katiJen.prepare()
+        bildirim.prepare()
 
-        guard donanimDestekliyor else { return }
-
-        // Motor zaten çalışıyorsa sadece restart et (autoShutdown'dan dönüş).
-        if let mevcut = motor {
-            if !motorHazir {
-                do {
-                    try mevcut.start()
-                    motorHazir = true
-                } catch {
-                    motor = nil
-                    motorHazir = false
-                }
-            }
+        guard donanimVar else {
+            durum = .yedek
             return
         }
 
+        if motor == nil { motorKur() }
+        motoruBaslat()
+    }
+
+    private func motorKur() {
         do {
             let yeni = try CHHapticEngine()
             yeni.playsHapticsOnly = true
-            yeni.isAutoShutdownEnabled = true
+            // Otomatik kapanma açık olursa motor sessizce durur ve bir sonraki
+            // vuruş kaybolur; yaşam döngüsünü kendimiz yönetiyoruz.
+            yeni.isAutoShutdownEnabled = false
 
             yeni.resetHandler = { [weak self] in
-                guard let self else { return }
                 Task { @MainActor in
-                    self.motorHazir = false
-                    try? self.motor?.start()
-                    self.motorHazir = true
+                    guard let self else { return }
+                    self.motorCalisiyor = false
+                    self.calicilar.removeAll()   // çalıcılar motora bağlıdır
+                    self.motoruBaslat()
                 }
             }
             yeni.stoppedHandler = { [weak self] sebep in
                 Task { @MainActor in
                     guard let self else { return }
-                    self.motorHazir = false
-                    // AutoShutdown veya sistemin durdurması sonrası yeniden başlat.
-                    do {
-                        try self.motor?.start()
-                        self.motorHazir = true
-                    } catch {
-                        self.motor = nil
-                    }
+                    self.motorCalisiyor = false
+                    self.calicilar.removeAll()
+                    self.sonHata = "Motor durdu (\(sebep.rawValue))"
                 }
             }
 
-            try yeni.start()
             motor = yeni
-            motorHazir = true
+            durum = .coreHaptics
         } catch {
             motor = nil
-            motorHazir = false
+            durum = .yedek
+            sonHata = error.localizedDescription
         }
     }
 
-    /// Ekrandan çıkarken motoru bırakır.
-    func durdur() {
+    private func motoruBaslat() {
+        guard let motor, !motorCalisiyor else { return }
+        do {
+            try motor.start()
+            motorCalisiyor = true
+            durum = .coreHaptics
+            sonHata = nil
+        } catch {
+            motorCalisiyor = false
+            durum = .yedek
+            sonHata = error.localizedDescription
+        }
+    }
+
+    /// Uygulama arka plana geçerken.
+    func duraklat() {
         motor?.stop(completionHandler: nil)
-        motorHazir = false
+        motorCalisiyor = false
+        calicilar.removeAll()
     }
 
     // MARK: - Vuruş
 
-    /// Her zikir vuruşunda hissedilen tekil titreşim.
+    /// Her zikir vuruşunda hissedilen titreşim.
     func vurus(_ siddet: TitresimSiddeti) {
         guard siddet != .kapali else { return }
-        if !calistir(desenTekVurus(yogunluk: siddet.yogunluk, keskinlik: siddet.keskinlik)) {
+        if !cal("vurus-\(siddet.rawValue)", vurusOlaylari(siddet)) {
             yedekVurus(siddet)
         }
     }
 
-    /// Geri sayarken (eksiye giden vuruşlarda) daha donuk bir geri bildirim.
+    /// Geri sayarken — aynı şiddetin daha donuk, yumuşak hâli.
     func geriVurus(_ siddet: TitresimSiddeti) {
         guard siddet != .kapali else { return }
-        let yogunluk = max(0.15, siddet.yogunluk * 0.6)
-        if !calistir(desenTekVurus(yogunluk: yogunluk, keskinlik: 0.25)) {
-            yumusakJenerator.impactOccurred(intensity: CGFloat(yogunluk))
+        let olaylar = [gecici(max(0.18, siddet.yogunluk * 0.55), 0.18, 0)]
+        if !cal("geri-\(siddet.rawValue)", olaylar) {
+            yumusak.impactOccurred(intensity: CGFloat(max(0.3, siddet.yogunluk * 0.55)))
         }
     }
 
     // MARK: - Doruk
 
-    /// 33'te bir, 100'de bir gibi ara duraklarda çalınan desen.
     func doruk(_ desen: DorukDeseni) {
         switch desen {
         case .kapali:
             return
         case .sistem:
-            bildirimJenerator.notificationOccurred(.success)
+            bildirim.notificationOccurred(.success)
         case .ciftVurus:
-            if !calistir(desenCiftVurus()) { yedekCiftVurus() }
+            if !cal("doruk-cift", [gecici(0.85, 0.55, 0), gecici(1.0, 0.35, 0.10)]) { yedekCift() }
         case .yukselen:
-            if !calistir(desenYukselen()) { yedekYukselen() }
+            if !cal("doruk-yukselen", [gecici(0.5, 0.6, 0), gecici(0.75, 0.42, 0.09), gecici(1.0, 0.22, 0.19)]) { yedekYukselen() }
         case .dalga:
-            if !calistir(desenDalga()) { yedekYukselen() }
+            if !cal("doruk-dalga", dalgaOlaylari()) { yedekYukselen() }
+        case .cekic:
+            if !cal("doruk-cekic", cekicOlaylari()) { yedekCekic() }
         }
     }
 
-    /// Hedefe ulaşıldığında — doruğun doruğu. Desenden bağımsız, belirgin.
+    /// Hedefe ulaşıldığında — desenden bağımsız, en belirgin geri bildirim.
     func hedefTamamlandi() {
-        if !calistir(desenHedef()) {
-            bildirimJenerator.notificationOccurred(.success)
+        if !cal("hedef", hedefOlaylari()) {
+            bildirim.notificationOccurred(.success)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { [weak self] in
-                self?.gucluJenerator.impactOccurred(intensity: 1.0)
+                self?.agirJen.impactOccurred(intensity: 1.0)
             }
         }
     }
 
-    /// Sayaç sıfırlandığında.
     func sifirlandi() {
-        if !calistir(desenSifirla()) {
-            bildirimJenerator.notificationOccurred(.warning)
+        if !cal("sifirla", [gecici(0.9, 0.15, 0), gecici(0.45, 0.1, 0.12)]) {
+            bildirim.notificationOccurred(.warning)
         }
     }
 
-    /// Ayar değiştirme, sekme geçişi gibi hafif etkileşimler.
     func secim() {
-        secimJenerator.selectionChanged()
+        secimJen.selectionChanged()
+    }
+
+    /// Ayarlar ekranındaki canlı önizleme.
+    func onizle(_ siddet: TitresimSiddeti) {
+        hazirla()
+        vurus(siddet)
     }
 
     // MARK: - Desenler
 
-    private func olay(_ yogunluk: Float, _ keskinlik: Float, _ zaman: TimeInterval) -> CHHapticEvent {
+    private func gecici(_ yogunluk: Float, _ keskinlik: Float, _ zaman: TimeInterval) -> CHHapticEvent {
         CHHapticEvent(
             eventType: .hapticTransient,
             parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: min(max(yogunluk, 0), 1)),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: min(max(keskinlik, 0), 1))
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: kirp(yogunluk)),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: kirp(keskinlik))
             ],
             relativeTime: zaman
         )
     }
 
-    private func desenTekVurus(yogunluk: Float, keskinlik: Float) -> [CHHapticEvent] {
-        [olay(yogunluk, keskinlik, 0)]
-    }
-
-    private func desenCiftVurus() -> [CHHapticEvent] {
-        [olay(0.75, 0.75, 0), olay(0.95, 0.85, 0.10)]
-    }
-
-    private func desenYukselen() -> [CHHapticEvent] {
-        [olay(0.45, 0.4, 0), olay(0.70, 0.6, 0.09), olay(1.0, 0.85, 0.19)]
-    }
-
-    private func desenDalga() -> [CHHapticEvent] {
-        let surekli = CHHapticEvent(
+    private func surekli(_ yogunluk: Float, _ keskinlik: Float, _ zaman: TimeInterval, _ sure: TimeInterval, cikis: Float = 0.1) -> CHHapticEvent {
+        CHHapticEvent(
             eventType: .hapticContinuous,
             parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.75),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.2),
-                CHHapticEventParameter(parameterID: .attackTime, value: 0.12),
-                CHHapticEventParameter(parameterID: .decayTime, value: 0.4),
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: kirp(yogunluk)),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: kirp(keskinlik)),
+                CHHapticEventParameter(parameterID: .attackTime, value: 0),
+                CHHapticEventParameter(parameterID: .decayTime, value: cikis),
                 CHHapticEventParameter(parameterID: .sustained, value: 1)
             ],
-            relativeTime: 0,
-            duration: 0.42
+            relativeTime: zaman,
+            duration: sure
         )
-        return [surekli, olay(0.9, 0.7, 0.42)]
     }
 
-    private func desenHedef() -> [CHHapticEvent] {
-        [
-            olay(0.55, 0.5, 0),
-            olay(0.75, 0.65, 0.10),
-            olay(1.0, 0.9, 0.20),
-            CHHapticEvent(
-                eventType: .hapticContinuous,
-                parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.85),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.15),
-                    CHHapticEventParameter(parameterID: .attackTime, value: 0.05),
-                    CHHapticEventParameter(parameterID: .decayTime, value: 0.5)
-                ],
-                relativeTime: 0.26,
-                duration: 0.55
+    private func kirp(_ deger: Float) -> Float { min(max(deger, 0), 1) }
+
+    /// Tek vuruş: keskin ilk darbe + (üst kademelerde) kısa gövde.
+    private func vurusOlaylari(_ siddet: TitresimSiddeti) -> [CHHapticEvent] {
+        var olaylar = [gecici(siddet.yogunluk, siddet.keskinlik, 0)]
+        if siddet.govdeSuresi > 0 {
+            olaylar.append(
+                surekli(
+                    siddet.yogunluk * 0.9,
+                    max(0.02, siddet.keskinlik * 0.5),
+                    0.006,
+                    siddet.govdeSuresi,
+                    cikis: Float(siddet.govdeSuresi)
+                )
             )
-        ]
+        }
+        return olaylar
     }
 
-    private func desenSifirla() -> [CHHapticEvent] {
-        [olay(0.9, 0.2, 0), olay(0.45, 0.15, 0.12)]
+    private func dalgaOlaylari() -> [CHHapticEvent] {
+        [surekli(0.8, 0.18, 0, 0.42, cikis: 0.4), gecici(0.95, 0.5, 0.42)]
+    }
+
+    private func cekicOlaylari() -> [CHHapticEvent] {
+        [gecici(1.0, 0.05, 0), surekli(1.0, 0.03, 0.005, 0.16, cikis: 0.16)]
+    }
+
+    private func hedefOlaylari() -> [CHHapticEvent] {
+        [
+            gecici(0.6, 0.55, 0),
+            gecici(0.8, 0.38, 0.10),
+            gecici(1.0, 0.18, 0.20),
+            surekli(0.9, 0.08, 0.26, 0.55, cikis: 0.5)
+        ]
     }
 
     // MARK: - Çalıştırma
 
-    /// Deseni çalar. Motor yoksa/başarısızsa `false` döner ve yedeğe düşülür.
+    /// Deseni çalar. Çalıcı bir kez üretilip tutulur; motor durmuşsa yeniden başlatılır.
+    /// Başaramazsa `false` döner ve çağıran yedeğe düşer.
     @discardableResult
-    private func calistir(_ olaylar: [CHHapticEvent]) -> Bool {
-        guard donanimDestekliyor else { return false }
-        if motor == nil { hazirla() }
-        guard let motor else { return false }
+    private func cal(_ anahtar: String, _ olaylar: [CHHapticEvent]) -> Bool {
+        guard donanimVar else { return false }
+        if motor == nil { motorKur() }
+        guard motor != nil else { return false }
+        if !motorCalisiyor { motoruBaslat() }
+        guard motorCalisiyor else { return false }
 
+        if calistirmayiDene(anahtar, olaylar) { return true }
+
+        // Çalıcı motorla birlikte geçersizleşmiş olabilir: bir kez sıfırdan dene.
+        calicilar.removeValue(forKey: anahtar)
+        motorCalisiyor = false
+        motoruBaslat()
+        guard motorCalisiyor else { return false }
+        return calistirmayiDene(anahtar, olaylar)
+    }
+
+    private func calistirmayiDene(_ anahtar: String, _ olaylar: [CHHapticEvent]) -> Bool {
         do {
-            if !motorHazir {
-                try motor.start()
-                motorHazir = true
+            let calici: CHHapticPatternPlayer
+            if let mevcut = calicilar[anahtar] {
+                calici = mevcut
+            } else {
+                guard let motor else { return false }
+                let desen = try CHHapticPattern(events: olaylar, parameters: [])
+                calici = try motor.makePlayer(with: desen)
+                calicilar[anahtar] = calici          // <-- tutuluyor
             }
-            let desen = try CHHapticPattern(events: olaylar, parameters: [])
-            let calici = try motor.makePlayer(with: desen)
             try calici.start(atTime: CHHapticTimeImmediate)
             return true
         } catch {
-            // Motor bozulmuş olabilir — tamamen yeniden oluşturmayı dene.
-            self.motor = nil
-            motorHazir = false
-            hazirla()
-            guard let yeniMotor = self.motor, motorHazir else { return false }
-            do {
-                let desen = try CHHapticPattern(events: olaylar, parameters: [])
-                let calici = try yeniMotor.makePlayer(with: desen)
-                try calici.start(atTime: CHHapticTimeImmediate)
-                return true
-            } catch {
-                return false
-            }
+            sonHata = error.localizedDescription
+            return false
         }
     }
 
@@ -260,27 +325,39 @@ final class Haptik {
     private func yedekVurus(_ siddet: TitresimSiddeti) {
         switch siddet {
         case .kapali:   return
-        case .cokHafif: yumusakJenerator.impactOccurred(intensity: 0.4)
-        case .hafif:    hafifJenerator.impactOccurred()
-        case .orta:     ortaJenerator.impactOccurred()
-        case .guclu:    gucluJenerator.impactOccurred()
+        case .cokHafif: yumusak.impactOccurred(intensity: 0.45)
+        case .hafif:    hafifJen.impactOccurred()
+        case .orta:     ortaJen.impactOccurred()
+        case .guclu:    agirJen.impactOccurred()
+        case .agir:
+            agirJen.impactOccurred(intensity: 1.0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.035) { [weak self] in
+                self?.katiJen.impactOccurred(intensity: 0.9)
+            }
         }
     }
 
-    private func yedekCiftVurus() {
-        ortaJenerator.impactOccurred()
+    private func yedekCift() {
+        ortaJen.impactOccurred()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.10) { [weak self] in
-            self?.gucluJenerator.impactOccurred()
+            self?.agirJen.impactOccurred()
         }
     }
 
     private func yedekYukselen() {
-        hafifJenerator.impactOccurred()
+        hafifJen.impactOccurred()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { [weak self] in
-            self?.ortaJenerator.impactOccurred()
+            self?.ortaJen.impactOccurred()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.19) { [weak self] in
-            self?.gucluJenerator.impactOccurred()
+            self?.agirJen.impactOccurred()
+        }
+    }
+
+    private func yedekCekic() {
+        agirJen.impactOccurred(intensity: 1.0)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+            self?.agirJen.impactOccurred(intensity: 0.7)
         }
     }
 }
