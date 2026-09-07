@@ -1,0 +1,423 @@
+import SwiftUI
+import UIKit
+
+struct SayacGorunum: View {
+    @EnvironmentObject private var depo: ZikirDepo
+
+    @State private var seciciAcik = false
+    @State private var sifirlaSorusu = false
+
+    // Sürükleme durumu
+    @State private var suruklemeTabani: CGFloat = 0
+    @State private var suruklemeAktif = false
+    @State private var flickSayildi = false
+
+    // Görsel geri bildirim
+    @State private var nabiz: CGFloat = 1
+    @State private var parilti: Double = 0
+
+    private var tema: UygulamaTemas { depo.ayarlar.tema }
+
+    private var zikir: Zikir { depo.seciliZikir }
+    private var sayi: Int { depo.sayac(zikir.id) }
+
+    private var ilerleme: Double {
+        guard zikir.hedef > 0 else { return 0 }
+        return min(1, Double(sayi) / Double(zikir.hedef))
+    }
+
+    private var gosterilenSayi: Int {
+        if depo.ayarlar.kalaniGoster, zikir.hedef > 0 {
+            return max(0, zikir.hedef - sayi)
+        }
+        return sayi
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                baslik
+                saymaBolgesi
+                altCubuk
+            }
+            .background(Color(.systemBackground))
+            .navigationTitle("Zikirmatik")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        depo.favoriDegistir(zikir)
+                        Haptik.paylasilan.secim()
+                    } label: {
+                        Image(systemName: depo.favoriler.contains(zikir.id) ? "star.fill" : "star")
+                    }
+                    .tint(depo.favoriler.contains(zikir.id) ? .yellow : .accentColor)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { AyarlarGorunum() } label: {
+                        Image(systemName: "slider.horizontal.3")
+                    }
+                }
+            }
+            .sheet(isPresented: $seciciAcik) {
+                ZikirSeciciGorunum { secilen in
+                    depo.acikOturumlariKapat()
+                    depo.seciliZikirID = secilen.id
+                    Haptik.paylasilan.secim()
+                }
+            }
+            .alert("Sayacı sıfırla", isPresented: $sifirlaSorusu) {
+                Button("Vazgeç", role: .cancel) {}
+                Button("Sıfırla", role: .destructive) {
+                    depo.sifirla(zikir)
+                    Haptik.paylasilan.sifirlandi()
+                }
+            } message: {
+                Text("Çekilen \(sayi) zikir istatistiklerde kalır, sayaç sıfırdan başlar.")
+            }
+            .onAppear {
+                Haptik.paylasilan.hazirla()
+                UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
+            }
+            .onDisappear {
+                UIApplication.shared.isIdleTimerDisabled = false
+                depo.acikOturumlariKapat()
+            }
+            .onChange(of: depo.ayarlar.vurusTitresimi) { _, _ in
+                Haptik.paylasilan.hazirla()
+            }
+            .onChange(of: depo.ayarlar.dorukDeseni) { _, _ in
+                Haptik.paylasilan.hazirla()
+            }
+        }
+    }
+
+    // MARK: - Başlık
+
+    private var baslik: some View {
+        VStack(spacing: 10) {
+            Button {
+                seciciAcik = true
+            } label: {
+                HStack(spacing: 5) {
+                    Text(zikir.baslik)
+                        .font(.headline)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                }
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(Color(.secondarySystemBackground), in: Capsule())
+            }
+            .buttonStyle(.plain)
+
+            if depo.ayarlar.arapcaGoster, !zikir.arapca.isEmpty {
+                ScrollView(.vertical, showsIndicators: false) {
+                    ArapcaMetin(metin: zikir.arapca, boyut: arapcaBoyutu)
+                        .padding(.horizontal, 20)
+                }
+                .frame(maxHeight: 130)
+            }
+
+            if depo.ayarlar.anlamGoster, !zikir.anlam.isEmpty {
+                Text(zikir.anlam)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .padding(.horizontal, 28)
+            }
+
+            if !zikir.kaynak.isEmpty || !zikir.etiket.isEmpty {
+                HStack(spacing: 10) {
+                    if !zikir.etiket.isEmpty {
+                        Text(zikir.etiket)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    KaynakEtiketi(kaynak: zikir.kaynak)
+                }
+            }
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+    }
+
+    /// Uzun metinlerde yazıyı küçültür ki ekrana sığsın.
+    private var arapcaBoyutu: CGFloat {
+        switch zikir.arapca.count {
+        case 0...18:   return 40
+        case 19...45:  return 30
+        case 46...110: return 23
+        default:       return 19
+        }
+    }
+
+    // MARK: - Sayma bölgesi
+
+    /// Dokunma ve sürüklemenin ortak hedefi: ekranın orta bölümünün tamamı.
+    private var saymaAlani: some View {
+        ZStack {
+            Color(.systemBackground)
+            halka
+            if suruklemeAktif { suruklemeIpucu }
+        }
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var saymaBolgesi: some View {
+        Group {
+            if depo.ayarlar.saymaModu == .dokunma {
+                saymaAlani.onTapGesture { yukariHareket() }
+            } else {
+                saymaAlani.gesture(suruklemeHareketi)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var halka: some View {
+        ZStack {
+            Circle()
+                .stroke(Color(.tertiarySystemFill), lineWidth: 14)
+
+            Circle()
+                .trim(from: 0, to: ilerleme)
+                .stroke(
+                    hedefTamam ? Color.green : tema.halka,
+                    style: StrokeStyle(lineWidth: 14, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .animation(.easeOut(duration: 0.18), value: ilerleme)
+
+            Circle()
+                .stroke(tema.halka, lineWidth: 14)
+                .opacity(parilti)
+                .blur(radius: 6)
+
+            VStack(spacing: 4) {
+                Text("\(gosterilenSayi)")
+                    .font(.system(size: 68, weight: .light, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(gosterilenSayi)))
+                    .animation(.snappy(duration: 0.16), value: gosterilenSayi)
+                    .foregroundStyle(.primary)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+
+                if zikir.hedef > 0 {
+                    Text(depo.ayarlar.kalaniGoster ? "kalan · hedef \(zikir.hedef)" : "hedef \(zikir.hedef)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+
+                if bugunkuAdet > 0 {
+                    Text("bugün \(bugunkuAdet)")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .padding(30)
+        }
+        .frame(width: 250, height: 250)
+        .scaleEffect(nabiz)
+        .overlay(alignment: .bottom) {
+            if hedefTamam {
+                Label("hedef tamam", systemImage: "checkmark.seal.fill")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.green)
+                    .offset(y: 26)
+                    .transition(.opacity.combined(with: .scale))
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: hedefTamam)
+    }
+
+    private var hedefTamam: Bool { zikir.hedef > 0 && sayi >= zikir.hedef }
+
+    private var bugunkuAdet: Int { depo.bugunToplami(zikir.id) }
+
+    private var hedefEtiketi: String { zikir.hedef > 0 ? "\(zikir.hedef)" : "∞" }
+
+    private static let hazirHedefler: Set<Int> = [0, 33, 99, 100, 313, 500, 1000]
+
+    private var suruklemeIpucu: some View {
+        VStack {
+            Image(systemName: depo.ayarlar.suruklemeTersCevir ? "chevron.compact.down" : "chevron.compact.up")
+                .font(.system(size: 34, weight: .light))
+                .foregroundStyle(Color.accentColor.opacity(0.55))
+            Spacer()
+            Image(systemName: depo.ayarlar.suruklemeTersCevir ? "chevron.compact.up" : "chevron.compact.down")
+                .font(.system(size: 34, weight: .light))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 24)
+        .allowsHitTesting(false)
+        .transition(.opacity)
+    }
+
+    // MARK: - Alt çubuk
+
+    private var altCubuk: some View {
+        VStack(spacing: 12) {
+            Text(depo.ayarlar.saymaModu.aciklama)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+
+            HStack(spacing: 10) {
+                Button {
+                    sifirlaSorusu = true
+                } label: {
+                    Label("Sıfırla", systemImage: "arrow.counterclockwise")
+                        .font(.subheadline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                }
+                .buttonStyle(.bordered)
+                .disabled(sayi == 0)
+
+                Picker("Sayma modu", selection: modBaglantisi) {
+                    ForEach(SaymaModu.allCases) { mod in
+                        Image(systemName: mod.simge).tag(mod)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 110)
+
+                Menu {
+                    Picker("Hedef", selection: hedefBaglantisi) {
+                        if !Self.hazirHedefler.contains(zikir.hedef), zikir.hedef != zikir.ebced, zikir.hedef > 0 {
+                            Text("Şu an · \(zikir.hedef)").tag(zikir.hedef)
+                        }
+                        Text("33").tag(33)
+                        Text("99").tag(99)
+                        Text("100").tag(100)
+                        Text("313").tag(313)
+                        Text("500").tag(500)
+                        Text("1000").tag(1000)
+                        if zikir.ebced > 0 {
+                            Text("Ebced · \(zikir.ebced)").tag(zikir.ebced)
+                        }
+                        Text("Serbest").tag(0)
+                    }
+                    Divider()
+                    if !zikir.kullaniciZikri {
+                        Button("Varsayılan hedefe dön") {
+                            depo.hedefiVarsayilanaDondur(zikir)
+                        }
+                    }
+                } label: {
+                    Label(hedefEtiketi, systemImage: "target")
+                        .font(.subheadline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private var modBaglantisi: Binding<SaymaModu> {
+        Binding(
+            get: { depo.ayarlar.saymaModu },
+            set: { depo.ayarlar.saymaModu = $0; Haptik.paylasilan.secim() }
+        )
+    }
+
+    private var hedefBaglantisi: Binding<Int> {
+        Binding(
+            get: { zikir.hedef },
+            set: { depo.hedefBelirle(zikir, hedef: $0); Haptik.paylasilan.secim() }
+        )
+    }
+
+    // MARK: - Hareketler
+
+    private var suruklemeHareketi: some Gesture {
+        DragGesture(minimumDistance: 4)
+            .onChanged { deger in
+                if !suruklemeAktif {
+                    withAnimation(.easeOut(duration: 0.15)) { suruklemeAktif = true }
+                }
+                // Her dokunuş+flick hareketinde yalnızca bir kere say.
+                guard !flickSayildi else { return }
+                let esik = max(12, depo.ayarlar.suruklemeEsigi)
+                let yer = deger.translation.height
+                if yer <= -esik {
+                    yukariHareket()
+                    flickSayildi = true
+                } else if yer >= esik {
+                    asagiHareket()
+                    flickSayildi = true
+                }
+            }
+            .onEnded { _ in
+                suruklemeTabani = 0
+                flickSayildi = false
+                withAnimation(.easeOut(duration: 0.25)) { suruklemeAktif = false }
+            }
+    }
+
+    /// Yukarı kaydırma ve dokunma. "Ters çevir" yalnızca sürükleme modunda geçerlidir;
+    /// dokunma her zaman ileri sayar.
+    private func yukariHareket() {
+        if depo.ayarlar.saymaModu == .surukleme, depo.ayarlar.suruklemeTersCevir {
+            geri()
+        } else {
+            ileri()
+        }
+    }
+
+    private func asagiHareket() {
+        if depo.ayarlar.suruklemeTersCevir { ileri() } else { geri() }
+    }
+
+    private func ileri() {
+        let sonuc = depo.artir(zikir)
+        nabizAt()
+
+        switch sonuc {
+        case .normal:
+            Haptik.paylasilan.vurus(depo.ayarlar.vurusTitresimi)
+        case .doruk:
+            Haptik.paylasilan.doruk(depo.ayarlar.dorukDeseni)
+            parildat(0.35)
+        case .hedef:
+            if depo.ayarlar.hedefteTitresim {
+                Haptik.paylasilan.hedefTamamlandi()
+            } else {
+                Haptik.paylasilan.doruk(depo.ayarlar.dorukDeseni)
+            }
+            parildat(0.6)
+        }
+    }
+
+    private func geri() {
+        guard depo.azalt(zikir) else { return }
+        nabizAt(kucult: true)
+        if depo.ayarlar.geriSayimTitresimi {
+            Haptik.paylasilan.geriVurus(depo.ayarlar.vurusTitresimi)
+        }
+    }
+
+    // MARK: - Görsel geri bildirim
+
+    private func nabizAt(kucult: Bool = false) {
+        withAnimation(.easeOut(duration: 0.07)) { nabiz = kucult ? 0.975 : 1.025 }
+        withAnimation(.easeOut(duration: 0.14).delay(0.07)) { nabiz = 1 }
+    }
+
+    private func parildat(_ siddet: Double) {
+        withAnimation(.easeOut(duration: 0.12)) { parilti = siddet }
+        withAnimation(.easeOut(duration: 0.5).delay(0.12)) { parilti = 0 }
+    }
+}
+
+#Preview {
+    SayacGorunum().environmentObject(ZikirDepo(diskeYaz: false))
+}

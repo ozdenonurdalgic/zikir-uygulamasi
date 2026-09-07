@@ -1,0 +1,440 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		125893D098B1ECC72217CE46 /* Ayarlar.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8E917A52FA69CC7B24D78E6 /* Ayarlar.swift */; };
+		21E185A7DEFA8930AC009FB6 /* Zikir.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31DBB76EBB78E7908F911787 /* Zikir.swift */; };
+		39BA6EC0D5076DD4813330E0 /* ZikirApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 235749CE2DF3806582BC20A9 /* ZikirApp.swift */; };
+		3C8E20397CB29C233A428D3D /* ZikirListesiGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5300FF5D51201AE85FB460D8 /* ZikirListesiGorunum.swift */; };
+		765EA50620DC1E7AF0B2BBE9 /* Bilesenler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A94CEE9194855F6225FD5F35 /* Bilesenler.swift */; };
+		84B42FC9BE26ED46EAC30E95 /* Ebced.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84E2862BBA09CC9000EC6345 /* Ebced.swift */; };
+		853156B5D85C99703C0A0CFE /* HazirZikirler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CCF6429A7B0091DBF569D4A /* HazirZikirler.swift */; };
+		897CA1DB7DF979F836AF96AD /* EbcedGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7BBF50E0B09CCD65AD93FD2 /* EbcedGorunum.swift */; };
+		A8D6F36B967C0E29E1985E9D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 30E0C6A4FF23FA5DC5933B46 /* Assets.xcassets */; };
+		AD9F6A9AAA55EEBE8E9A4CC6 /* AyarlarGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AD8C46F5D57B16787275C49 /* AyarlarGorunum.swift */; };
+		AE0E92F7A40EC1A1C94466D9 /* KokGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B96E0E7A949E41CF2777108 /* KokGorunum.swift */; };
+		B1ABEC6F30235EBCD9EB65A0 /* EsmaulHusna.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38A84104CF9E262CFCD2FA8 /* EsmaulHusna.swift */; };
+		B7A484CC189CDFFC683F28AD /* SayacGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02974E6D06B897436BF7C3BB /* SayacGorunum.swift */; };
+		B946490D21FFF4830BFEB53D /* YeniZikirGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E746210495D8DBAF3BE80C7 /* YeniZikirGorunum.swift */; };
+		BF4870EEFE6A21B4F2FDDD38 /* GunZikirleri.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6621F94A7FCA8A5842607BAD /* GunZikirleri.swift */; };
+		C014C45DC0B3BE968296BEB9 /* Haptik.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47BC15C09AD180D2ED9BFE31 /* Haptik.swift */; };
+		C517BF144252A5A29FB5766B /* GunGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96280051097434BC351F54A4 /* GunGorunum.swift */; };
+		DCD535EB1FFE1AC0710DDB0D /* IstatistikGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C18F430EAA7020CF3AC742E /* IstatistikGorunum.swift */; };
+		FEC7FBBAADC950E9DFCB9990 /* ZikirDepo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EB089C3731AC1DD81E18687 /* ZikirDepo.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		02974E6D06B897436BF7C3BB /* SayacGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SayacGorunum.swift; sourceTree = "<group>"; };
+		1EB089C3731AC1DD81E18687 /* ZikirDepo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZikirDepo.swift; sourceTree = "<group>"; };
+		1FCD0E402CD5FE3787BAB0E4 /* Zikir.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Zikir.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		235749CE2DF3806582BC20A9 /* ZikirApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZikirApp.swift; sourceTree = "<group>"; };
+		30E0C6A4FF23FA5DC5933B46 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		31DBB76EBB78E7908F911787 /* Zikir.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Zikir.swift; sourceTree = "<group>"; };
+		3E746210495D8DBAF3BE80C7 /* YeniZikirGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YeniZikirGorunum.swift; sourceTree = "<group>"; };
+		47BC15C09AD180D2ED9BFE31 /* Haptik.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptik.swift; sourceTree = "<group>"; };
+		5300FF5D51201AE85FB460D8 /* ZikirListesiGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZikirListesiGorunum.swift; sourceTree = "<group>"; };
+		5AD8C46F5D57B16787275C49 /* AyarlarGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AyarlarGorunum.swift; sourceTree = "<group>"; };
+		6621F94A7FCA8A5842607BAD /* GunZikirleri.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GunZikirleri.swift; sourceTree = "<group>"; };
+		7B96E0E7A949E41CF2777108 /* KokGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KokGorunum.swift; sourceTree = "<group>"; };
+		84E2862BBA09CC9000EC6345 /* Ebced.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ebced.swift; sourceTree = "<group>"; };
+		8CCF6429A7B0091DBF569D4A /* HazirZikirler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HazirZikirler.swift; sourceTree = "<group>"; };
+		96280051097434BC351F54A4 /* GunGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GunGorunum.swift; sourceTree = "<group>"; };
+		9C18F430EAA7020CF3AC742E /* IstatistikGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IstatistikGorunum.swift; sourceTree = "<group>"; };
+		A94CEE9194855F6225FD5F35 /* Bilesenler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bilesenler.swift; sourceTree = "<group>"; };
+		E8E917A52FA69CC7B24D78E6 /* Ayarlar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ayarlar.swift; sourceTree = "<group>"; };
+		F38A84104CF9E262CFCD2FA8 /* EsmaulHusna.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EsmaulHusna.swift; sourceTree = "<group>"; };
+		F7BBF50E0B09CCD65AD93FD2 /* EbcedGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EbcedGorunum.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5973A8CB8C0DFAF0694BF30A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3CA18EFC86DA22AC1D625DBB /* Veri */ = {
+			isa = PBXGroup;
+			children = (
+				F38A84104CF9E262CFCD2FA8 /* EsmaulHusna.swift */,
+				6621F94A7FCA8A5842607BAD /* GunZikirleri.swift */,
+				8CCF6429A7B0091DBF569D4A /* HazirZikirler.swift */,
+			);
+			path = Veri;
+			sourceTree = "<group>";
+		};
+		79FCE5993C86F0A22099FEE9 /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				E8E917A52FA69CC7B24D78E6 /* Ayarlar.swift */,
+				84E2862BBA09CC9000EC6345 /* Ebced.swift */,
+				31DBB76EBB78E7908F911787 /* Zikir.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		8B38C99A81F639EBCB04205E /* Zikir */ = {
+			isa = PBXGroup;
+			children = (
+				9EC7081D9A311825B9F2ABB0 /* Depo */,
+				8B4D75348A1814E1F94ABE57 /* Gorunum */,
+				79FCE5993C86F0A22099FEE9 /* Model */,
+				3CA18EFC86DA22AC1D625DBB /* Veri */,
+				235749CE2DF3806582BC20A9 /* ZikirApp.swift */,
+				30E0C6A4FF23FA5DC5933B46 /* Assets.xcassets */,
+			);
+			path = Zikir;
+			sourceTree = "<group>";
+		};
+		8B4D75348A1814E1F94ABE57 /* Gorunum */ = {
+			isa = PBXGroup;
+			children = (
+				5AD8C46F5D57B16787275C49 /* AyarlarGorunum.swift */,
+				A94CEE9194855F6225FD5F35 /* Bilesenler.swift */,
+				F7BBF50E0B09CCD65AD93FD2 /* EbcedGorunum.swift */,
+				96280051097434BC351F54A4 /* GunGorunum.swift */,
+				9C18F430EAA7020CF3AC742E /* IstatistikGorunum.swift */,
+				7B96E0E7A949E41CF2777108 /* KokGorunum.swift */,
+				02974E6D06B897436BF7C3BB /* SayacGorunum.swift */,
+				3E746210495D8DBAF3BE80C7 /* YeniZikirGorunum.swift */,
+				5300FF5D51201AE85FB460D8 /* ZikirListesiGorunum.swift */,
+			);
+			path = Gorunum;
+			sourceTree = "<group>";
+		};
+		9EC7081D9A311825B9F2ABB0 /* Depo */ = {
+			isa = PBXGroup;
+			children = (
+				47BC15C09AD180D2ED9BFE31 /* Haptik.swift */,
+				1EB089C3731AC1DD81E18687 /* ZikirDepo.swift */,
+			);
+			path = Depo;
+			sourceTree = "<group>";
+		};
+		F8612A4D02BACFDD7B0845C9 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1FCD0E402CD5FE3787BAB0E4 /* Zikir.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		FDE54AE7236F9FF129607E8F = {
+			isa = PBXGroup;
+			children = (
+				8B38C99A81F639EBCB04205E /* Zikir */,
+				F8612A4D02BACFDD7B0845C9 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		C0E3B5801075E45EB5E2C483 /* Zikir */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FB4BD206A8A1D27F432C1608 /* Build configuration list for PBXNativeTarget "Zikir" */;
+			buildPhases = (
+				3A0CA36AFDB7107B4996C7C9 /* Sources */,
+				5973A8CB8C0DFAF0694BF30A /* Frameworks */,
+				EC508D5036942D7CB6A6FF14 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Zikir;
+			productName = Zikir;
+			productReference = 1FCD0E402CD5FE3787BAB0E4 /* Zikir.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		294AFCA7E0DB80B5026C2DBC /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1520;
+				LastUpgradeCheck = 1520;
+				TargetAttributes = {
+					C0E3B5801075E45EB5E2C483 = {
+						CreatedOnToolsVersion = 15.2;
+					};
+				};
+			};
+			buildConfigurationList = E02CF98C2884EDE52E8E4B36 /* Build configuration list for PBXProject "Zikir" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				tr,
+			);
+			mainGroup = FDE54AE7236F9FF129607E8F;
+			productRefGroup = F8612A4D02BACFDD7B0845C9 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C0E3B5801075E45EB5E2C483 /* Zikir */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		EC508D5036942D7CB6A6FF14 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A8D6F36B967C0E29E1985E9D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		3A0CA36AFDB7107B4996C7C9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				39BA6EC0D5076DD4813330E0 /* ZikirApp.swift in Sources */,
+				C014C45DC0B3BE968296BEB9 /* Haptik.swift in Sources */,
+				FEC7FBBAADC950E9DFCB9990 /* ZikirDepo.swift in Sources */,
+				AD9F6A9AAA55EEBE8E9A4CC6 /* AyarlarGorunum.swift in Sources */,
+				765EA50620DC1E7AF0B2BBE9 /* Bilesenler.swift in Sources */,
+				897CA1DB7DF979F836AF96AD /* EbcedGorunum.swift in Sources */,
+				C517BF144252A5A29FB5766B /* GunGorunum.swift in Sources */,
+				DCD535EB1FFE1AC0710DDB0D /* IstatistikGorunum.swift in Sources */,
+				AE0E92F7A40EC1A1C94466D9 /* KokGorunum.swift in Sources */,
+				B7A484CC189CDFFC683F28AD /* SayacGorunum.swift in Sources */,
+				B946490D21FFF4830BFEB53D /* YeniZikirGorunum.swift in Sources */,
+				3C8E20397CB29C233A428D3D /* ZikirListesiGorunum.swift in Sources */,
+				125893D098B1ECC72217CE46 /* Ayarlar.swift in Sources */,
+				84B42FC9BE26ED46EAC30E95 /* Ebced.swift in Sources */,
+				21E185A7DEFA8930AC009FB6 /* Zikir.swift in Sources */,
+				B1ABEC6F30235EBCD9EB65A0 /* EsmaulHusna.swift in Sources */,
+				BF4870EEFE6A21B4F2FDDD38 /* GunZikirleri.swift in Sources */,
+				853156B5D85C99703C0A0CFE /* HazirZikirler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		0832E58AE5A08B9DED3B1333 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOL_FRAMEWORKS = UIKit;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		628F385FDC84A341F8D5E39E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				DEVELOPMENT_TEAM = VS255B42JB;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Zikir;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ozden.zikir;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6EB4D4F961842A889E714DFD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				DEVELOPMENT_TEAM = VS255B42JB;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Zikir;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ozden.zikir;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7162E9A77256A78EF8B9E8DE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOL_FRAMEWORKS = UIKit;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		E02CF98C2884EDE52E8E4B36 /* Build configuration list for PBXProject "Zikir" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7162E9A77256A78EF8B9E8DE /* Debug */,
+				0832E58AE5A08B9DED3B1333 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FB4BD206A8A1D27F432C1608 /* Build configuration list for PBXNativeTarget "Zikir" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				628F385FDC84A341F8D5E39E /* Debug */,
+				6EB4D4F961842A889E714DFD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 294AFCA7E0DB80B5026C2DBC /* Project object */;
+}

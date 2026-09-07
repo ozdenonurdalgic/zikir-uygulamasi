@@ -1,0 +1,283 @@
+import SwiftUI
+
+// MARK: - Zikir listesi
+
+struct ZikirListesiGorunum: View {
+    @EnvironmentObject private var depo: ZikirDepo
+    @EnvironmentObject private var yonlendirme: Yonlendirme
+
+    @State private var arama = ""
+    @State private var kategori: ZikirKategori? = nil
+    @State private var yeniZikirAcik = false
+
+    private var gosterilecekler: [Zikir] {
+        let temel = arama.isEmpty ? depo.tumZikirler : depo.ara(arama)
+        guard let kategori else { return temel }
+        return temel.filter { $0.kategori == kategori }
+    }
+
+    private var favoriler: [Zikir] {
+        arama.isEmpty && kategori == nil ? depo.favoriZikirler : []
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if !favoriler.isEmpty {
+                    Section("Favoriler") {
+                        ForEach(favoriler) { zikir in satir(zikir) }
+                    }
+                }
+
+                ForEach(ZikirKategori.allCases) { kat in
+                    let liste = gosterilecekler.filter { $0.kategori == kat }
+                    if !liste.isEmpty {
+                        Section {
+                            ForEach(liste) { zikir in satir(zikir) }
+                                .onDelete { indeksler in sil(kat: kat, liste: liste, indeksler: indeksler) }
+                        } header: {
+                            Text(kat.baslik)
+                        } footer: {
+                            if kat == .esma {
+                                Text("Hedef sayılar, her ismin harf-i tarifsiz ebced-i kebîr değeridir. Sayaç ekranından 33 / 100 / serbest hedefe geçebilirsin.")
+                            } else if kat == .kendi, liste.isEmpty == false {
+                                Text("Kendi eklediğin zikirleri sola kaydırarak silebilirsin.")
+                            }
+                        }
+                    }
+                }
+
+                if gosterilecekler.isEmpty {
+                    ContentUnavailableView(
+                        "Sonuç yok",
+                        systemImage: "magnifyingglass",
+                        description: Text("Okunuş, anlam, Arapça yazım veya ebced değeriyle arayabilirsin.")
+                    )
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle("Zikirler")
+            .searchable(text: $arama, prompt: "Zikir, anlam veya ebced ara")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { kategoriMenusu }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { yeniZikirAcik = true } label: { Image(systemName: "plus") }
+                }
+            }
+            .sheet(isPresented: $yeniZikirAcik) { YeniZikirGorunum() }
+        }
+    }
+
+    private var kategoriMenusu: some View {
+        Menu {
+            Button { kategori = nil } label: {
+                if kategori == nil {
+                    Label("Tümü", systemImage: "checkmark")
+                } else {
+                    Text("Tümü")
+                }
+            }
+            ForEach(ZikirKategori.allCases) { kat in
+                Button { kategori = kat } label: {
+                    Label(kat.baslik, systemImage: kategori == kat ? "checkmark" : kat.simge)
+                }
+            }
+        } label: {
+            Image(systemName: kategori == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+        }
+    }
+
+    private func satir(_ zikir: Zikir) -> some View {
+        NavigationLink {
+            ZikirDetayGorunum(zikirID: zikir.id)
+        } label: {
+            ZikirSatiri(
+                zikir: zikir,
+                sayac: depo.sayac(zikir.id),
+                ebcedGoster: depo.ayarlar.ebcedGoster,
+                favoriMi: depo.favoriler.contains(zikir.id)
+            )
+        }
+        .swipeActions(edge: .leading) {
+            Button {
+                depo.seciliZikirID = zikir.id
+                yonlendirme.sekme = .sayac
+                Haptik.paylasilan.secim()
+            } label: {
+                Label("Çek", systemImage: "play.fill")
+            }
+            .tint(.accentColor)
+        }
+        .contextMenu {
+            Button {
+                depo.seciliZikirID = zikir.id
+                yonlendirme.sekme = .sayac
+            } label: { Label("Zikirmatikte aç", systemImage: "circle.circle") }
+
+            Button {
+                depo.favoriDegistir(zikir)
+            } label: {
+                Label(
+                    depo.favoriler.contains(zikir.id) ? "Favoriden çıkar" : "Favorilere ekle",
+                    systemImage: depo.favoriler.contains(zikir.id) ? "star.slash" : "star"
+                )
+            }
+        }
+    }
+
+    private func sil(kat: ZikirKategori, liste: [Zikir], indeksler: IndexSet) {
+        guard kat == .kendi else { return }
+        for indeks in indeksler { depo.sil(liste[indeks]) }
+    }
+}
+
+// MARK: - Zikir seçici (sayaç ekranındaki sayfa)
+
+struct ZikirSeciciGorunum: View {
+    @EnvironmentObject private var depo: ZikirDepo
+    @Environment(\.dismiss) private var kapat
+
+    let secildi: (Zikir) -> Void
+
+    @State private var arama = ""
+
+    private var liste: [Zikir] { arama.isEmpty ? depo.tumZikirler : depo.ara(arama) }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if arama.isEmpty, !depo.favoriZikirler.isEmpty {
+                    Section("Favoriler") {
+                        ForEach(depo.favoriZikirler) { zikir in dugme(zikir) }
+                    }
+                }
+                ForEach(ZikirKategori.allCases) { kat in
+                    let alt = liste.filter { $0.kategori == kat }
+                    if !alt.isEmpty {
+                        Section(kat.baslik) {
+                            ForEach(alt) { zikir in dugme(zikir) }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Zikir seç")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $arama, prompt: "Ara")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Kapat") { kapat() }
+                }
+            }
+        }
+    }
+
+    private func dugme(_ zikir: Zikir) -> some View {
+        Button {
+            secildi(zikir)
+            kapat()
+        } label: {
+            HStack {
+                ZikirSatiri(zikir: zikir, ebcedGoster: depo.ayarlar.ebcedGoster,
+                            favoriMi: depo.favoriler.contains(zikir.id))
+                if zikir.id == depo.seciliZikirID {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Detay
+
+struct ZikirDetayGorunum: View {
+    @EnvironmentObject private var depo: ZikirDepo
+    @EnvironmentObject private var yonlendirme: Yonlendirme
+
+    let zikirID: String
+    @State private var duzenleAcik = false
+
+    private var zikir: Zikir? { depo.zikir(zikirID) }
+
+    var body: some View {
+        if let zikir {
+            List {
+                Section {
+                    VStack(spacing: 14) {
+                        ArapcaMetin(metin: zikir.arapca, boyut: zikir.arapca.count > 60 ? 22 : 32)
+                            .frame(maxWidth: .infinity)
+                        Text(zikir.okunus)
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                        if !zikir.anlam.isEmpty {
+                            Text(zikir.anlam)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                }
+
+                Section("Ebced") {
+                    LabeledContent("Ebced-i kebîr", value: "\(zikir.ebced)")
+                    LabeledContent("Ebced-i sagîr", value: "\(zikir.ebcedSagir)")
+                    if Ebced.harfiTarifVar(zikir.arapca) {
+                        LabeledContent("Harf-i tarif ile", value: "\(Ebced.kebir(zikir.arapca))")
+                    }
+                    NavigationLink {
+                        EbcedGorunum(baslangicMetni: zikir.arapca, kokEkran: false)
+                    } label: {
+                        Label("Harf dökümünü gör", systemImage: "number.square")
+                    }
+                }
+
+                Section("Zikir") {
+                    LabeledContent("Hedef", value: zikir.hedef > 0 ? "\(zikir.hedef)" : "Serbest")
+                    LabeledContent("Sayaç", value: "\(depo.sayac(zikir.id))")
+                    LabeledContent("Bugün", value: "\(depo.bugunToplami(zikir.id))")
+                    if !zikir.etiket.isEmpty {
+                        LabeledContent("Etiket", value: zikir.etiket)
+                    }
+                    if !zikir.kaynak.isEmpty {
+                        LabeledContent("Kaynak", value: zikir.kaynak)
+                    }
+                }
+
+                Section {
+                    Button {
+                        depo.seciliZikirID = zikir.id
+                        yonlendirme.sekme = .sayac
+                        Haptik.paylasilan.secim()
+                    } label: {
+                        Label("Zikirmatikte aç", systemImage: "circle.circle")
+                    }
+
+                    Button {
+                        depo.favoriDegistir(zikir)
+                    } label: {
+                        Label(
+                            depo.favoriler.contains(zikir.id) ? "Favoriden çıkar" : "Favorilere ekle",
+                            systemImage: depo.favoriler.contains(zikir.id) ? "star.slash" : "star"
+                        )
+                    }
+
+                    if zikir.kullaniciZikri {
+                        Button { duzenleAcik = true } label: {
+                            Label("Düzenle", systemImage: "pencil")
+                        }
+                    }
+                }
+            }
+            .navigationTitle(zikir.okunus)
+            .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $duzenleAcik) {
+                YeniZikirGorunum(duzenlenen: zikir)
+            }
+        } else {
+            ContentUnavailableView("Zikir bulunamadı", systemImage: "questionmark.circle")
+        }
+    }
+}

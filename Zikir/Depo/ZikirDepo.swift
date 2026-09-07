@@ -1,0 +1,438 @@
+import Foundation
+import SwiftUI
+
+// MARK: - Vuruş sonucu
+
+/// Bir artırmanın ardından ne olduğunu bildirir; titreşimi ekran buna göre seçer.
+enum VurusSonucu: Equatable {
+    case normal
+    case doruk(Int)      // kaçıncı doruk noktasına gelindi
+    case hedef           // hedefe ulaşıldı
+}
+
+// MARK: - Diskteki biçim
+
+private struct DiskVerisi: Codable {
+    var surum: Int = 1
+    var ayarlar: Ayarlar = .varsayilan
+    var kullaniciZikirleri: [Zikir] = []
+    var sayaclar: [String: Int] = [:]
+    /// "yyyy-MM-dd" → (zikirID → adet)
+    var gunlukler: [String: [String: Int]] = [:]
+    var oturumlar: [Oturum] = []
+    var gunVirdleri: [GunVirdi] = GunZikirleri.varsayilan
+    var favoriler: [String] = []
+    var seciliZikirID: String = "temel-subhanallah"
+    /// Yerleşik zikirlerin hedefini kullanıcı değiştirdiyse burada tutulur.
+    var ozelHedefler: [String: Int] = [:]
+}
+
+// MARK: - Depo
+
+@MainActor
+final class ZikirDepo: ObservableObject {
+
+    @Published private(set) var kullaniciZikirleri: [Zikir] = []
+    @Published private(set) var sayaclar: [String: Int] = [:]
+    @Published private(set) var gunlukler: [String: [String: Int]] = [:]
+    @Published private(set) var oturumlar: [Oturum] = []
+    @Published var gunVirdleri: [GunVirdi] = GunZikirleri.varsayilan
+    @Published var favoriler: Set<String> = []
+    @Published var seciliZikirID: String = "temel-subhanallah"
+    @Published private(set) var ozelHedefler: [String: Int] = [:]
+
+    @Published var ayarlar: Ayarlar = .varsayilan {
+        didSet { if !yukleniyor, ayarlar != oldValue { kaydetGecikmeli() } }
+    }
+
+    /// Diskten okuma sırasında didSet'in gereksiz kayıt tetiklemesini engeller.
+    private var yukleniyor = false
+
+    /// Aktif oturumun başlangıcı — istatistik kaydı için.
+    private var oturumBaslangici: [String: Date] = [:]
+    private var kaydetGorevi: Task<Void, Never>?
+
+    // MARK: Kurulum
+
+    init(diskeYaz: Bool = true) {
+        self.diskeYaz = diskeYaz
+        yukle()
+    }
+
+    private let diskeYaz: Bool
+
+    private static let dosyaAdi = "ZikirVerisi.json"
+
+    private var dosyaURL: URL? {
+        guard let klasor = FileManager.default.urls(
+            for: .applicationSupportDirectory, in: .userDomainMask
+        ).first else { return nil }
+        if !FileManager.default.fileExists(atPath: klasor.path) {
+            try? FileManager.default.createDirectory(at: klasor, withIntermediateDirectories: true)
+        }
+        return klasor.appendingPathComponent(Self.dosyaAdi)
+    }
+
+    // MARK: - Zikir listesi
+
+    /// Yerleşik + kullanıcı zikirlerinin tamamı, kullanıcının hedef düzenlemeleri uygulanmış hâlde.
+    var tumZikirler: [Zikir] {
+        (HazirZikirler.hepsi + kullaniciZikirleri).map { zikir in
+            guard let ozel = ozelHedefler[zikir.id] else { return zikir }
+            var kopya = zikir
+            kopya.hedef = ozel
+            return kopya
+        }
+    }
+
+    func zikir(_ id: String) -> Zikir? { tumZikirler.first { $0.id == id } }
+
+    var seciliZikir: Zikir {
+        zikir(seciliZikirID) ?? tumZikirler.first ?? HazirZikirler.temel[0]
+    }
+
+    func zikirler(kategori: ZikirKategori) -> [Zikir] {
+        tumZikirler.filter { $0.kategori == kategori }
+    }
+
+    func ara(_ metin: String) -> [Zikir] {
+        let sorgu = metin.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
+        guard !sorgu.isEmpty else { return tumZikirler }
+        return tumZikirler.filter {
+            $0.okunus.localizedLowercase.contains(sorgu)
+            || $0.anlam.localizedLowercase.contains(sorgu)
+            || $0.arapca.contains(sorgu)
+            || String($0.ebced).contains(sorgu)
+        }
+    }
+
+    // MARK: - Sayaç
+
+    func sayac(_ id: String) -> Int { sayaclar[id] ?? 0 }
+
+    /// Sayacı bir artırır ve ne olduğunu bildirir.
+    @discardableResult
+    func artir(_ zikir: Zikir) -> VurusSonucu {
+        if oturumBaslangici[zikir.id] == nil { oturumBaslangici[zikir.id] = Date() }
+
+        let yeni = sayac(zikir.id) + 1
+        sayaclar[zikir.id] = yeni
+        gunlugeEkle(zikirID: zikir.id, adet: 1)
+        kaydetGecikmeli()
+
+        if zikir.hedef > 0, yeni == zikir.hedef {
+            oturumuKapat(zikir)
+            if ayarlar.hedefteOtomatikSifirla { sayaclar[zikir.id] = 0 }
+            return .hedef
+        }
+        let aralik = ayarlar.dorukAraligi
+        if aralik > 0, yeni % aralik == 0 {
+            return .doruk(yeni / aralik)
+        }
+        return .normal
+    }
+
+    /// Sayacı bir azaltır. Sıfırın altına inmez ve günlük toplamdan da düşer.
+    @discardableResult
+    func azalt(_ zikir: Zikir) -> Bool {
+        let mevcut = sayac(zikir.id)
+        guard mevcut > 0 else { return false }
+        sayaclar[zikir.id] = mevcut - 1
+        gunlugeEkle(zikirID: zikir.id, adet: -1)
+        kaydetGecikmeli()
+        return true
+    }
+
+    /// Sayacı sıfırlar; o ana kadarki çekim istatistiklerde kalır.
+    func sifirla(_ zikir: Zikir) {
+        oturumuKapat(zikir)
+        sayaclar[zikir.id] = 0
+        kaydetGecikmeli()
+    }
+
+    /// Bütün sayaçları sıfırlar (istatistikler korunur).
+    func tumSayaclariSifirla() {
+        for zikir in tumZikirler where sayac(zikir.id) > 0 { oturumuKapat(zikir) }
+        sayaclar = [:]
+        kaydetGecikmeli()
+    }
+
+    private func oturumuKapat(_ zikir: Zikir) {
+        let adet = sayac(zikir.id)
+        guard adet > 0 else { oturumBaslangici[zikir.id] = nil; return }
+        let oturum = Oturum(
+            zikirID: zikir.id,
+            zikirAdi: zikir.okunus,
+            adet: adet,
+            hedef: zikir.hedef,
+            baslangic: oturumBaslangici[zikir.id] ?? Date(),
+            bitis: Date()
+        )
+        oturumlar.insert(oturum, at: 0)
+        if oturumlar.count > 300 { oturumlar = Array(oturumlar.prefix(300)) }
+        oturumBaslangici[zikir.id] = nil
+    }
+
+    /// Ekrandan çıkarken açık oturumu kapatmak için.
+    func acikOturumlariKapat() {
+        for (id, _) in oturumBaslangici {
+            if let zikir = zikir(id) { oturumuKapat(zikir) }
+        }
+        kaydetHemen()
+    }
+
+    // MARK: - Hedef düzenleme
+
+    func hedefBelirle(_ zikir: Zikir, hedef: Int) {
+        let temiz = max(0, hedef)
+        if zikir.kullaniciZikri {
+            guard let indeks = kullaniciZikirleri.firstIndex(where: { $0.id == zikir.id }) else { return }
+            kullaniciZikirleri[indeks].hedef = temiz
+        } else {
+            ozelHedefler[zikir.id] = temiz
+        }
+        kaydetGecikmeli()
+    }
+
+    func hedefiVarsayilanaDondur(_ zikir: Zikir) {
+        ozelHedefler.removeValue(forKey: zikir.id)
+        kaydetGecikmeli()
+    }
+
+    // MARK: - Kullanıcı zikirleri
+
+    func ekle(_ zikir: Zikir) {
+        kullaniciZikirleri.append(zikir)
+        kaydetGecikmeli()
+    }
+
+    func guncelle(_ zikir: Zikir) {
+        guard let indeks = kullaniciZikirleri.firstIndex(where: { $0.id == zikir.id }) else { return }
+        kullaniciZikirleri[indeks] = zikir
+        kaydetGecikmeli()
+    }
+
+    func sil(_ zikir: Zikir) {
+        kullaniciZikirleri.removeAll { $0.id == zikir.id }
+        sayaclar.removeValue(forKey: zikir.id)
+        favoriler.remove(zikir.id)
+        for indeks in gunVirdleri.indices {
+            gunVirdleri[indeks].zikirIDleri.removeAll { $0 == zikir.id }
+        }
+        if seciliZikirID == zikir.id { seciliZikirID = HazirZikirler.temel[0].id }
+        kaydetGecikmeli()
+    }
+
+    func favoriDegistir(_ zikir: Zikir) {
+        if favoriler.contains(zikir.id) { favoriler.remove(zikir.id) }
+        else { favoriler.insert(zikir.id) }
+        kaydetGecikmeli()
+    }
+
+    var favoriZikirler: [Zikir] { tumZikirler.filter { favoriler.contains($0.id) } }
+
+    // MARK: - Gün virdi
+
+    func virt(gun: Int) -> GunVirdi {
+        gunVirdleri.first { $0.gun == gun }
+        ?? GunVirdi(gun: gun, zikirIDleri: [], not: "")
+    }
+
+    var bugunkuVirt: GunVirdi { virt(gun: GunZikirleri.bugun()) }
+
+    func virdeEkle(gun: Int, zikirID: String) {
+        guard let indeks = gunVirdleri.firstIndex(where: { $0.gun == gun }) else { return }
+        guard !gunVirdleri[indeks].zikirIDleri.contains(zikirID) else { return }
+        gunVirdleri[indeks].zikirIDleri.append(zikirID)
+        kaydetGecikmeli()
+    }
+
+    func virttenCikar(gun: Int, zikirID: String) {
+        guard let indeks = gunVirdleri.firstIndex(where: { $0.gun == gun }) else { return }
+        gunVirdleri[indeks].zikirIDleri.removeAll { $0 == zikirID }
+        kaydetGecikmeli()
+    }
+
+    func virdiVarsayilanaDondur() {
+        gunVirdleri = GunZikirleri.varsayilan
+        kaydetGecikmeli()
+    }
+
+    // MARK: - İstatistik
+
+    static let gunBicimi: DateFormatter = {
+        let bicim = DateFormatter()
+        bicim.calendar = Calendar(identifier: .gregorian)
+        bicim.locale = Locale(identifier: "en_US_POSIX")
+        bicim.dateFormat = "yyyy-MM-dd"
+        return bicim
+    }()
+
+    private func gunAnahtari(_ tarih: Date = Date()) -> String {
+        Self.gunBicimi.string(from: tarih)
+    }
+
+    private func gunlugeEkle(zikirID: String, adet: Int) {
+        let anahtar = gunAnahtari()
+        var gun = gunlukler[anahtar] ?? [:]
+        gun[zikirID] = max(0, (gun[zikirID] ?? 0) + adet)
+        gunlukler[anahtar] = gun
+    }
+
+    func gunToplami(_ tarih: Date) -> Int {
+        (gunlukler[gunAnahtari(tarih)] ?? [:]).values.reduce(0, +)
+    }
+
+    var bugunToplami: Int { gunToplami(Date()) }
+
+    /// Bugün, tek bir zikir için çekilen adet.
+    func bugunToplami(_ zikirID: String) -> Int {
+        (gunlukler[gunAnahtari()] ?? [:])[zikirID] ?? 0
+    }
+
+    var genelToplam: Int {
+        gunlukler.values.reduce(0) { $0 + $1.values.reduce(0, +) }
+    }
+
+    /// Son `gunSayisi` gün için (tarih, adet) çiftleri — eskiden yeniye.
+    func sonGunler(_ gunSayisi: Int) -> [(tarih: Date, adet: Int)] {
+        let takvim = Calendar.current
+        let bugun = takvim.startOfDay(for: Date())
+        return (0..<gunSayisi).reversed().compactMap { geri in
+            guard let tarih = takvim.date(byAdding: .day, value: -geri, to: bugun) else { return nil }
+            return (tarih, gunToplami(tarih))
+        }
+    }
+
+    func araToplam(gunSayisi: Int) -> Int {
+        sonGunler(gunSayisi).reduce(0) { $0 + $1.adet }
+    }
+
+    /// Kesintisiz zikir çekilen gün sayısı (bugün boşsa dünden geriye bakar).
+    var seri: Int {
+        let takvim = Calendar.current
+        var gun = takvim.startOfDay(for: Date())
+        if gunToplami(gun) == 0 {
+            guard let dun = takvim.date(byAdding: .day, value: -1, to: gun) else { return 0 }
+            gun = dun
+        }
+        var sayi = 0
+        while gunToplami(gun) > 0 {
+            sayi += 1
+            guard let onceki = takvim.date(byAdding: .day, value: -1, to: gun) else { break }
+            gun = onceki
+        }
+        return sayi
+    }
+
+    /// Zikir bazında toplam dağılım — çoktan aza.
+    func dagilim(sonGunSayisi: Int? = nil) -> [(zikir: Zikir, adet: Int)] {
+        var toplamlar: [String: Int] = [:]
+        let anahtarlar: [String]
+        if let gunSayisi = sonGunSayisi {
+            anahtarlar = sonGunler(gunSayisi).map { gunAnahtari($0.tarih) }
+        } else {
+            anahtarlar = Array(gunlukler.keys)
+        }
+        for anahtar in anahtarlar {
+            for (id, adet) in gunlukler[anahtar] ?? [:] {
+                toplamlar[id, default: 0] += adet
+            }
+        }
+        return toplamlar
+            .compactMap { id, adet -> (Zikir, Int)? in
+                guard adet > 0, let zikir = zikir(id) else { return nil }
+                return (zikir, adet)
+            }
+            .sorted { $0.1 > $1.1 }
+            .map { (zikir: $0.0, adet: $0.1) }
+    }
+
+    var enUzunSeri: Int {
+        let gunler = gunlukler.filter { !$0.value.isEmpty && $0.value.values.reduce(0,+) > 0 }.keys
+            .compactMap { Self.gunBicimi.date(from: $0) }
+            .map { Calendar.current.startOfDay(for: $0) }
+            .sorted()
+        guard !gunler.isEmpty else { return 0 }
+        var enUzun = 1, mevcut = 1
+        for indeks in 1..<max(gunler.count, 1) {
+            let fark = Calendar.current.dateComponents([.day], from: gunler[indeks - 1], to: gunler[indeks]).day ?? 0
+            if fark == 1 { mevcut += 1; enUzun = max(enUzun, mevcut) }
+            else if fark > 1 { mevcut = 1 }
+        }
+        return enUzun
+    }
+
+    /// Bütün istatistikleri siler; zikir listeleri ve ayarlar kalır.
+    func istatistikleriSil() {
+        gunlukler = [:]
+        oturumlar = []
+        sayaclar = [:]
+        kaydetHemen()
+    }
+
+    // MARK: - Kalıcılık
+
+    private func yukle() {
+        yukleniyor = true
+        defer { yukleniyor = false }
+        guard diskeYaz, let url = dosyaURL,
+              let veri = try? Data(contentsOf: url),
+              let disk = try? JSONDecoder().decode(DiskVerisi.self, from: veri)
+        else { return }
+
+        ayarlar = disk.ayarlar
+        kullaniciZikirleri = disk.kullaniciZikirleri
+        sayaclar = disk.sayaclar
+        gunlukler = disk.gunlukler
+        oturumlar = disk.oturumlar
+        gunVirdleri = disk.gunVirdleri.isEmpty ? GunZikirleri.varsayilan : disk.gunVirdleri
+        favoriler = Set(disk.favoriler)
+        seciliZikirID = disk.seciliZikirID
+        ozelHedefler = disk.ozelHedefler
+    }
+
+    private func anlikGoruntu() -> DiskVerisi {
+        DiskVerisi(
+            ayarlar: ayarlar,
+            kullaniciZikirleri: kullaniciZikirleri,
+            sayaclar: sayaclar,
+            gunlukler: gunlukler,
+            oturumlar: oturumlar,
+            gunVirdleri: gunVirdleri,
+            favoriler: Array(favoriler),
+            seciliZikirID: seciliZikirID,
+            ozelHedefler: ozelHedefler
+        )
+    }
+
+    /// Her vuruşta diske yazmamak için ~1,2 saniyelik gecikmeli kayıt.
+    private func kaydetGecikmeli() {
+        guard diskeYaz else { return }
+        kaydetGorevi?.cancel()
+        let veri = anlikGoruntu()
+        kaydetGorevi = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            guard !Task.isCancelled else { return }
+            await self?.diskeYazVeri(veri)
+        }
+    }
+
+    /// Uygulama arka plana geçerken / ekrandan çıkarken.
+    func kaydetHemen() {
+        guard diskeYaz else { return }
+        kaydetGorevi?.cancel()
+        let veri = anlikGoruntu()
+        Task { await diskeYazVeri(veri) }
+    }
+
+    private func diskeYazVeri(_ veri: DiskVerisi) async {
+        guard let url = dosyaURL else { return }
+        await Task.detached(priority: .utility) {
+            let kodlayici = JSONEncoder()
+            kodlayici.outputFormatting = [.prettyPrinted, .sortedKeys]
+            guard let cikti = try? kodlayici.encode(veri) else { return }
+            try? cikti.write(to: url, options: .atomic)
+        }.value
+    }
+}
