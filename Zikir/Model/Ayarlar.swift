@@ -248,6 +248,21 @@ struct Ayarlar: Codable, Equatable {
     /// Zen modunda dalgalar yayılırken hafif, sönümlenen bir titreşim çalsın mı.
     var zenDalgaTitresimi: Bool = true
 
+    // Otomatik zikir (metronom)
+    /// Başlangıç temposu — vuruş/dakika.
+    var otomatikTempo: Double = 60
+    /// Tempo zamanla artsın mı (tekkede zikrin yavaştan açılması gibi).
+    var otomatikHizlanma: Bool = false
+    /// Hızlanmanın ulaşacağı tempo.
+    var otomatikVarisTempo: Double = 110
+    /// Varış temposuna kaç dakikada çıkılacağı.
+    var otomatikHizlanmaDakika: Double = 5
+    /// Otomatik modda ses çalsın mı. Elle çekerken kullanılan `sesAcik`tan
+    /// ayrıdır: camide yalnız titreşim, araçta yalnız ses istenebilir.
+    var otomatikSes: Bool = true
+    /// Otomatik modda titreşim olsun mu.
+    var otomatikTitresim: Bool = true
+
     // Sayaç ekranı
     var kalaniGoster: Bool = false
     var ekranAcikKalsin: Bool = true
@@ -306,6 +321,14 @@ extension Ayarlar {
         hedefteTitresim = try kap.decodeIfPresent(Bool.self, forKey: .hedefteTitresim) ?? v.hedefteTitresim
         geriSayimTitresimi = try kap.decodeIfPresent(Bool.self, forKey: .geriSayimTitresimi) ?? v.geriSayimTitresimi
         zenDalgaTitresimi = try kap.decodeIfPresent(Bool.self, forKey: .zenDalgaTitresimi) ?? v.zenDalgaTitresimi
+
+        // Otomatik zikir
+        otomatikTempo = try kap.decodeIfPresent(Double.self, forKey: .otomatikTempo) ?? v.otomatikTempo
+        otomatikHizlanma = try kap.decodeIfPresent(Bool.self, forKey: .otomatikHizlanma) ?? v.otomatikHizlanma
+        otomatikVarisTempo = try kap.decodeIfPresent(Double.self, forKey: .otomatikVarisTempo) ?? v.otomatikVarisTempo
+        otomatikHizlanmaDakika = try kap.decodeIfPresent(Double.self, forKey: .otomatikHizlanmaDakika) ?? v.otomatikHizlanmaDakika
+        otomatikSes = try kap.decodeIfPresent(Bool.self, forKey: .otomatikSes) ?? v.otomatikSes
+        otomatikTitresim = try kap.decodeIfPresent(Bool.self, forKey: .otomatikTitresim) ?? v.otomatikTitresim
 
         // Sayaç ekranı
         kalaniGoster = try kap.decodeIfPresent(Bool.self, forKey: .kalaniGoster) ?? v.kalaniGoster

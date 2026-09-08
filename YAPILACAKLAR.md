@@ -64,47 +64,33 @@ kırpılma düzeltmesi, hoşgörülü çözümleyiciler.
 
 ## Sıradaki işler
 
-### 1. Otomatik zikir modu (metronom)
+### 1. Otomatik zikir modu (metronom) — bitti (8 Eylül 2026)
 
-Kullanıcı elle çekmez; uygulama belirlenen tempoda ses ve titreşimle zikri
-sürer, sayaç kendiliğinden ilerler. Gözü kapalı, karanlıkta, araçta ya da
-toplu zikirde ritim tutmak için. Zen modunun doğal tamamlayıcısı.
+Zikirmatik'in araç çubuğundaki metronom düğmesi `Gorunum/OtomatikGorunum.swift`
+ekranını tam ekran açar; ritmi `Depo/Ritim.swift` sürer. Kişi elle çekmez:
+seçili zikir belirlenen tempoda kendiliğinden ilerler, ses ve titreşim vuruşu
+verir.
 
-**Kapsam**
+Yapılanlar:
+- Tempo 20–200 vuruş/dakika, kaydırıcıyla ya da **ekrana ritmi vurarak**
+  (son dokunuşların ortalaması alınır).
+- **Kademeli hızlanma**: başlangıç temposundan varış temposuna, verilen süre
+  içinde doğrusal geçiş.
+- Ses ve titreşim ayrı anahtarlar (camide yalnız titreşim, araçta yalnız ses).
+  Elle çekerken kullanılan `sesAcik`tan bağımsızdır.
+- Hedefe varınca durur; 45 dakika sonra güvenlik freniyle kendiliğinden durur;
+  uygulama arka plana geçerse durur.
+- Zamanlama `Timer` ile değil, her vuruşun vaktini bir öncekine ekleyen
+  `DispatchSourceTimer` ile: kayma birikmiyor.
 
-- Tempo: dakikada ~20–180 arası ayarlanabilir; kullanıcı kendi ritmini
-  vurarak da belirleyebilsin (tap-tempo).
-- İsteğe bağlı **kademeli hızlanma**: baştaki tempodan hedef tempoya yavaşça
-  çıkış (tekke usulü zikrin doğal seyri).
-- İsteğe bağlı **nefes modu**: bir zikir bir nefes (~6–10/dk); zen modundaki
-  halka nefesle birlikte büyüyüp küçülsün.
-- Ses ve titreşim ayrı ayrı açılıp kapanabilsin (camide yalnız titreşim,
-  araçta yalnız ses).
-- Hedefe varınca dursun; virdde bir sonraki adıma geçsin (adımlar arasında
-  kısa duraklama ve farklı bir işaret sesi).
-
-**Teknik notlar — bunlar bilinmezse iş yanlış yapılır**
-
-- **`Timer` kullanma.** Ritim gözle görülür biçimde kayar. Sesi
-  `AVAudioPlayerNode.scheduleBuffer(at: AVAudioTime(sampleTime:))` ile örnek
-  hassasiyetinde ileriye zamanla ve birkaç vuruşu önceden sıraya koy.
-- Titreşimi de tek tek tetikleme: birden çok olayı `relativeTime` ile tek bir
-  `CHHapticPattern` içine koyup ileriye zamanla, ya da döngülü
-  `CHHapticAdvancedPatternPlayer` kullan.
-- **Arka planda titreşim çalışmaz.** CoreHaptics yalnızca uygulama önplandayken
-  çalar. Ritmi kilit ekranında sürdürmek istiyorsan `UIBackgroundModes: audio`
-  ve `AVAudioSession` kategorisi `.playback` gerekir; o zaman ses devam eder,
-  titreşim durur. Bu sınırı kullanıcıya açıkça söyle.
-- Ses kategorisi şu an `.ambient` (sessiz moddayken susar). Metronom modunda
-  `.playback` gerekebilir ama o zaman sessiz modda da çalar — ayara bağla.
-- Sayaç kendiliğinden ilerlediği için istatistiğe "gerçekten çekilmemiş" zikir
-  yazma riski var: hedefte ve uzun süre etkileşim olmayınca (ör. 20 dk)
-  otomatik dursun.
-
-**Nerede:** yeni `Gorunum/OtomatikGorunum.swift` + `Depo/Ritim.swift`.
-`TespihSesi` ve `Haptik`'e "ileriye zamanlanmış çalma" API'si eklenecek.
-
----
+Kalanlar (isteğe bağlı):
+- Vird ekranıyla bütünleşme: adım bitince bir sonrakine geçip devam etmek.
+- Arka planda ses ile sürmek: `INFOPLIST_KEY_UIBackgroundModes = audio` ve
+  `AVAudioSession` kategorisinin `.playback`e alınması gerekir. O zaman ses
+  kilit ekranında sürer ama titreşim yine durur (CoreHaptics arka planda
+  çalmaz) ve sessiz moddayken de ses çıkar — ayara bağlanmalı.
+- Nefes modu (bir zikir bir nefes) ve zen modundaki halkanın nefesle
+  büyüyüp küçülmesi.
 
 ### 2. Namaz tesbihatı virdi — bitti (8 Eylül 2026)
 

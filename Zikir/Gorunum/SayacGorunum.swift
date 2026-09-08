@@ -8,6 +8,7 @@ struct SayacGorunum: View {
     @State private var seciciAcik = false
     @State private var sifirlaSorusu = false
     @State private var zenAcik = false
+    @State private var otomatikAcik = false
 
     // Sürükleme durumu
     @State private var suruklemeTabani: CGFloat = 0
@@ -56,6 +57,14 @@ struct SayacGorunum: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        otomatikAcik = true
+                        Haptik.paylasilan.secim()
+                    } label: {
+                        Image(systemName: "metronome")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
                         zenAcik = true
                         Haptik.paylasilan.secim()
                     } label: {
@@ -67,6 +76,12 @@ struct SayacGorunum: View {
                         Image(systemName: "slider.horizontal.3")
                     }
                 }
+            }
+            .fullScreenCover(isPresented: $otomatikAcik) {
+                OtomatikGorunum()
+                    .environmentObject(depo)
+                    .environment(\.tema, depo.ayarlar.tema)
+                    .preferredColorScheme(depo.ayarlar.tema.renkSemasi)
             }
             .fullScreenCover(isPresented: $zenAcik) {
                 ZenGorunum()

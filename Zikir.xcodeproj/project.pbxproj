@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		89B05F455ABBFBA77048BE24 /* OtomatikGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 521F89E7335A931609C9F6BC /* OtomatikGorunum.swift */; };
+		70FB43B61FE5ECB05B4458CA /* Ritim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12ED0574E3F31B6E4513D6E3 /* Ritim.swift */; };
 		5D9FFDD4474F302B5535FB0F /* ZenGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 532B93CF87A5C8E691808C78 /* ZenGorunum.swift */; };
 		CE1867383ABEC8603471FF5F /* TespihSesi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 323B5A7FBF078B43CBA24CFD /* TespihSesi.swift */; };
 		DF74E6777A8B285CAE42D7AD /* VirdGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4CF9F7319CC317E410BAB36 /* VirdGorunum.swift */; };
@@ -35,6 +37,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		521F89E7335A931609C9F6BC /* OtomatikGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OtomatikGorunum.swift; sourceTree = "<group>"; };
+		12ED0574E3F31B6E4513D6E3 /* Ritim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ritim.swift; sourceTree = "<group>"; };
 		532B93CF87A5C8E691808C78 /* ZenGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZenGorunum.swift; sourceTree = "<group>"; };
 		323B5A7FBF078B43CBA24CFD /* TespihSesi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TespihSesi.swift; sourceTree = "<group>"; };
 		E4CF9F7319CC317E410BAB36 /* VirdGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirdGorunum.swift; sourceTree = "<group>"; };
@@ -119,6 +123,7 @@
 				96280051097434BC351F54A4 /* GunGorunum.swift */,
 				9C18F430EAA7020CF3AC742E /* IstatistikGorunum.swift */,
 				7B96E0E7A949E41CF2777108 /* KokGorunum.swift */,
+				521F89E7335A931609C9F6BC /* OtomatikGorunum.swift */,
 				02974E6D06B897436BF7C3BB /* SayacGorunum.swift */,
 				E4CF9F7319CC317E410BAB36 /* VirdGorunum.swift */,
 				532B93CF87A5C8E691808C78 /* ZenGorunum.swift */,
@@ -132,6 +137,7 @@
 			isa = PBXGroup;
 			children = (
 				323B5A7FBF078B43CBA24CFD /* TespihSesi.swift */,
+				12ED0574E3F31B6E4513D6E3 /* Ritim.swift */,
 				47BC15C09AD180D2ED9BFE31 /* Haptik.swift */,
 				1EB089C3731AC1DD81E18687 /* ZikirDepo.swift */,
 			);
@@ -226,6 +232,7 @@
 			files = (
 				39BA6EC0D5076DD4813330E0 /* ZikirApp.swift in Sources */,
 				C014C45DC0B3BE968296BEB9 /* Haptik.swift in Sources */,
+				70FB43B61FE5ECB05B4458CA /* Ritim.swift in Sources */,
 				CE1867383ABEC8603471FF5F /* TespihSesi.swift in Sources */,
 				FEC7FBBAADC950E9DFCB9990 /* ZikirDepo.swift in Sources */,
 				AD9F6A9AAA55EEBE8E9A4CC6 /* AyarlarGorunum.swift in Sources */,
@@ -235,6 +242,7 @@
 				DCD535EB1FFE1AC0710DDB0D /* IstatistikGorunum.swift in Sources */,
 				AE0E92F7A40EC1A1C94466D9 /* KokGorunum.swift in Sources */,
 				B7A484CC189CDFFC683F28AD /* SayacGorunum.swift in Sources */,
+				89B05F455ABBFBA77048BE24 /* OtomatikGorunum.swift in Sources */,
 				DF74E6777A8B285CAE42D7AD /* VirdGorunum.swift in Sources */,
 				5D9FFDD4474F302B5535FB0F /* ZenGorunum.swift in Sources */,
 				B946490D21FFF4830BFEB53D /* YeniZikirGorunum.swift in Sources */,
