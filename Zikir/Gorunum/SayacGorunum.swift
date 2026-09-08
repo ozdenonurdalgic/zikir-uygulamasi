@@ -106,6 +106,9 @@ struct SayacGorunum: View {
                 Text("Çekilen \(sayi) zikir istatistiklerde kalır, sayaç sıfırdan başlar.")
             }
             .onAppear {
+                #if DEBUG
+                acilisiYaz("sayaç ekranı göründü")
+                #endif
                 Haptik.paylasilan.hazirla()
                 TespihSesi.gerekirseHazirla(depo.ayarlar)
                 UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
