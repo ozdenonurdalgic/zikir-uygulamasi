@@ -3,6 +3,12 @@
 SwiftUI ile yazılmış, çevrimdışı çalışan zikirmatik. Esmâü'l-Hüsnâ, namaz tesbihatı,
 sabah–akşam me'sûrâtı, günlere göre vird, ebced hesaplayıcı ve zikir istatistikleri.
 
+## Yol haritası
+
+Bundan sonra yapılacaklar, gerekçeleri ve teknik tuzaklar
+[`YAPILACAKLAR.md`](YAPILACAKLAR.md) dosyasında. Projeye yeni başlayan önce
+oradaki **Çalışma kuralları** ve **Tuzaklar** bölümlerini okusun.
+
 ## Açmak
 
 ```
