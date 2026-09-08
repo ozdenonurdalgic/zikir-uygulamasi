@@ -146,6 +146,22 @@ struct AyarlarGorunum: View {
                     }
                 }
 
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Ton")
+                        Spacer()
+                        Text("%\(Int(depo.ayarlar.sesTon * 100))")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(tema.ikincilMetin)
+                    }
+                    Slider(value: $depo.ayarlar.sesTon, in: 0...1) { editing in
+                        if !editing { sesOnizlemesiTetikle(zorla: true) }
+                    }
+                    Text("Düşükte sıcak/ahşap, yüksekte parlak/metalik bir karaktere kayar.")
+                        .font(.caption2)
+                        .foregroundStyle(tema.ucuncuMetin)
+                }
+
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Hazır sesler")
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -154,6 +170,7 @@ struct AyarlarGorunum: View {
                                 Button {
                                     depo.ayarlar.sesPerde = onAyar.perde
                                     depo.ayarlar.sesTokluk = onAyar.tokluk
+                                    depo.ayarlar.sesTon = onAyar.ton
                                     depo.ayarlar.sesUzunluk = onAyar.uzunluk
                                     sesOnizlemesiTetikle(zorla: true)
                                     Haptik.paylasilan.secim()

@@ -109,20 +109,30 @@ final class TespihSesi: ObservableObject {
         tampon.frameLength = AVAudioFrameCount(ornekSayisi)
         guard let veri = tampon.floatChannelData?[0] else { return nil }
 
-        // Gövde: uyumsuz (çan/metal benzeri) kısmi tonlar. Oranlar 1'den
-        // uzaklaştıkça genlik ve kalıcılık azalır.
-        let oranlar: [Double] = [1.0, 2.41, 3.86, 5.43, 6.79]
+        // Gövde: kısmi ton oranları "ton" parametresine göre iki uç arasında
+        // karışır — 0'da uyumlu (sıcak, ahşap/taş gibi yuvarlak), 1'de
+        // uyumsuz (çan/metal benzeri, parlak). Genlikler 1'den uzaklaştıkça
+        // azalır, karakterden bağımsızdır.
+        let ton = max(0, min(1, p.ton))
+        let uyumluOranlar:  [Double] = [1.0, 2.00, 3.00, 4.00, 5.00]
+        let uyumsuzOranlar: [Double] = [1.0, 2.41, 3.86, 5.43, 6.79]
+        let oranlar: [Double] = zip(uyumluOranlar, uyumsuzOranlar).map { uyumlu, uyumsuz in
+            uyumlu + (uyumsuz - uyumlu) * ton
+        }
         let genlikler: [Double] = [1.0, 0.55, 0.33, 0.18, 0.10]
         // tokluk=0'da bile hafif bir perde hissi kalsın diye taban seviye.
         let govdeKarisimi = 0.15 + 0.85 * tokluk
 
         // Vuruş (transient): bant geçiren filtreden geçirilmiş gürültü darbesi.
         // Tokluk düştükçe darbe daha baskın ve biraz daha uzun olur — kuru,
-        // "tık" ağırlıklı bir karaktere kayar.
+        // "tık" ağırlıklı bir karaktere kayar. Ton, darbenin kendisini de
+        // renklendirir: düşükte geniş bantlı ve donuk (odun/taş vuruşu),
+        // yüksekte dar bantlı ve keskin (metal/cam pınk'ı) bir karaktere kayar.
         let vurusTau = 0.0035 + (1 - tokluk) * 0.004
         let vurusGenligi = 0.55 + (1 - tokluk) * 0.45
-        let filtreMerkezi = min(perdeHz * 1.6, ornekOrani * 0.45)
-        let katsayilar = bandGecirenKatsayilar(merkez: filtreMerkezi, q: 1.1, ornekOrani: ornekOrani)
+        let filtreMerkezi = min(perdeHz * (1.3 + ton * 0.6), ornekOrani * 0.45)
+        let filtreQ = 0.65 + ton * 1.35
+        let katsayilar = bandGecirenKatsayilar(merkez: filtreMerkezi, q: filtreQ, ornekOrani: ornekOrani)
         var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
 
         var ham = [Double](repeating: 0, count: ornekSayisi)
@@ -191,14 +201,19 @@ struct SesParametreleri: Equatable {
     var perde: Double
     /// 0 kuru/tık … 1 dolgun/çınlayan.
     var tokluk: Double
+    /// 0 sıcak/ahşap (uyumlu kısmi tonlar) … 1 parlak/metalik (uyumsuz,
+    /// çan benzeri kısmi tonlar). "Tokluk" gövdenin miktarını, bu ise
+    /// gövdenin rengini/karakterini belirler.
+    var ton: Double
     /// 0 çok kısa … 1 uzun çınlama.
     var uzunluk: Double
     /// 0 sessiz … 1 tam seviye.
     var sesSeviyesi: Double
 
-    init(perde: Double, tokluk: Double, uzunluk: Double, sesSeviyesi: Double) {
+    init(perde: Double, tokluk: Double, ton: Double, uzunluk: Double, sesSeviyesi: Double) {
         self.perde = perde
         self.tokluk = tokluk
+        self.ton = ton
         self.uzunluk = uzunluk
         self.sesSeviyesi = sesSeviyesi
     }
@@ -207,6 +222,7 @@ struct SesParametreleri: Equatable {
         self.init(
             perde: ayarlar.sesPerde,
             tokluk: ayarlar.sesTokluk,
+            ton: ayarlar.sesTon,
             uzunluk: ayarlar.sesUzunluk,
             sesSeviyesi: ayarlar.sesSeviyesi
         )
@@ -224,14 +240,15 @@ struct SesOnAyari: Identifiable {
     let simge: String
     let perde: Double
     let tokluk: Double
+    let ton: Double
     let uzunluk: Double
 
     static let hepsi: [SesOnAyari] = [
-        SesOnAyari(isim: "Zippo çakmağı",   simge: "flame.fill",      perde: 0.70, tokluk: 0.50, uzunluk: 0.16),
-        SesOnAyari(isim: "İki taş",         simge: "mountain.2.fill", perde: 0.25, tokluk: 0.12, uzunluk: 0.08),
-        SesOnAyari(isim: "Ahşap tespih",    simge: "leaf.fill",       perde: 0.40, tokluk: 0.28, uzunluk: 0.12),
-        SesOnAyari(isim: "Cam bilye",       simge: "drop.fill",       perde: 0.82, tokluk: 0.65, uzunluk: 0.30),
-        SesOnAyari(isim: "Deri / yumuşak",  simge: "circle.dotted",   perde: 0.30, tokluk: 0.05, uzunluk: 0.05),
-        SesOnAyari(isim: "Metal halka",     simge: "bell.fill",       perde: 0.78, tokluk: 0.92, uzunluk: 0.55),
+        SesOnAyari(isim: "Zippo çakmağı",   simge: "flame.fill",      perde: 0.70, tokluk: 0.50, ton: 0.75, uzunluk: 0.16),
+        SesOnAyari(isim: "İki taş",         simge: "mountain.2.fill", perde: 0.25, tokluk: 0.12, ton: 0.20, uzunluk: 0.08),
+        SesOnAyari(isim: "Ahşap tespih",    simge: "leaf.fill",       perde: 0.40, tokluk: 0.28, ton: 0.12, uzunluk: 0.12),
+        SesOnAyari(isim: "Cam bilye",       simge: "drop.fill",       perde: 0.82, tokluk: 0.65, ton: 0.88, uzunluk: 0.30),
+        SesOnAyari(isim: "Deri / yumuşak",  simge: "circle.dotted",   perde: 0.30, tokluk: 0.05, ton: 0.05, uzunluk: 0.05),
+        SesOnAyari(isim: "Metal halka",     simge: "bell.fill",       perde: 0.78, tokluk: 0.92, ton: 1.00, uzunluk: 0.55),
     ]
 }

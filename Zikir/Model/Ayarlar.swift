@@ -182,6 +182,10 @@ struct Ayarlar: Codable, Equatable {
     var sesPerde: Double = 0.55
     /// Tokluk: 0 kuru/tık, 1 dolgun/çınlayan.
     var sesTokluk: Double = 0.40
+    /// Ton (renk): 0 sıcak/ahşap (uyumlu kısmi tonlar), 1 parlak/metalik
+    /// (uyumsuz, çan benzeri kısmi tonlar). Tokluk "ne kadar gövde var"ı,
+    /// bu ise "o gövdenin karakteri ne"yi belirler.
+    var sesTon: Double = 0.5
     /// Uzunluk: 0 çok kısa, 1 uzun çınlama.
     var sesUzunluk: Double = 0.18
 
