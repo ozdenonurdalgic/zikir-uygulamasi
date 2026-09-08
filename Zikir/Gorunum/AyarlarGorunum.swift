@@ -162,6 +162,22 @@ struct AyarlarGorunum: View {
                         .foregroundStyle(tema.ucuncuMetin)
                 }
 
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Doku")
+                        Spacer()
+                        Text("%\(Int(depo.ayarlar.sesDoku * 100))")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(tema.ikincilMetin)
+                    }
+                    Slider(value: $depo.ayarlar.sesDoku, in: 0...1) { editing in
+                        if !editing { sesOnizlemesiTetikle(zorla: true) }
+                    }
+                    Text("Sıfırda tek nota. Arttıkça sesin içinde birbirine yakın birkaç kip birden titreşir; tane tek perdeli olmaktan çıkar, dolgunlaşır ve genişler.")
+                        .font(.caption2)
+                        .foregroundStyle(tema.ucuncuMetin)
+                }
+
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Hazır sesler")
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -171,6 +187,7 @@ struct AyarlarGorunum: View {
                                     depo.ayarlar.sesPerde = onAyar.perde
                                     depo.ayarlar.sesTokluk = onAyar.tokluk
                                     depo.ayarlar.sesTon = onAyar.ton
+                                    depo.ayarlar.sesDoku = onAyar.doku
                                     depo.ayarlar.sesUzunluk = onAyar.uzunluk
                                     sesOnizlemesiTetikle(zorla: true)
                                     Haptik.paylasilan.secim()
@@ -213,7 +230,7 @@ struct AyarlarGorunum: View {
     /// sürüklenirken saniyede onlarca ses üst üste biner).
     private func sesOnizlemesiTetikle(zorla: Bool = false) {
         let simdi = Date()
-        guard zorla || simdi.timeIntervalSince(sonSesOnizleme) > 0.09 else { return }
+        guard zorla || simdi.timeIntervalSince(sonSesOnizleme) > 0.13 else { return }
         sonSesOnizleme = simdi
         TespihSesi.paylasilan.onizle(SesParametreleri(ayarlar: depo.ayarlar))
     }

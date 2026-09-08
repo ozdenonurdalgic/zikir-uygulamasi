@@ -211,6 +211,10 @@ struct Ayarlar: Codable, Equatable {
     /// (uyumsuz, çan benzeri kısmi tonlar). Tokluk "ne kadar gövde var"ı,
     /// bu ise "o gövdenin karakteri ne"yi belirler.
     var sesTon: Double = 0.5
+    /// Doku: 0 tek nota (tek sinüs), 1 geniş, kümelenmiş kipler. Gerçek bir
+    /// tane tek nota çalmaz; birbirine yakın birkaç kipin vuruşması sesi
+    /// dolgunlaştırır ve stereo alan açar.
+    var sesDoku: Double = 0.6
     /// Uzunluk: 0 çok kısa, 1 uzun çınlama.
     var sesUzunluk: Double = 0.18
 
@@ -272,6 +276,7 @@ extension Ayarlar {
         sesPerde = try kap.decodeIfPresent(Double.self, forKey: .sesPerde) ?? v.sesPerde
         sesTokluk = try kap.decodeIfPresent(Double.self, forKey: .sesTokluk) ?? v.sesTokluk
         sesTon = try kap.decodeIfPresent(Double.self, forKey: .sesTon) ?? v.sesTon
+        sesDoku = try kap.decodeIfPresent(Double.self, forKey: .sesDoku) ?? v.sesDoku
         sesUzunluk = try kap.decodeIfPresent(Double.self, forKey: .sesUzunluk) ?? v.sesUzunluk
 
         // Titreşim
