@@ -267,6 +267,11 @@ struct ZikirDetayGorunum: View {
                         }
                     }
 
+                    if let sira = zikir.esmaSirasi {
+                        kuranBolumu(sira)
+                        gunBolumu(zikir.id)
+                    }
+
                     Section {
                         Button {
                             depo.seciliZikirID = zikir.id
@@ -303,6 +308,58 @@ struct ZikirDetayGorunum: View {
             }
         } else {
             ContentUnavailableView("Zikir bulunamadı", systemImage: "questionmark.circle")
+        }
+    }
+
+    // MARK: - Esmâya özel bölümler
+
+    /// İsmin Kur'ân'daki geçişi. Sayı da âyetler de elle yazılmadı:
+    /// `Veri/EsmaBilgi.swift` Kur'ân metninde arama yapılarak üretildi.
+    @ViewBuilder
+    private func kuranBolumu(_ sira: Int) -> some View {
+        let sayi = EsmaBilgi.sayi(sira: sira)
+        let ayetler = EsmaBilgi.ayet(sira: sira)
+
+        Section {
+            if sayi == 0 {
+                Text("Bu isim Kur'ân'da bu kalıpla geçmez. Tirmizî'nin naklettiği doksan dokuzluk listeden gelir; mânası Kur'ân'da çoğu zaman fiil olarak bulunur.")
+                    .font(.footnote)
+                    .foregroundStyle(tema.ikincilMetin)
+            } else {
+                LabeledContent("Geçtiği âyet", value: "\(sayi)")
+                ForEach(ayetler) { ayet in
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(ayet.numara)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(tema.vurgu)
+                        Text(ayet.meal)
+                            .font(.footnote)
+                            .foregroundStyle(tema.metin)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 3)
+                }
+            }
+        } header: {
+            Text("Kur'ân'da")
+        } footer: {
+            if sayi > 0 {
+                Text("Sayı, **kelimenin** geçtiği âyet sayısıdır; hepsi ilâhî isim olarak kullanılmış demek değildir. Örnek âyetler, ismin lafza-i celâlle birlikte ve marife geçtiği yerlerden seçilmiştir. Meal: Diyanet.")
+            }
+        }
+    }
+
+    /// Bu isim haftanın hangi gününün virdinde? Tablo düzenlenebilir olduğu
+    /// için sabit değil, o anki listeden okunur.
+    @ViewBuilder
+    private func gunBolumu(_ zikirID: String) -> some View {
+        let gunler = depo.gunVirdleri.filter { $0.zikirIDleri.contains(zikirID) }
+        if !gunler.isEmpty {
+            Section("Gün") {
+                ForEach(gunler) { gun in
+                    LabeledContent("Vird", value: gun.gunAdi)
+                }
+            }
         }
     }
 }

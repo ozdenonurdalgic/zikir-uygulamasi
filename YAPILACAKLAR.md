@@ -22,6 +22,7 @@ Beş sekme: Zikirmatik, Zikirler, Günün Virdi, Ebced, İstatistik.
 | Sentezlenen tespih sesi | `Depo/TespihSesi.swift` | Bitti |
 | Titreşim motoru | `Depo/Haptik.swift` | Bitti |
 | Kalıcılık | `Depo/ZikirDepo.swift` | Bitti (yedekleme yok) |
+| Esmâ detayları (âyet + gün) | `Veri/EsmaBilgi.swift` | Bitti |
 
 Son turda eklenenler: zen modu ve su dalgaları, dalgalara bağlı sürekli
 titreşim, sürüklemede tekne izi, ses motorunda kip kümeleri + stereo + sekme,
@@ -150,11 +151,42 @@ eklenmedi, ekran değişikliği gerekmedi.
 
 ---
 
-### 6. Esmâü'l-Hüsnâ detay sayfaları
+### 6. Esmâü'l-Hüsnâ detay sayfaları — bitti (8 Eylül 2026)
 
-99 isim ve ebced hesabı hazır; eksik olan içerik: anlam, geçtiği âyet, kısa
-klasik izah, ismin gün karşılığı. `Veri/EsmaulHusna.swift`'e alan eklenip
-listeden detaya geçiş konur.
+Ayrı bir ekran açılmadı: gezinme zaten `ZikirDetayGorunum`'a kuruluydu, ona
+esmâya özel iki bölüm eklendi (`zikir.esmaSirasi` doluysa görünür).
+
+**Kur'ân'da.** İsmin kaç âyette geçtiği ve en fazla üç örnek âyet, meali ile.
+Veri `Veri/EsmaBilgi.swift`'te duruyor ve **elle yazılmadı**: kullanıcının
+kendi `kuran_arapca.rds` dosyasında kelime kelime aranarak üretildi, meal de
+kendi `mealler/tr.diyanet.txt` dosyasından alındı. Üretici betik
+`arac/esma_ayetleri_uret.py` — girdiler yerindeyse yeniden çalıştırılabilir.
+
+Aramanın incelikleri (hepsi betiğin başında yazılı): Uthmânî imlâda uzun "â"
+çoğu yerde küçük elifle (U+0670) yazılır ve bu işaret bazen modern imlâdaki
+elifin yerini tutar (السلام), bazen tutmaz (الرحمن) — bu yüzden metnin iki
+sadeleştirmesi üretilip ikisi de arandı. Sonu yâ ile biten isimlerde bu yâ
+Uthmânî imlâda düşer (ٱلْمُتَعَالِ, بَاقٍ). Tenvin elifi düşürülmüş biçim de
+arandı (حَسِيبًا → حسيب). Elif-i maksûre yâ'ya **çevrilmedi**; çevrilince
+"علىٰ" edatı "العلي" ismiyle karışıp 651 yanlış eşleşme veriyor.
+
+Yöntem, klasik olarak bilinen sayıları tutturuyor: Rahmân 57, Kayyûm 3,
+Samed 1, Zü'l-Celâli ve'l-İkrâm 2, Mâlikü'l-Mülk 1. Yirmi bir isim Kur'ân'da
+bu kalıpla hiç geçmiyor (Kâbıd, Hâfıd, Râfi', Bâis, Mümît, Mukaddim,
+Muahhir, Dârr, Nâfi', Sabûr…); ekranda bu da açıkça yazılıyor.
+
+**Gün.** İsim haftanın hangi gününün virdindeyse orada görünür. Tablo
+düzenlenebilir olduğu için sabit yazılmadı, `depo.gunVirdleri`'nden okunuyor.
+
+Bilerek yapılmayan: **kısa klasik izah**. Doksan dokuz isim için tefsir/şerh
+metnini modelin kendi hâfızasından yazmak, kaynağı gösterilemeyen ve sessizce
+yanlış olabilecek dinî içerik üretmek demekti. Onun yerine ismin Kur'ân'daki
+kendi bağlamı (âyet + meal) kondu. İzah istenirse güvenilen bir metin
+(Gazzâlî'nin *el-Maksadü'l-esnâ*'sı gibi) girdi olarak verilip aynı üretim
+düzeniyle eklenebilir.
+
+Kalan (isteğe bağlı): ismin geçtiği âyetin **Arapça metnini** de göstermek —
+veri hazır, yalnızca dosyaya eklenip ekrana konması gerekir.
 
 ---
 

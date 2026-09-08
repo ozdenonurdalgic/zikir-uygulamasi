@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4F8B0A456DE3164388E8C210 /* HedeflerGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */; };
+		F7098F608F9C8D4E57A4872D /* EsmaBilgi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5457F46D53092FDD647ABFE2 /* EsmaBilgi.swift */; };
 		C2D0031FFF300E6986EA00F5 /* Hedef.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F4147E4C5846E211FF5BAC /* Hedef.swift */; };
 		537F785CBBFF0D1C900FEB0A /* VirdlerGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 909903AC51E79FA1FA6ADB9B /* VirdlerGorunum.swift */; };
 		2AA7256C688673A703C7BF42 /* DalgaAlani.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72CF48BA87D3A74D77475236 /* DalgaAlani.swift */; };
@@ -43,6 +44,7 @@
 
 /* Begin PBXFileReference section */
 		2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HedeflerGorunum.swift; sourceTree = "<group>"; };
+		5457F46D53092FDD647ABFE2 /* EsmaBilgi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EsmaBilgi.swift; sourceTree = "<group>"; };
 		E9F4147E4C5846E211FF5BAC /* Hedef.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hedef.swift; sourceTree = "<group>"; };
 		909903AC51E79FA1FA6ADB9B /* VirdlerGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirdlerGorunum.swift; sourceTree = "<group>"; };
 		72CF48BA87D3A74D77475236 /* DalgaAlani.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DalgaAlani.swift; sourceTree = "<group>"; };
@@ -95,6 +97,7 @@
 				6621F94A7FCA8A5842607BAD /* GunZikirleri.swift */,
 				C43B27F52E7B6B92BD1477DD /* Virdler.swift */,
 				8CCF6429A7B0091DBF569D4A /* HazirZikirler.swift */,
+				5457F46D53092FDD647ABFE2 /* EsmaBilgi.swift */,
 			);
 			path = Veri;
 			sourceTree = "<group>";
@@ -245,6 +248,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F7098F608F9C8D4E57A4872D /* EsmaBilgi.swift in Sources */,
 				39BA6EC0D5076DD4813330E0 /* ZikirApp.swift in Sources */,
 				C014C45DC0B3BE968296BEB9 /* Haptik.swift in Sources */,
 				70FB43B61FE5ECB05B4458CA /* Ritim.swift in Sources */,
