@@ -319,9 +319,7 @@ enum Virdler {
         ],
         olcuNotu: "Bu düzen bilerek cemâlî ağırlıklıdır. Celâlî isimleri (Kahhâr, Cebbâr, Müntakim gibi) yüksek adetlerle ve rehbersiz çekmek gelenekte kabz verir: zihin keskinleşir ama göğüs daralır. Burada Hayy, Latîf, Mü'min, Selâm ve Nûr ağırlıklı gidilmesi bir tercih değil, ölçüdür — ferah bir keskinlik içindir.",
         vakitNotu: "Seherde, farzdan önce. Olmuyorsa sabah namazından sonra — ama her gün aynı vakitte.",
-        devamNotu: "Virdin semeresi adette değil devamdadır. “Amellerin Allah'a en sevimlisi, az da olsa devamlı olanıdır.” (Buhârî, Îmân 32) Bir gün 1000 çekip on gün bırakmak, her gün 100 çekmenin yanında hiçbir şeydir.
-
-Vird, doğru işi doğru zamanda yapmanın ilacı olmadan önce antrenmanıdır: canın istemese de her sabah aynı saatte oturmak, günün ilk doğru işidir. Adetleri kaldıramayacağın kadar yüksek tutma — tutamadığın vird seni ertelemeye alıştırır, yani tam tersini yapar."
+        devamNotu: "Virdin semeresi adette değil devamdadır. “Amellerin Allah'a en sevimlisi, az da olsa devamlı olanıdır.” (Buhârî, Îmân 32) Bir gün 1000 çekip on gün bırakmak, her gün 100 çekmenin yanında hiçbir şeydir.\n\nVird, doğru işi doğru zamanda yapmanın ilacı olmadan önce antrenmanıdır: canın istemese de her sabah aynı saatte oturmak, günün ilk doğru işidir. Adetleri kaldıramayacağın kadar yüksek tutma — tutamadığın vird seni ertelemeye alıştırır, yani tam tersini yapar."
     )
 
     static let hepsi: [Vird] = [ucKapi]
