@@ -106,9 +106,9 @@ enum TitresimSiddeti: String, Codable, CaseIterable, Identifiable {
     var govdeSuresi: TimeInterval {
         switch self {
         case .orta:    return 0.030
-        case .guclu:   return 0.075
-        case .agir:    return 0.130
-        case .sarsici: return 0.190
+        case .guclu:   return 0.085
+        case .agir:    return 0.150
+        case .sarsici: return 0.240
         default:       return 0
         }
     }
@@ -124,9 +124,29 @@ enum TitresimSiddeti: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .kapali, .cokHafif, .hafif: return 0
         case .orta:    return 1
-        case .guclu:   return 2
-        case .agir:    return 3
-        case .sarsici: return 4
+        case .guclu:   return 3
+        case .agir:    return 5
+        case .sarsici: return 7
+        }
+    }
+
+    /// Sürekli gövde tek katman yerine **üst üste iki katman** mı sürülsün?
+    ///
+    /// CoreHaptics çakışan olayları toplar; aynı anda iki sürekli olay
+    /// çalmak motoru tek olayın ulaşabildiğinden biraz daha sert sürer.
+    var ciftGovde: Bool {
+        switch self {
+        case .guclu, .agir, .sarsici: return true
+        default: return false
+        }
+    }
+
+    /// CoreHaptics deseniyle **aynı anda** iOS'un kendi darbe geri bildirimi de
+    /// tetiklensin mi? İki ayrı yoldan sürülen motor daha tok vurur.
+    var sistemDarbesiEkle: Bool {
+        switch self {
+        case .agir, .sarsici: return true
+        default: return false
         }
     }
 

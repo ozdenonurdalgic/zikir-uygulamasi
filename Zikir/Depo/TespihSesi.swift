@@ -1,38 +1,5 @@
 import AVFoundation
 
-// MARK: - Sönümlenen kip (mode)
-
-/// Sönerek titreşen tek bir bileşen: `genlik · sin(2πft + faz) · e^(−t/τ)`.
-///
-/// Her örnekte `sin` çağırmak yerine karmaşık düzlemde tek bir çarpma yapılır
-/// (sayısal rezonatör): nokta her adımda hem döner hem küçülür, yani sönüm de
-/// bedavaya gelir. Onlarca kip aynı anda çalıştığı için bu fark önemlidir.
-private struct Kip {
-    private var re: Double
-    private var im: Double
-    private let cr: Double
-    private let ci: Double
-
-    init(genlik: Double, frekans: Double, tau: Double, faz: Double, ornekOrani: Double) {
-        let sonum = exp(-1 / (tau * ornekOrani))
-        let aci = 2 * Double.pi * frekans / ornekOrani
-        cr = sonum * cos(aci)
-        ci = sonum * sin(aci)
-        re = genlik * cos(faz)
-        im = genlik * sin(faz)
-    }
-
-    /// Bir örnek ilerletir ve o örnekteki değeri döner.
-    mutating func ilerle() -> Double {
-        let yeniRe = re * cr - im * ci
-        im = re * ci + im * cr
-        re = yeniRe
-        return im
-    }
-}
-
-// MARK: - Tespih sesi
-
 /// Zikir çekerken duyulan "tespih tanesi" tıklaması.
 ///
 /// Hiçbir ses dosyası kullanmaz; her tık beş parametreden (perde, tokluk, ton,
@@ -43,26 +10,37 @@ private struct Kip {
 /// Gerçek bir tespih tanesi tek bir nota çalmaz. Vurulan küçük bir katı cisim
 /// aynı anda pek çok **kipte** titreşir: bunlar birbirine yakın, birbiriyle tam
 /// uyumsuz frekanslardır, farklı hızlarda sönerler ve aralarındaki küçük
-/// farklar "vuruş" (beating) yaratır — kulağın dolgun, canlı diye duyduğu şey
-/// budur. Üstüne tane, çarpıp sekerek ikinci kez küçük bir vuruş yapar. Motor
-/// bunların hepsini taklit eder:
+/// farklar "vuruşma" (beating) yaratır — kulağın dolgun, canlı diye duyduğu şey
+/// budur. Üstüne tane, çarpıp sekerek ikinci kez küçük bir vuruş yapar.
 ///
-/// 1. **Vuruş gürültüsü** — iki ayrı bant geçiren filtreden geçirilmiş kısa
-///    gürültü darbesi: biri parlak "tık", diğeri alttan gelen gövde.
-/// 2. **Kip kümeleri** — her kısmi ton tek bir sinüs değil, akordu hafifçe
-///    kaydırılmış bir çifttir. Kayma (doku) arttıkça ses tek notadan uzaklaşıp
-///    genişler; kayma sağ ve sol kanalda ters yöne verildiği için stereo bir
-///    alan da doğar.
-/// 3. **Sekme** — kuru sinyalin 20–40 ms geciktirilmiş, kısılmış kopyası:
-///    tanenin ikinci kez değmesi.
-/// 4. **Oda** — birkaç milisaniyelik iki yansıma; sesi "kutunun içinden"
-///    çıkarır.
+/// Motor bunların hepsini taklit eder:
+///
+/// 1. **Vuruş gürültüsü** — iki bant geçiren filtreden geçirilmiş kısa gürültü
+///    darbesi: biri parlak "tık", diğeri alttan gelen gövde.
+/// 2. **Kip kümeleri** — her kısmi ton, akordu birbirinden hafifçe kaydırılmış
+///    üç bileşenden oluşur. Kayma (doku) büyüdükçe aralarındaki vuruşma
+///    hızlanır ve ses tek notadan uzaklaşır; kayma sağ ve sol kanalda ters
+///    yöne verildiği için stereo bir alan da doğar.
+/// 3. **Uydu kipleri** — tam sayı katı olmayan ek titreşimler (cismin
+///    biçiminden gelen kipler). Doku ile birlikte belirginleşirler; "tek nota"
+///    hissini asıl dağıtan bunlardır.
+/// 4. **Sekme** — kuru sinyalin 20–40 ms geciktirilmiş, kısılmış kopyası:
+///    tanenin ikinci kez değmesi. Üstüne iki kısa oda yansıması.
 ///
 /// ## Sönüm
 ///
 /// Tampon, sesin gerçekten sönmesine yetecek kadar uzun tutulur (yedi zaman
 /// sabiti) ve sonuna kısa bir kapanış rampası konur. Aksi hâlde ses hâlâ
 /// duyulur bir genlikteyken tampon biter ve kulak bunu "kırpılmış" diye duyar.
+///
+/// ## Üretim sırası
+///
+/// Sentez ana iş parçacığının dışında yapılır ama **aynı anda yalnızca bir
+/// üretim** çalışır: kaydırıcı sürüklenirken saniyede onlarca istek gelir ve
+/// bunlar paralel başlatılırsa iş yığılıp önizleme dakikalarca geride kalır.
+/// Yeni istek gelince eldeki üretim iptal edilir (sentez döngüsü iptali gerçek
+/// zamanlı yoklar ve yarıda bırakır), sıra yalnızca **en son** parametreye
+/// verilir.
 @MainActor
 final class TespihSesi: ObservableObject {
 
@@ -79,7 +57,10 @@ final class TespihSesi: ObservableObject {
 
     private var mevcutParametreler: SesParametreleri?
     private var mevcutTampon: AVAudioPCMBuffer?
+
+    /// Çalışan üretim (varsa) ve sırada bekleyen en son istek.
     private var uretimGorevi: Task<Void, Never>?
+    private var bekleyen: (parametre: SesParametreleri, cal: Bool)?
 
     private init() {
         format = Self.sesBicimi()
@@ -116,24 +97,42 @@ final class TespihSesi: ObservableObject {
     // MARK: - Parametre güncelleme
 
     /// Parametreler değiştiğinde tamponu yeniden üretir.
-    ///
-    /// Üretim arka planda yapılır: uzun ve dokulu bir sesin bütün kipleri
-    /// örnek örnek hesaplanır, bu da hata ayıklama derlemesinde yüz
-    /// milisaniyeyi bulabilir. Ana iş parçacığında yapılsaydı ayarlar
-    /// ekranındaki kaydırıcı takılırdı.
     func guncelle(_ p: SesParametreleri, sonraCal: Bool = false) {
-        guard p != mevcutParametreler else {
+        if p == mevcutParametreler, mevcutTampon != nil {
             if sonraCal { cal() }
             return
         }
+
         mevcutParametreler = p
-        uretimGorevi?.cancel()
+        bekleyen = (p, sonraCal)
+
+        if uretimGorevi == nil {
+            siradakiniUret()
+        } else {
+            // Eldeki üretim artık eskidi: bırakmasını söyle. Sıra, bittiğinde
+            // en son parametreye geçer.
+            uretimGorevi?.cancel()
+        }
+    }
+
+    private func siradakiniUret() {
+        guard let istek = bekleyen else {
+            uretimGorevi = nil
+            return
+        }
+        bekleyen = nil
+
         uretimGorevi = Task.detached(priority: .userInitiated) { [weak self] in
-            let ornekler = TespihSesi.ornekleriUret(p)
+            let ornekler = TespihSesi.ornekleriUret(istek.parametre)
             await MainActor.run { [weak self] in
-                guard let self, self.mevcutParametreler == p else { return }
-                self.mevcutTampon = self.tamponYap(ornekler)
-                if sonraCal { self.cal() }
+                guard let self else { return }
+                // Boş dizi = üretim iptal edildi; sonucu kullanma.
+                if !ornekler.isEmpty, self.mevcutParametreler == istek.parametre {
+                    self.mevcutTampon = self.tamponYap(ornekler)
+                    if istek.cal { self.cal() }
+                }
+                self.uretimGorevi = nil
+                self.siradakiniUret()
             }
         }
     }
@@ -176,6 +175,7 @@ final class TespihSesi: ObservableObject {
     // MARK: - Sentez
 
     /// Kanal başına örnekleri üretir. Ana iş parçacığından bağımsızdır.
+    /// Görev iptal edilirse boş dizi döner.
     private nonisolated static func ornekleriUret(_ p: SesParametreleri) -> [[Float]] {
         let sr = ornekOrani
         let perdeHz = 150 * pow(2500.0 / 150.0, kirp(p.perde))
@@ -184,15 +184,12 @@ final class TespihSesi: ObservableObject {
         let doku = kirp(p.doku)
         let uzunluk = kirp(p.uzunluk)
 
-        // Gövdenin sönüm zaman sabiti.
+        // Gövdenin sönüm zaman sabiti ve tanenin sekme gecikmesi.
         let tau = 0.02 + uzunluk * uzunluk * 0.9            // 0,02 … 0,92 sn
-        // Tanenin sekmesi (ikinci değme) — kuru ses ne kadar tok ise o kadar geç.
         let sekme = 0.018 + (1 - tokluk) * 0.020
 
         // Tampon sesin sönmesine yetecek kadar uzun olmalı: yedi zaman sabiti
-        // sonunda genlik binde bire iner. Burada eskiden 1 saniyelik sabit bir
-        // tavan vardı; uzun sesler hâlâ duyulur bir genlikteyken kesildiği için
-        // kırpılmış gibi duyuluyordu.
+        // sonunda genlik binde bire iner.
         let toplamSure = min(3.0, tau * 7 + sekme + 0.08)
         let adet = max(256, Int(toplamSure * sr))
 
@@ -202,6 +199,16 @@ final class TespihSesi: ObservableObject {
         let uyumsuz:   [Double] = [1.0, 2.41, 3.86, 5.43, 6.79, 8.72, 10.40]
         let genlikler: [Double] = [1.0, 0.62, 0.42, 0.27, 0.18, 0.12, 0.08]
         let govdeKarisimi = 0.15 + 0.85 * tokluk
+
+        // Uydu kipleri: cismin biçiminden gelen, tam sayı katı olmayan
+        // titreşimler. Yalnızca doku ile ortaya çıkarlar.
+        let uyduOranlari:  [Double] = [1.37, 2.13, 3.29, 4.71, 6.11]
+        let uyduGenlikleri: [Double] = [0.50, 0.38, 0.28, 0.20, 0.14]
+
+        // Akort kayması: doku 1'de yaklaşık %4,5 — yarım sese yakın bir küme.
+        // (Önceki sürümde %0,7'ydi; vuruşma dönemi sesin sönümünden uzun
+        // kaldığı için kulağa hiç ulaşmıyordu.)
+        let kayma = doku * 0.045
 
         // Vuruş gürültüsü: parlak "tık" bandı + alttan gelen gövde bandı.
         let vurusTau = 0.0035 + (1 - tokluk) * 0.004
@@ -217,64 +224,106 @@ final class TespihSesi: ObservableObject {
                                   count: kanalSayisi)
 
         for kanal in 0..<kanalSayisi {
-            // Akort kayması kanallarda ters yöne verilir: kulak bunu genişlik
-            // olarak duyar.
+            if Task.isCancelled { return [] }
+
+            // Kayma kanallarda ters yöne verilir: kulak bunu genişlik olarak duyar.
             let yon: Double = kanal == 0 ? -1 : 1
 
-            var kipler: [Kip] = []
+            // Kip durumları tek bir düz dizide tutulur: [re, im, cr, ci, ...].
+            // Her örnekte sin() çağırmak yerine karmaşık düzlemde tek bir çarpma
+            // yapılır (sayısal rezonatör); sönüm de bu çarpmanın içinden gelir.
+            var durum: [Double] = []
+            durum.reserveCapacity((uyumlu.count * 3 + uyduOranlari.count) * 4)
+
+            func kipEkle(genlik: Double, frekans: Double, kipTau: Double, faz: Double) {
+                guard genlik > 0.0005, frekans > 20, frekans < sr * 0.45 else { return }
+                let sonum = exp(-1 / (kipTau * sr))
+                let aci = 2 * Double.pi * frekans / sr
+                durum.append(genlik * cos(faz))     // re
+                durum.append(genlik * sin(faz))     // im
+                durum.append(sonum * cos(aci))      // cr
+                durum.append(sonum * sin(aci))      // ci
+            }
+
             for i in 0..<uyumlu.count {
                 let oran = uyumlu[i] + (uyumsuz[i] - uyumlu[i]) * ton
                 let frekans = perdeHz * oran
-                guard frekans < sr * 0.45 else { continue }      // Nyquist üstüne çıkma
-
-                let kipTau = tau / (1 + Double(i) * 0.32)        // üst kipler daha çabuk söner
+                let kipTau = tau / (1 + Double(i) * 0.32)     // üst kipler daha çabuk söner
                 let genlik = genlikler[i] * govdeKarisimi
-                let kayma = 1 + yon * doku * 0.012 * (0.6 + Double(i) * 0.12)
+                let genislik = kayma * (0.6 + Double(i) * 0.12)
 
                 // Bir darbe bütün kipleri aynı fazda uyarır; ana bileşen bu
-                // yüzden sıfır fazla başlar, vuruş böylece toplu ve tok gelir.
-                // İkiz bileşene küçük bir faz farkı verilir ki iki bileşen
-                // ilk andan itibaren birbiriyle vuruşmaya başlasın.
-                kipler.append(Kip(genlik: genlik * 0.62, frekans: frekans,
-                                  tau: kipTau, faz: 0, ornekOrani: sr))
-                kipler.append(Kip(genlik: genlik * 0.38, frekans: frekans * kayma,
-                                  tau: kipTau * 0.85, faz: Double.random(in: -0.6...0.6), ornekOrani: sr))
+                // yüzden sıfır fazla başlar, vuruş toplu ve tok gelir. Yan
+                // bileşenlere küçük faz farkları verilir ki daha ilk andan
+                // birbirleriyle vuruşsunlar.
+                kipEkle(genlik: genlik * 0.52, frekans: frekans, kipTau: kipTau, faz: 0)
+                kipEkle(genlik: genlik * 0.30, frekans: frekans * (1 + yon * genislik),
+                        kipTau: kipTau * 0.80, faz: Double.random(in: -0.6...0.6))
+                kipEkle(genlik: genlik * 0.22, frekans: frekans * (1 - yon * genislik * 0.6),
+                        kipTau: kipTau * 1.15, faz: Double.random(in: -0.6...0.6))
+            }
+
+            for i in 0..<uyduOranlari.count {
+                let frekans = perdeHz * uyduOranlari[i] * (1 + yon * kayma * 0.5)
+                let genlik = uyduGenlikleri[i] * doku * 0.55 * govdeKarisimi
+                kipEkle(genlik: genlik, frekans: frekans,
+                        kipTau: tau * 0.55 / (1 + Double(i) * 0.25),
+                        faz: Double.random(in: -1.2...1.2))
             }
 
             var px1 = 0.0, px2 = 0.0, py1 = 0.0, py2 = 0.0
             var gx1 = 0.0, gx2 = 0.0, gy1 = 0.0, gy2 = 0.0
+            var iptal = false
 
-            kanallar[kanal].withUnsafeMutableBufferPointer { cikti in
-                for n in 0..<adet {
-                    let t = Double(n) / sr
+            durum.withUnsafeMutableBufferPointer { d in
+                let kipVeri = d.count
+                kanallar[kanal].withUnsafeMutableBufferPointer { cikti in
+                    for n in 0..<adet {
+                        // Uzun sesler yüz binlerce örnek sürüyor; iptal edilen
+                        // üretim burada bırakılmazsa istekler yığılır.
+                        if n & 0x0FFF == 0, Task.isCancelled { iptal = true; return }
 
-                    // Gürültü darbesi
-                    var vurus = 0.0
-                    let zarf = exp(-t / vurusTau)
-                    if zarf > 0.0005 {
-                        let x0 = Double.random(in: -1...1)
+                        let t = Double(n) / sr
 
-                        let py0 = parlak.b0 * x0 + parlak.b1 * px1 + parlak.b2 * px2
-                                - parlak.a1 * py1 - parlak.a2 * py2
-                        px2 = px1; px1 = x0; py2 = py1; py1 = py0
+                        // Gürültü darbesi
+                        var vurus = 0.0
+                        let zarf = exp(-t / vurusTau)
+                        if zarf > 0.0005 {
+                            let x0 = Double.random(in: -1...1)
 
-                        let gy0 = govde.b0 * x0 + govde.b1 * gx1 + govde.b2 * gx2
-                                - govde.a1 * gy1 - govde.a2 * gy2
-                        gx2 = gx1; gx1 = x0; gy2 = gy1; gy1 = gy0
+                            let py0 = parlak.b0 * x0 + parlak.b1 * px1 + parlak.b2 * px2
+                                    - parlak.a1 * py1 - parlak.a2 * py2
+                            px2 = px1; px1 = x0; py2 = py1; py1 = py0
 
-                        vurus = (py0 * parlakAgirlik + gy0 * govdeAgirlik) * zarf * vurusGenligi
+                            let gy0 = govde.b0 * x0 + govde.b1 * gx1 + govde.b2 * gx2
+                                    - govde.a1 * gy1 - govde.a2 * gy2
+                            gx2 = gx1; gx1 = x0; gy2 = gy1; gy1 = gy0
+
+                            vurus = (py0 * parlakAgirlik + gy0 * govdeAgirlik) * zarf * vurusGenligi
+                        }
+
+                        // Kipler: her biri bir adım döner ve küçülür.
+                        var toplam = 0.0
+                        var j = 0
+                        while j < kipVeri {
+                            let re = d[j], im = d[j + 1], cr = d[j + 2], ci = d[j + 3]
+                            let yeniRe = re * cr - im * ci
+                            let yeniIm = re * ci + im * cr
+                            d[j] = yeniRe
+                            d[j + 1] = yeniIm
+                            toplam += yeniIm
+                            j += 4
+                        }
+
+                        cikti[n] = vurus + toplam
                     }
-
-                    // Kipler
-                    var toplam = 0.0
-                    for j in 0..<kipler.count {
-                        toplam += kipler[j].ilerle()
-                    }
-
-                    cikti[n] = vurus + toplam
                 }
             }
+
+            if iptal { return [] }
         }
+
+        if Task.isCancelled { return [] }
 
         // Sekme ve oda yansımaları: kuru sinyalin geciktirilmiş, kısılmış
         // kopyaları. Geriye doğru yazılır ki kopya kendi kendini beslemesin.
@@ -401,11 +450,11 @@ struct SesOnAyari: Identifiable {
     let uzunluk: Double
 
     static let hepsi: [SesOnAyari] = [
-        SesOnAyari(isim: "Zippo çakmağı",  simge: "flame.fill",      perde: 0.70, tokluk: 0.50, ton: 0.75, doku: 0.45, uzunluk: 0.16),
-        SesOnAyari(isim: "İki taş",        simge: "mountain.2.fill", perde: 0.25, tokluk: 0.12, ton: 0.20, doku: 0.70, uzunluk: 0.10),
-        SesOnAyari(isim: "Ahşap tespih",   simge: "leaf.fill",       perde: 0.40, tokluk: 0.28, ton: 0.12, doku: 0.55, uzunluk: 0.14),
-        SesOnAyari(isim: "Cam bilye",      simge: "drop.fill",       perde: 0.82, tokluk: 0.65, ton: 0.88, doku: 0.30, uzunluk: 0.34),
-        SesOnAyari(isim: "Deri / yumuşak", simge: "circle.dotted",   perde: 0.30, tokluk: 0.05, ton: 0.05, doku: 0.50, uzunluk: 0.06),
-        SesOnAyari(isim: "Metal halka",    simge: "bell.fill",       perde: 0.78, tokluk: 0.92, ton: 1.00, doku: 0.80, uzunluk: 0.62),
+        SesOnAyari(isim: "Zippo çakmağı",  simge: "flame.fill",      perde: 0.70, tokluk: 0.50, ton: 0.75, doku: 0.35, uzunluk: 0.16),
+        SesOnAyari(isim: "İki taş",        simge: "mountain.2.fill", perde: 0.25, tokluk: 0.12, ton: 0.20, doku: 0.65, uzunluk: 0.10),
+        SesOnAyari(isim: "Ahşap tespih",   simge: "leaf.fill",       perde: 0.40, tokluk: 0.28, ton: 0.12, doku: 0.45, uzunluk: 0.14),
+        SesOnAyari(isim: "Cam bilye",      simge: "drop.fill",       perde: 0.82, tokluk: 0.65, ton: 0.88, doku: 0.20, uzunluk: 0.34),
+        SesOnAyari(isim: "Deri / yumuşak", simge: "circle.dotted",   perde: 0.30, tokluk: 0.05, ton: 0.05, doku: 0.40, uzunluk: 0.06),
+        SesOnAyari(isim: "Metal halka",    simge: "bell.fill",       perde: 0.78, tokluk: 0.92, ton: 1.00, doku: 0.75, uzunluk: 0.62),
     ]
 }

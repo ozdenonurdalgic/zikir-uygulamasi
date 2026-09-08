@@ -237,6 +237,13 @@ final class Haptik: ObservableObject {
         guard siddet != .kapali else { return }
         if !cal("vurus-\(siddet.rawValue)", vurusOlaylari(siddet)) {
             yedekVurus(siddet)
+            return
+        }
+        // Üst kademelerde iOS'un kendi darbesi desenin üstüne biner: motor iki
+        // ayrı yoldan sürülünce vuruş belirgin biçimde toklaşır. Donanımın da
+        // bir tavanı var; bunun ötesine geçilemez.
+        if siddet.sistemDarbesiEkle {
+            agirJen.impactOccurred(intensity: 1.0)
         }
     }
 
@@ -345,13 +352,29 @@ final class Haptik: ObservableObject {
                     cikis: Float(siddet.govdeSuresi)
                 )
             )
+            // İkinci gövde katmanı: çakışan olaylar toplandığı için motor daha
+            // sert sürülür. Keskinliği biraz farklı verilir ki tek bir olayın
+            // kopyası gibi değil, kalınlaşmış bir gövde gibi hissedilsin.
+            if siddet.ciftGovde {
+                olaylar.append(
+                    surekli(
+                        siddet.yogunluk,
+                        max(0.02, siddet.keskinlik * 0.5 + 0.10),
+                        0.010,
+                        siddet.govdeSuresi * 0.85,
+                        cikis: Float(siddet.govdeSuresi * 0.85)
+                    )
+                )
+            }
         }
 
+        // Pekiştirme darbeleri sıklaştıkça vuruş tek ve ağır bir darbe gibi
+        // hissedilir; aralık büyürse ayrı ayrı tıklar duyulmaya başlar.
         for i in 0..<siddet.pekistirme {
-            let zaman = 0.024 + Double(i) * 0.028
+            let zaman = 0.020 + Double(i) * 0.020
             olaylar.append(
                 gecici(
-                    siddet.yogunluk * (1 - Float(i) * 0.10),
+                    siddet.yogunluk * (1 - Float(i) * 0.06),
                     max(0.02, siddet.keskinlik * 0.9),
                     zaman
                 )
