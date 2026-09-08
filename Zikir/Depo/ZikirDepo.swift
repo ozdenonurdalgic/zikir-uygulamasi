@@ -30,6 +30,33 @@ private struct DiskVerisi: Codable {
     var virdTamamlananGunler: [String] = []
 }
 
+extension DiskVerisi {
+    /// Bkz. `Ayarlar.init(from:)` — aynı gerekçe. Swift'in ürettiği
+    /// çözümleyici eksik bir alanda hata fırlattığı için, uygulamaya yeni bir
+    /// alan eklendiğinde eski kayıt bütünüyle okunamaz hâle gelirdi; burada
+    /// her alan `decodeIfPresent` ile okunur, eksik olan varsayılanına düşer.
+    ///
+    /// **Yeni bir alan eklerken buraya da bir satır ekle.**
+    init(from decoder: Decoder) throws {
+        let kap = try decoder.container(keyedBy: CodingKeys.self)
+        let v = DiskVerisi()
+        self.init()
+
+        surum = try kap.decodeIfPresent(Int.self, forKey: .surum) ?? v.surum
+        ayarlar = try kap.decodeIfPresent(Ayarlar.self, forKey: .ayarlar) ?? v.ayarlar
+        kullaniciZikirleri = try kap.decodeIfPresent([Zikir].self, forKey: .kullaniciZikirleri) ?? v.kullaniciZikirleri
+        sayaclar = try kap.decodeIfPresent([String: Int].self, forKey: .sayaclar) ?? v.sayaclar
+        gunlukler = try kap.decodeIfPresent([String: [String: Int]].self, forKey: .gunlukler) ?? v.gunlukler
+        oturumlar = try kap.decodeIfPresent([Oturum].self, forKey: .oturumlar) ?? v.oturumlar
+        gunVirdleri = try kap.decodeIfPresent([GunVirdi].self, forKey: .gunVirdleri) ?? v.gunVirdleri
+        favoriler = try kap.decodeIfPresent([String].self, forKey: .favoriler) ?? v.favoriler
+        seciliZikirID = try kap.decodeIfPresent(String.self, forKey: .seciliZikirID) ?? v.seciliZikirID
+        ozelHedefler = try kap.decodeIfPresent([String: Int].self, forKey: .ozelHedefler) ?? v.ozelHedefler
+        virdDurumu = try kap.decodeIfPresent(VirdDurumu.self, forKey: .virdDurumu) ?? v.virdDurumu
+        virdTamamlananGunler = try kap.decodeIfPresent([String].self, forKey: .virdTamamlananGunler) ?? v.virdTamamlananGunler
+    }
+}
+
 // MARK: - Depo
 
 @MainActor
@@ -541,9 +568,16 @@ final class ZikirDepo: ObservableObject {
         yukleniyor = true
         defer { yukleniyor = false }
         guard diskeYaz, let url = dosyaURL,
-              let veri = try? Data(contentsOf: url),
-              let disk = try? JSONDecoder().decode(DiskVerisi.self, from: veri)
+              let veri = try? Data(contentsOf: url)
         else { return }
+
+        guard let disk = try? JSONDecoder().decode(DiskVerisi.self, from: veri) else {
+            // Kayıt okunamadı. Birazdan üzerine varsayılanlar yazılacağı için,
+            // dosyanın kendisini bir kenara al: hata bizdeyse kullanıcının
+            // verisi hiç değilse cihazda durur ve geri alınabilir.
+            kurtarmaKopyasiAl(veri)
+            return
+        }
 
         ayarlar = disk.ayarlar
         kullaniciZikirleri = disk.kullaniciZikirleri
@@ -579,6 +613,13 @@ final class ZikirDepo: ObservableObject {
     }
 
     /// Her vuruşta diske yazmamak için ~1,2 saniyelik gecikmeli kayıt.
+    /// Çözümlenemeyen kaydın kopyası. Yalnızca en son bozuk kayıt tutulur.
+    private func kurtarmaKopyasiAl(_ veri: Data) {
+        guard let klasor = dosyaURL?.deletingLastPathComponent() else { return }
+        let hedef = klasor.appendingPathComponent("ZikirVerisi-kurtarma.json")
+        try? veri.write(to: hedef, options: .atomic)
+    }
+
     private func kaydetGecikmeli() {
         guard diskeYaz else { return }
         kaydetGorevi?.cancel()

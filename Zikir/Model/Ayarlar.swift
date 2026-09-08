@@ -47,6 +47,7 @@ enum TitresimSiddeti: String, Codable, CaseIterable, Identifiable {
     case orta
     case guclu
     case agir
+    case sarsici
 
     var id: String { rawValue }
 
@@ -58,6 +59,7 @@ enum TitresimSiddeti: String, Codable, CaseIterable, Identifiable {
         case .orta:     return "Orta"
         case .guclu:    return "Güçlü"
         case .agir:     return "Ağır"
+        case .sarsici:  return "Sarsıcı"
         }
     }
 
@@ -69,6 +71,7 @@ enum TitresimSiddeti: String, Codable, CaseIterable, Identifiable {
         case .orta:     return "Dolgun, dengeli vuruş."
         case .guclu:    return "Kalın ve tok."
         case .agir:     return "Derin, ağırlığı hissedilen vuruş — tespih tanesi gibi."
+        case .sarsici:  return "En üst kademe: üst üste binen darbeler ve uzun gövde. Elde belirgin biçimde hissedilir."
         }
     }
 
@@ -81,6 +84,7 @@ enum TitresimSiddeti: String, Codable, CaseIterable, Identifiable {
         case .orta:     return 0.74
         case .guclu:    return 0.92
         case .agir:     return 1.0
+        case .sarsici:  return 1.0
         }
     }
 
@@ -93,6 +97,7 @@ enum TitresimSiddeti: String, Codable, CaseIterable, Identifiable {
         case .orta:     return 0.46
         case .guclu:    return 0.26
         case .agir:     return 0.06
+        case .sarsici:  return 0.0
         }
     }
 
@@ -100,9 +105,28 @@ enum TitresimSiddeti: String, Codable, CaseIterable, Identifiable {
     /// Ağırlık hissini asıl veren budur.
     var govdeSuresi: TimeInterval {
         switch self {
-        case .guclu: return 0.055
-        case .agir:  return 0.09
-        default:     return 0
+        case .orta:    return 0.030
+        case .guclu:   return 0.075
+        case .agir:    return 0.130
+        case .sarsici: return 0.190
+        default:       return 0
+        }
+    }
+
+    /// Ana darbenin ardına eklenen **pekiştirme darbesi** sayısı.
+    ///
+    /// Tek bir darbede yoğunluğun tavanı 1.0'dır; "daha güçlü" bir vuruş
+    /// istendiğinde artırılacak başka bir sayı yoktur. Gücü asıl veren,
+    /// Taptic motorunu birkaç on milisaniye arayla arka arkaya sürmektir:
+    /// kulak bunu tek bir vuruş olarak duyar ama el, ağırlığı belirgin
+    /// biçimde daha fazla hisseder.
+    var pekistirme: Int {
+        switch self {
+        case .kapali, .cokHafif, .hafif: return 0
+        case .orta:    return 1
+        case .guclu:   return 2
+        case .agir:    return 3
+        case .sarsici: return 4
         }
     }
 
@@ -115,6 +139,7 @@ enum TitresimSiddeti: String, Codable, CaseIterable, Identifiable {
         case .orta:     return 2   // medium
         case .guclu:    return 3   // heavy
         case .agir:     return 4   // heavy + rigid çifti
+        case .sarsici:  return 5   // arka arkaya heavy darbeler
         }
     }
 }
@@ -196,6 +221,8 @@ struct Ayarlar: Codable, Equatable {
     var dorukAraligi: Int = 33
     var hedefteTitresim: Bool = true
     var geriSayimTitresimi: Bool = true
+    /// Zen modunda dalgalar yayılırken hafif, sönümlenen bir titreşim çalsın mı.
+    var zenDalgaTitresimi: Bool = true
 
     // Sayaç ekranı
     var kalaniGoster: Bool = false
@@ -206,4 +233,61 @@ struct Ayarlar: Codable, Equatable {
     var ebcedGoster: Bool = true
 
     static let varsayilan = Ayarlar()
+}
+
+// MARK: - Eski kayıtlarla uyum
+
+extension Ayarlar {
+
+    /// Hoşgörülü çözümleme.
+    ///
+    /// Swift'in kendi ürettiği çözümleyici, JSON'da **bulunmayan** bir alan
+    /// için varsayılan değeri kullanmaz; hata fırlatır. Yani uygulamaya yeni
+    /// bir ayar eklendiği anda, daha önce kaydedilmiş dosya okunamaz hâle
+    /// gelir. `ZikirDepo` çözümleme başarısız olunca her şeyi varsayılanlarla
+    /// başlattığı için, tek bir yeni ayar kullanıcının bütün verisini
+    /// (sayaçlar, istatistikler, kendi zikirleri, vird ilerlemesi) silebilir.
+    ///
+    /// Bu yüzden her alan `decodeIfPresent` ile okunur: eksik olan alan
+    /// sessizce varsayılanına düşer, kaydın gerisi ayakta kalır.
+    ///
+    /// **Yeni bir ayar eklerken buraya da bir satır eklemeyi unutma.**
+    init(from decoder: Decoder) throws {
+        let kap = try decoder.container(keyedBy: CodingKeys.self)
+        let v = Ayarlar()
+        self.init()
+
+        // Görünüm
+        tema = try kap.decodeIfPresent(Tema.self, forKey: .tema) ?? v.tema
+
+        // Sayma
+        saymaModu = try kap.decodeIfPresent(SaymaModu.self, forKey: .saymaModu) ?? v.saymaModu
+        suruklemeTersCevir = try kap.decodeIfPresent(Bool.self, forKey: .suruklemeTersCevir) ?? v.suruklemeTersCevir
+        suruklemeEsigi = try kap.decodeIfPresent(Double.self, forKey: .suruklemeEsigi) ?? v.suruklemeEsigi
+        suruklemeCoklu = try kap.decodeIfPresent(Bool.self, forKey: .suruklemeCoklu) ?? v.suruklemeCoklu
+
+        // Ses
+        sesAcik = try kap.decodeIfPresent(Bool.self, forKey: .sesAcik) ?? v.sesAcik
+        sesSeviyesi = try kap.decodeIfPresent(Double.self, forKey: .sesSeviyesi) ?? v.sesSeviyesi
+        sesPerde = try kap.decodeIfPresent(Double.self, forKey: .sesPerde) ?? v.sesPerde
+        sesTokluk = try kap.decodeIfPresent(Double.self, forKey: .sesTokluk) ?? v.sesTokluk
+        sesTon = try kap.decodeIfPresent(Double.self, forKey: .sesTon) ?? v.sesTon
+        sesUzunluk = try kap.decodeIfPresent(Double.self, forKey: .sesUzunluk) ?? v.sesUzunluk
+
+        // Titreşim
+        vurusTitresimi = try kap.decodeIfPresent(TitresimSiddeti.self, forKey: .vurusTitresimi) ?? v.vurusTitresimi
+        dorukDeseni = try kap.decodeIfPresent(DorukDeseni.self, forKey: .dorukDeseni) ?? v.dorukDeseni
+        dorukAraligi = try kap.decodeIfPresent(Int.self, forKey: .dorukAraligi) ?? v.dorukAraligi
+        hedefteTitresim = try kap.decodeIfPresent(Bool.self, forKey: .hedefteTitresim) ?? v.hedefteTitresim
+        geriSayimTitresimi = try kap.decodeIfPresent(Bool.self, forKey: .geriSayimTitresimi) ?? v.geriSayimTitresimi
+        zenDalgaTitresimi = try kap.decodeIfPresent(Bool.self, forKey: .zenDalgaTitresimi) ?? v.zenDalgaTitresimi
+
+        // Sayaç ekranı
+        kalaniGoster = try kap.decodeIfPresent(Bool.self, forKey: .kalaniGoster) ?? v.kalaniGoster
+        ekranAcikKalsin = try kap.decodeIfPresent(Bool.self, forKey: .ekranAcikKalsin) ?? v.ekranAcikKalsin
+        hedefteOtomatikSifirla = try kap.decodeIfPresent(Bool.self, forKey: .hedefteOtomatikSifirla) ?? v.hedefteOtomatikSifirla
+        arapcaGoster = try kap.decodeIfPresent(Bool.self, forKey: .arapcaGoster) ?? v.arapcaGoster
+        anlamGoster = try kap.decodeIfPresent(Bool.self, forKey: .anlamGoster) ?? v.anlamGoster
+        ebcedGoster = try kap.decodeIfPresent(Bool.self, forKey: .ebcedGoster) ?? v.ebcedGoster
+    }
 }

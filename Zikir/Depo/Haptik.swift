@@ -59,6 +59,10 @@ final class Haptik: ObservableObject {
     /// Profil başına üretilmiş, **tutulan** çalıcılar. Tutulmazsa titreşim kesilir.
     private var calicilar: [String: CHHapticPatternPlayer] = [:]
 
+    /// Zen modundaki dalgalar için sürekli çalan tek titreşim (bkz. `dalgaBasla`).
+    private var dalgaCalici: CHHapticAdvancedPatternPlayer?
+    private var dalgaCaliyor = false
+
     private let yumusak  = UIImpactFeedbackGenerator(style: .soft)
     private let hafifJen = UIImpactFeedbackGenerator(style: .light)
     private let ortaJen  = UIImpactFeedbackGenerator(style: .medium)
@@ -109,6 +113,8 @@ final class Haptik: ObservableObject {
                     guard let self else { return }
                     self.motorCalisiyor = false
                     self.calicilar.removeAll()   // çalıcılar motora bağlıdır
+                    self.dalgaCalici = nil
+                    self.dalgaCaliyor = false
                     self.motoruBaslat()
                 }
             }
@@ -117,6 +123,8 @@ final class Haptik: ObservableObject {
                     guard let self else { return }
                     self.motorCalisiyor = false
                     self.calicilar.removeAll()
+                    self.dalgaCalici = nil
+                    self.dalgaCaliyor = false
                     self.sonHata = "Motor durdu (\(sebep.rawValue))"
                 }
             }
@@ -146,9 +154,80 @@ final class Haptik: ObservableObject {
 
     /// Uygulama arka plana geçerken.
     func duraklat() {
+        dalgaBitir()
         motor?.stop(completionHandler: nil)
         motorCalisiyor = false
         calicilar.removeAll()
+        dalgaCalici = nil
+    }
+
+    // MARK: - Dalga titreşimi (sürekli)
+
+    /// Zen modundaki dalgalar için sürekli çalan, şiddeti dışarıdan anlık
+    /// ayarlanan tek bir titreşim.
+    ///
+    /// Vuruşlar gibi hazır desen çalmak burada işe yaramaz: dalga saniyelerce
+    /// sürer, kenarlara çarpar ve sönerken şiddeti sürekli değişir.
+    /// CoreHaptics'te bunun yolu, uzun süreli (döngüye alınmış) bir
+    /// `hapticContinuous` olayı başlatıp yoğunluğunu **çalarken**
+    /// `hapticIntensityControl` dinamik parametresiyle sürmektir. Böylece tek
+    /// bir titreşim, dalganın enerjisiyle birlikte kabarır ve söner.
+    ///
+    /// Sessizden başlar; `dalgaSeviyesi` ile beslenmezse hiçbir şey hissedilmez.
+    func dalgaBasla() {
+        guard donanimVar, !dalgaCaliyor else { return }
+        if motor == nil { motorKur() }
+        if !motorCalisiyor { motoruBaslat() }
+        guard motorCalisiyor, let motor else { return }
+
+        do {
+            if dalgaCalici == nil {
+                let olay = CHHapticEvent(
+                    eventType: .hapticContinuous,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.12),
+                        CHHapticEventParameter(parameterID: .attackTime, value: 0),
+                        CHHapticEventParameter(parameterID: .sustained, value: 1)
+                    ],
+                    relativeTime: 0,
+                    duration: 4
+                )
+                let desen = try CHHapticPattern(events: [olay], parameters: [])
+                let calici = try motor.makeAdvancedPlayer(with: desen)
+                calici.loopEnabled = true          // dalga 4 saniyeden uzun yaşayabilir
+                dalgaCalici = calici
+            }
+            guard let dalgaCalici else { return }
+            try dalgaCalici.sendParameters([siddetParametresi(0)], atTime: CHHapticTimeImmediate)
+            try dalgaCalici.start(atTime: CHHapticTimeImmediate)
+            dalgaCaliyor = true
+        } catch {
+            sonHata = error.localizedDescription
+            dalgaCalici = nil
+            dalgaCaliyor = false
+        }
+    }
+
+    /// Anlık şiddet (0…1). Zen ekranı bunu saniyede ~25 kez günceller.
+    func dalgaSeviyesi(_ seviye: Double) {
+        guard dalgaCaliyor, let dalgaCalici else { return }
+        try? dalgaCalici.sendParameters(
+            [siddetParametresi(Float(min(1, max(0, seviye))))],
+            atTime: CHHapticTimeImmediate
+        )
+    }
+
+    /// Sürekli titreşimi durdurur. Dalga sönünce çağrılır; unutulursa motor
+    /// boş yere açık kalır.
+    func dalgaBitir() {
+        guard dalgaCaliyor else { return }
+        dalgaCaliyor = false
+        try? dalgaCalici?.stop(atTime: CHHapticTimeImmediate)
+    }
+
+    private func siddetParametresi(_ deger: Float) -> CHHapticDynamicParameter {
+        CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: deger, relativeTime: 0)
     }
 
     // MARK: - Vuruş
@@ -245,20 +324,40 @@ final class Haptik: ObservableObject {
 
     private func kirp(_ deger: Float) -> Float { min(max(deger, 0), 1) }
 
-    /// Tek vuruş: keskin ilk darbe + (üst kademelerde) kısa gövde.
+    /// Tek vuruş: ana darbe + gövde + pekiştirme darbeleri.
+    ///
+    /// Yoğunluğun tavanı 1.0'dır; "daha güçlü" bir vuruş tek bir olaydan
+    /// çıkarılamaz. Ağırlık üç yerden gelir: (1) keskinliği düşürmek —
+    /// vuruşu inceltmeden derinleştirir, (2) darbenin ardına kısa bir sürekli
+    /// gövde eklemek, (3) motoru birkaç on milisaniye arayla yeniden sürmek.
+    /// Üst kademeler üçünü birden kullanır; el bunu tek ama ağır bir vuruş
+    /// olarak hisseder.
     private func vurusOlaylari(_ siddet: TitresimSiddeti) -> [CHHapticEvent] {
         var olaylar = [gecici(siddet.yogunluk, siddet.keskinlik, 0)]
+
         if siddet.govdeSuresi > 0 {
             olaylar.append(
                 surekli(
-                    siddet.yogunluk * 0.9,
+                    siddet.yogunluk,
                     max(0.02, siddet.keskinlik * 0.5),
-                    0.006,
+                    0.004,
                     siddet.govdeSuresi,
                     cikis: Float(siddet.govdeSuresi)
                 )
             )
         }
+
+        for i in 0..<siddet.pekistirme {
+            let zaman = 0.024 + Double(i) * 0.028
+            olaylar.append(
+                gecici(
+                    siddet.yogunluk * (1 - Float(i) * 0.10),
+                    max(0.02, siddet.keskinlik * 0.9),
+                    zaman
+                )
+            )
+        }
+
         return olaylar
     }
 
@@ -333,6 +432,17 @@ final class Haptik: ObservableObject {
             agirJen.impactOccurred(intensity: 1.0)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.035) { [weak self] in
                 self?.katiJen.impactOccurred(intensity: 0.9)
+            }
+        case .sarsici:
+            agirJen.impactOccurred(intensity: 1.0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.030) { [weak self] in
+                self?.agirJen.impactOccurred(intensity: 1.0)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.070) { [weak self] in
+                self?.katiJen.impactOccurred(intensity: 0.95)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.110) { [weak self] in
+                self?.agirJen.impactOccurred(intensity: 0.85)
             }
         }
     }

@@ -261,6 +261,15 @@ struct AyarlarGorunum: View {
             Toggle("Hedefte özel titreşim", isOn: $depo.ayarlar.hedefteTitresim)
             Toggle("Geri sayarken titreşim", isOn: $depo.ayarlar.geriSayimTitresimi)
 
+            Toggle(isOn: $depo.ayarlar.zenDalgaTitresimi) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Zen'de dalga titreşimi")
+                    Text("Dalgalar yayılırken hafif, sürekli bir titreşim; halka kenara her çarptığında kabarır ve dalgayla birlikte söner.")
+                        .font(.caption)
+                        .foregroundStyle(tema.ikincilMetin)
+                }
+            }
+
             Button {
                 Haptik.paylasilan.onizle(depo.ayarlar.vurusTitresimi)
             } label: {
