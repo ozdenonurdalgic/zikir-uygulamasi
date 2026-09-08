@@ -12,7 +12,7 @@ Güncelleme: 8 Eylül 2026.
 ## Şu anki durum
 
 SwiftUI, iOS 17+, dış bağımlılık yok, ağ erişimi yok, izin istemiyor.
-Beş sekme: Zikirmatik, Zikirler, Günün Virdi, Ebced, İstatistik.
+Beş sekme: Tesbih, Zikirler, Vird, Hedeflerim, İstatistik.
 
 | Alan | Dosya | Durum |
 |------|-------|-------|
