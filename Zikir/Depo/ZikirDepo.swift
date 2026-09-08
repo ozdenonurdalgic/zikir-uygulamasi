@@ -28,6 +28,9 @@ private struct DiskVerisi: Codable {
     var virdDurumu: VirdDurumu = .bos
     /// Virdin tamamlandığı günler ("yyyy-MM-dd") — devam serisi buradan hesaplanır.
     var virdTamamlananGunler: [String] = []
+    /// Yalnızca dışa aktarılan yedeklerde dolu olur; geri yükleme ekranında
+    /// "bu yedek ne zaman alınmış" diye gösterilir.
+    var yedekTarihi: Date? = nil
 }
 
 extension DiskVerisi {
@@ -54,6 +57,7 @@ extension DiskVerisi {
         ozelHedefler = try kap.decodeIfPresent([String: Int].self, forKey: .ozelHedefler) ?? v.ozelHedefler
         virdDurumu = try kap.decodeIfPresent(VirdDurumu.self, forKey: .virdDurumu) ?? v.virdDurumu
         virdTamamlananGunler = try kap.decodeIfPresent([String].self, forKey: .virdTamamlananGunler) ?? v.virdTamamlananGunler
+        yedekTarihi = try kap.decodeIfPresent(Date.self, forKey: .yedekTarihi) ?? v.yedekTarihi
     }
 }
 
@@ -579,6 +583,11 @@ final class ZikirDepo: ObservableObject {
             return
         }
 
+        uygula(disk)
+    }
+
+    /// Diskten ya da yedekten gelen kaydı olduğu gibi yerleştirir.
+    private func uygula(_ disk: DiskVerisi) {
         ayarlar = disk.ayarlar
         kullaniciZikirleri = disk.kullaniciZikirleri
         sayaclar = disk.sayaclar
@@ -589,11 +598,13 @@ final class ZikirDepo: ObservableObject {
         seciliZikirID = disk.seciliZikirID
         ozelHedefler = disk.ozelHedefler
         virdDurumu = disk.virdDurumu
-        // Eski sürümde anahtar sade "yyyy-MM-dd" idi (tek vird vardı); artık
-        // "virdID|yyyy-MM-dd". Eski kayıtları Üç Kapı'ya ait sayarak taşı.
-        virdTamamlananGunler = Set(disk.virdTamamlananGunler.map { kayit in
-            kayit.contains("|") ? kayit : "vird-uc-kapi|\(kayit)"
-        })
+        virdTamamlananGunler = Set(disk.virdTamamlananGunler.map(Self.virdAnahtari))
+    }
+
+    /// Eski sürümde anahtar sade "yyyy-MM-dd" idi (tek vird vardı); artık
+    /// "virdID|yyyy-MM-dd". Eski kayıtları Üç Kapı'ya ait sayarak taşır.
+    private static func virdAnahtari(_ kayit: String) -> String {
+        kayit.contains("|") ? kayit : "vird-uc-kapi|\(kayit)"
     }
 
     private func anlikGoruntu() -> DiskVerisi {
@@ -613,6 +624,108 @@ final class ZikirDepo: ObservableObject {
     }
 
     /// Her vuruşta diske yazmamak için ~1,2 saniyelik gecikmeli kayıt.
+    // MARK: - Yedekleme
+
+    /// Geri yüklemeden önce kullanıcıya gösterilen özet.
+    struct YedekOzeti {
+        var tarih: Date?
+        var kendiZikirSayisi: Int
+        var gunSayisi: Int
+        var oturumSayisi: Int
+        var toplamCekilen: Int
+    }
+
+    /// Bütün veriyi geçici bir dosyaya yazar ve adresini döner; paylaşım
+    /// sayfası bu adresi kullanır. Biçim, uygulamanın kendi kayıt dosyasıyla
+    /// birebir aynıdır — yani yedek dosyası doğrudan geri yüklenebilir.
+    func yedekDosyasiOlustur() -> URL? {
+        var veri = anlikGoruntu()
+        veri.yedekTarihi = Date()
+
+        let kodlayici = JSONEncoder()
+        kodlayici.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let cikti = try? kodlayici.encode(veri) else { return nil }
+
+        let bicim = DateFormatter()
+        bicim.locale = Locale(identifier: "en_US_POSIX")
+        bicim.dateFormat = "yyyy-MM-dd"
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Zikir-yedek-\(bicim.string(from: Date())).json")
+
+        guard (try? cikti.write(to: url, options: .atomic)) != nil else { return nil }
+        return url
+    }
+
+    /// Dosya bu uygulamanın yedeği mi, içinde ne var? Bozuk dosyada `nil`.
+    func yedekOzeti(_ veri: Data) -> YedekOzeti? {
+        guard let disk = try? JSONDecoder().decode(DiskVerisi.self, from: veri) else { return nil }
+        let toplam = disk.gunlukler.values.reduce(0) { ara, gun in
+            ara + gun.values.reduce(0, +)
+        }
+        return YedekOzeti(
+            tarih: disk.yedekTarihi,
+            kendiZikirSayisi: disk.kullaniciZikirleri.count,
+            gunSayisi: disk.gunlukler.count,
+            oturumSayisi: disk.oturumlar.count,
+            toplamCekilen: toplam
+        )
+    }
+
+    /// Yedeği uygular.
+    ///
+    /// - `birlestir: true` — bu cihazdaki hiçbir şey silinmez; yedekteki
+    ///   eksikler üstüne eklenir. Sayılar toplanmaz, **büyük olan** alınır:
+    ///   aynı yedeği iki kez yüklemek sayıyı şişirmesin diye.
+    /// - `birlestir: false` — her şey yedekteki hâliyle değiştirilir.
+    @discardableResult
+    func yedegiUygula(_ veri: Data, birlestir: Bool) -> Bool {
+        guard let disk = try? JSONDecoder().decode(DiskVerisi.self, from: veri) else { return false }
+
+        acikOturumlariKapat()
+        if birlestir {
+            birlestirilen(disk)
+        } else {
+            uygula(disk)
+        }
+        kaydetHemen()
+        return true
+    }
+
+    private func birlestirilen(_ disk: DiskVerisi) {
+        // Kendi zikirleri: kimliğe göre eksik olanlar eklenir.
+        let mevcutZikirler = Set(kullaniciZikirleri.map(\.id))
+        kullaniciZikirleri += disk.kullaniciZikirleri.filter { !mevcutZikirler.contains($0.id) }
+
+        // Sayaçlar ve gün kayıtları: aynı anahtarda büyük olan geçerli.
+        for (id, adet) in disk.sayaclar {
+            sayaclar[id] = max(sayaclar[id] ?? 0, adet)
+        }
+        for (gun, kayit) in disk.gunlukler {
+            var birlesik = gunlukler[gun] ?? [:]
+            for (id, adet) in kayit {
+                birlesik[id] = max(birlesik[id] ?? 0, adet)
+            }
+            gunlukler[gun] = birlesik
+        }
+
+        // Oturumlar: kimliğe göre tekilleştirilir.
+        let mevcutOturumlar = Set(oturumlar.map(\.id))
+        oturumlar += disk.oturumlar.filter { !mevcutOturumlar.contains($0.id) }
+        oturumlar.sort { $0.baslangic < $1.baslangic }
+
+        favoriler.formUnion(disk.favoriler)
+        virdTamamlananGunler.formUnion(disk.virdTamamlananGunler.map(Self.virdAnahtari))
+
+        // Özel hedefler: bu cihazdaki tercih korunur, yedek yalnızca boşlukları doldurur.
+        for (id, hedef) in disk.ozelHedefler where ozelHedefler[id] == nil {
+            ozelHedefler[id] = hedef
+        }
+
+        // Ayarlar, seçili zikir, günün virdleri ve bugünkü vird ilerlemesi bu
+        // cihazınki kalır: birleştirme geçmişi kurtarmak içindir, tercihleri
+        // devralmak için değil.
+    }
+
     /// Çözümlenemeyen kaydın kopyası. Yalnızca en son bozuk kayıt tutulur.
     private func kurtarmaKopyasiAl(_ veri: Data) {
         guard let klasor = dosyaURL?.deletingLastPathComponent() else { return }

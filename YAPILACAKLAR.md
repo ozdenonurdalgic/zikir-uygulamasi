@@ -117,15 +117,24 @@ gerekmedi.
 
 ---
 
-### 3. Yedekleme ve dışa aktarma
+### 3. Yedekleme ve dışa aktarma — bitti (8 Eylül 2026)
 
-Bütün geçmiş tek bir JSON dosyasında ve yedeği yok; uygulama silinirse gider.
-Geçen turda bulunan çözümleme hatası da bunu acil kılıyor.
+Ayarlar → Veri bölümüne iki düğme eklendi: **Yedeği dışa aktar** (bütün veri
+tarih damgalı tek bir JSON dosyasına yazılıp sistem paylaşım sayfasıyla
+gönderilir) ve **Yedekten geri yükle** (dosya seçici → özet → onay).
 
-- `DiskVerisi`'yi `ShareLink` ile dışa aktar (tarih damgalı dosya adı).
-- İçe aktarmada mevcut veriyle **birleştir**, üzerine yazmadan önce onay al.
-- Ayarlar → Veri bölümüne yerleştir.
-- İleride: CloudKit ile cihazlar arası eşitleme (ayrı iş).
+Geri yüklemede iki seçenek var:
+- **Birleştir** — hiçbir şey silinmez; sayaç ve gün kayıtlarında aynı
+  anahtarda *büyük olan* alınır (aynı yedeği iki kez yüklemek sayıyı
+  şişirmesin diye), oturumlar kimliğe göre tekilleştirilir, favoriler ve
+  tamamlanan vird günleri birleştirilir. Ayarlar, seçili zikir ve günün
+  virdleri bu cihazınki kalır.
+- **Üzerine yaz** — her şey yedekteki hâliyle değiştirilir.
+
+Yedek dosyasının biçimi uygulamanın kendi kayıt dosyasıyla birebir aynı;
+`ZikirVerisi-kurtarma.json` da doğrudan geri yüklenebilir.
+
+Kalan: CloudKit ile cihazlar arası eşitleme (ayrı iş).
 
 ---
 

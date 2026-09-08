@@ -1,5 +1,6 @@
 import SwiftUI
 import Foundation
+import UniformTypeIdentifiers
 
 struct AyarlarGorunum: View {
     @Environment(\.tema) private var tema
@@ -8,6 +9,13 @@ struct AyarlarGorunum: View {
     @State private var sifirlaSorusu = false
     @State private var istatistikSilSorusu = false
     @State private var sonSesOnizleme = Date.distantPast
+
+    // Yedekleme
+    @State private var paylasilanYedek: PaylasilanDosya?
+    @State private var yedekSeciciAcik = false
+    @State private var bekleyenYedek: Data?
+    @State private var bekleyenOzet: ZikirDepo.YedekOzeti?
+    @State private var yedekHatasi: String?
 
     var body: some View {
         Form {
@@ -33,6 +41,24 @@ struct AyarlarGorunum: View {
             }
         } message: {
             Text("Sayaçlar sıfırlanır, istatistikler korunur.")
+        }
+        .sheet(item: $paylasilanYedek) { dosya in
+            PaylasimSayfasi(ogeler: [dosya.url])
+        }
+        .fileImporter(isPresented: $yedekSeciciAcik, allowedContentTypes: [.json]) { sonuc in
+            yedekSecildi(sonuc)
+        }
+        .alert("Yedeği geri yükle", isPresented: geriYuklemeBaglantisi, presenting: bekleyenOzet) { _ in
+            Button("Birleştir") { yedegiUygula(birlestir: true) }
+            Button("Üzerine yaz", role: .destructive) { yedegiUygula(birlestir: false) }
+            Button("Vazgeç", role: .cancel) { yedegiBirak() }
+        } message: { ozet in
+            Text(ozetMetni(ozet))
+        }
+        .alert("Olmadı", isPresented: hataBaglantisi) {
+            Button("Tamam", role: .cancel) { yedekHatasi = nil }
+        } message: {
+            Text(yedekHatasi ?? "")
         }
         .alert("İstatistikleri sil", isPresented: $istatistikSilSorusu) {
             Button("Vazgeç", role: .cancel) {}
@@ -379,7 +405,24 @@ struct AyarlarGorunum: View {
     // MARK: - Veri
 
     private var veriBolumu: some View {
-        Section("Veri") {
+        Section {
+            Button {
+                if let url = depo.yedekDosyasiOlustur() {
+                    paylasilanYedek = PaylasilanDosya(url: url)
+                    Haptik.paylasilan.secim()
+                } else {
+                    yedekHatasi = "Yedek dosyası oluşturulamadı."
+                }
+            } label: {
+                Label("Yedeği dışa aktar", systemImage: "square.and.arrow.up")
+            }
+
+            Button {
+                yedekSeciciAcik = true
+            } label: {
+                Label("Yedekten geri yükle", systemImage: "square.and.arrow.down")
+            }
+
             Button {
                 sifirlaSorusu = true
             } label: {
@@ -398,7 +441,83 @@ struct AyarlarGorunum: View {
             } label: {
                 Label("İstatistikleri sil", systemImage: "trash")
             }
+        } header: {
+            Text("Veri")
+        } footer: {
+            Text("Yedek; sayaçları, bütün gün kayıtlarını, oturum geçmişini, kendi zikirlerini ve ayarları içeren tek bir dosyadır. Dosyalar'a, iCloud Drive'a ya da başka bir cihaza gönderebilirsin. Uygulama silinirse veriler de silinir; ara ara yedek almakta fayda var.")
         }
+    }
+
+    // MARK: - Yedekleme yardımcıları
+
+    private var geriYuklemeBaglantisi: Binding<Bool> {
+        Binding(
+            get: { bekleyenOzet != nil },
+            set: { if !$0 { yedegiBirak() } }
+        )
+    }
+
+    private var hataBaglantisi: Binding<Bool> {
+        Binding(
+            get: { yedekHatasi != nil },
+            set: { if !$0 { yedekHatasi = nil } }
+        )
+    }
+
+    private func yedekSecildi(_ sonuc: Result<URL, Error>) {
+        switch sonuc {
+        case .success(let url):
+            // Dosya uygulamanın kum havuzunun dışından geliyor; okumadan önce
+            // erişim açılmalı, okuduktan sonra kapatılmalı.
+            let erisim = url.startAccessingSecurityScopedResource()
+            defer { if erisim { url.stopAccessingSecurityScopedResource() } }
+
+            guard let veri = try? Data(contentsOf: url) else {
+                yedekHatasi = "Dosya okunamadı."
+                return
+            }
+            guard let ozet = depo.yedekOzeti(veri) else {
+                yedekHatasi = "Bu dosya Zikir yedeği gibi görünmüyor."
+                return
+            }
+            bekleyenYedek = veri
+            bekleyenOzet = ozet
+
+        case .failure(let hata):
+            yedekHatasi = hata.localizedDescription
+        }
+    }
+
+    private func yedegiUygula(birlestir: Bool) {
+        guard let veri = bekleyenYedek else { return }
+        let oldu = depo.yedegiUygula(veri, birlestir: birlestir)
+        yedegiBirak()
+        if oldu {
+            Haptik.paylasilan.hedefTamamlandi()
+        } else {
+            yedekHatasi = "Yedek uygulanamadı."
+        }
+    }
+
+    private func yedegiBirak() {
+        bekleyenYedek = nil
+        bekleyenOzet = nil
+    }
+
+    private func ozetMetni(_ ozet: ZikirDepo.YedekOzeti) -> String {
+        var satirlar: [String] = []
+        if let tarih = ozet.tarih {
+            satirlar.append("Yedek tarihi: " + tarih.formatted(date: .abbreviated, time: .shortened))
+        }
+        satirlar.append("\(ozet.gunSayisi) gün kaydı · \(ozet.oturumSayisi) oturum")
+        satirlar.append("Toplam \(ozet.toplamCekilen) zikir")
+        if ozet.kendiZikirSayisi > 0 {
+            satirlar.append("\(ozet.kendiZikirSayisi) kendi zikrin")
+        }
+        satirlar.append("")
+        satirlar.append("Birleştir: bu cihazdaki hiçbir şey silinmez, yedekteki eksikler eklenir.")
+        satirlar.append("Üzerine yaz: bu cihazdaki veriler silinir, yedek aynen kurulur.")
+        return satirlar.joined(separator: "\n")
     }
 
     // MARK: - Hakkında

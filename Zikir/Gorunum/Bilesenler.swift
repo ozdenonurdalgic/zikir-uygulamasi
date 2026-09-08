@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Arapça metin
 
@@ -267,4 +268,24 @@ struct XYPed: View {
     private func konum(_ oran: Double, _ boyut: CGFloat) -> CGFloat {
         CGFloat(min(1, max(0, oran))) * boyut
     }
+}
+
+// MARK: - Paylaşım
+
+/// Paylaşılacak dosya. `sheet(item:)` kimlik istediği için `URL` doğrudan
+/// kullanılamıyor, ince bir sarmalayıcı gerekiyor.
+struct PaylasilanDosya: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+/// Sistemin paylaşım sayfası (AirDrop, Dosyalar, posta…) için sarmalayıcı.
+struct PaylasimSayfasi: UIViewControllerRepresentable {
+    let ogeler: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: ogeler, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ denetleyici: UIActivityViewController, context: Context) {}
 }
