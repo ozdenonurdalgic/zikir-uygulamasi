@@ -91,8 +91,14 @@ final class ZikirDepo: ObservableObject {
     // MARK: Kurulum
 
     init(diskeYaz: Bool = true) {
+        #if DEBUG
+        acilisiYaz("depo kuruluyor")
+        #endif
         self.diskeYaz = diskeYaz
         yukle()
+        #if DEBUG
+        acilisiYaz("veri yüklendi")
+        #endif
     }
 
     private let diskeYaz: Bool

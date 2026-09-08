@@ -1,5 +1,18 @@
 import SwiftUI
 
+#if DEBUG
+/// Açılış ölçümü. Swift'te global `let` tembeldir: ilk okunduğu anda kurulur,
+/// bu da uygulamanın kendi kodunun ilk çalıştığı an demektir.
+let uygulamaBaslangici = CFAbsoluteTimeGetCurrent()
+
+/// Açılışın hangi aşamasında olduğumuzu konsola yazar. Yalnızca hata
+/// ayıklama derlemesinde vardır; ürüne çıkmaz.
+func acilisiYaz(_ nerede: String) {
+    let ms = Int((CFAbsoluteTimeGetCurrent() - uygulamaBaslangici) * 1000)
+    print("[Zikir] \(nerede): +\(ms) ms")
+}
+#endif
+
 @main
 struct ZikirApp: App {
     @StateObject private var depo = ZikirDepo()
