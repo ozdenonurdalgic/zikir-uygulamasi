@@ -40,6 +40,25 @@ struct VirdGorunum: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    if depo.virdListesi.count > 1 {
+                        Menu {
+                            ForEach(depo.virdListesi) { secenek in
+                                Button {
+                                    depo.virdSec(secenek.id)
+                                    Haptik.paylasilan.secim()
+                                } label: {
+                                    if secenek.id == vird.id {
+                                        Label(secenek.baslik, systemImage: "checkmark")
+                                    } else {
+                                        Text(secenek.baslik)
+                                    }
+                                }
+                            }
+                        } label: {
+                            Label("Vird değiştir", systemImage: "arrow.left.arrow.right")
+                        }
+                        Divider()
+                    }
                     Button { adimListesiAcik = true } label: {
                         Label("Adımlar", systemImage: "list.number")
                     }

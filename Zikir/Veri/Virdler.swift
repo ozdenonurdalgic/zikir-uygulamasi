@@ -322,7 +322,51 @@ enum Virdler {
         devamNotu: "Virdin semeresi adette değil devamdadır. “Amellerin Allah'a en sevimlisi, az da olsa devamlı olanıdır.” (Buhârî, Îmân 32) Bir gün 1000 çekip on gün bırakmak, her gün 100 çekmenin yanında hiçbir şeydir.\n\nVird, doğru işi doğru zamanda yapmanın ilacı olmadan önce antrenmanıdır: canın istemese de her sabah aynı saatte oturmak, günün ilk doğru işidir. Adetleri kaldıramayacağın kadar yüksek tutma — tutamadığın vird seni ertelemeye alıştırır, yani tam tersini yapar."
     )
 
-    static let hepsi: [Vird] = [ucKapi]
+    /// **Sade vird** — istiğfara ek, tek kapılık kısa ilave.
+    ///
+    /// Üç Kapı'nın küçültülmüşü değil; ayrı bir tercihtir: mevcut istiğfar
+    /// pratiğine dokunmadan üstüne sadece iki kalem koymak isteyenler için.
+    static let sadeIkili = Vird(
+        id: "vird-sade-ikili",
+        baslik: "Salavât · Yâ Hayyu Yâ Kayyûm",
+        ozet: "İstiğfara ek, sade iki kalem",
+        bolumler: [
+            VirdBolumu(
+                id: "sade-tek",
+                baslik: "Ek Vird",
+                altBaslik: "Salavât ve Yâ Hayyu yâ Kayyûm",
+                aciklama: "İstiğfarın olduğu gibi kalır; bunun üstüne sadece bu ikisi eklenir, adet artırılmaz.",
+                simge: "circle.grid.2x1",
+                adimlar: [
+                    VirdAdimi(
+                        id: "sade-salavat",
+                        arapca: "اَللّٰهُمَّ صَلِّ عَلٰى سَيِّدِنَا مُحَمَّدٍ",
+                        okunus: "Allâhümme salli alâ seyyidinâ Muhammed",
+                        anlam: "Allah'ım! Efendimiz Muhammed'e salât eyle.",
+                        adet: 100,
+                        kaynak: "Ahzâb 33/56",
+                        not: "",
+                        zikirID: "temel-salavat"
+                    ),
+                    VirdAdimi(
+                        id: "sade-hayy-kayyum",
+                        arapca: "يَا حَيُّ يَا قَيُّومُ",
+                        okunus: "Yâ Hayyu yâ Kayyûm",
+                        anlam: "Ey ezelî diri, ey her şeyi ayakta tutan!",
+                        adet: 100,
+                        kaynak: "Tirmizî, Deavât 64",
+                        not: "",
+                        zikirID: "vird-hayy-kayyum"
+                    )
+                ]
+            )
+        ],
+        olcuNotu: "İki isim de cemâlî: Hayy dirilik, Kayyûm ayakta tutmak. İstiğfar ile çelişmez, üstüne biner; ayrıca celâlî bir isim eklemeye gerek yok.",
+        vakitNotu: "İstiğfarına eklediğin yerde, aynı oturumda okunur.",
+        devamNotu: "Ölçü aynı kalır: altı ay sabit tut, adet artırmaya kalkma. Semere adette değil devamdadır."
+    )
+
+    static let hepsi: [Vird] = [ucKapi, sadeIkili]
 
     static func vird(_ id: String) -> Vird? { hepsi.first { $0.id == id } }
 }

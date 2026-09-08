@@ -268,6 +268,29 @@ final class ZikirDepo: ObservableObject {
     /// Şu an takip edilen vird.
     var aktifVird: Vird { Virdler.vird(virdDurumu.virdID) ?? Virdler.ucKapi }
 
+    /// Seçilebilecek bütün virdler.
+    var virdListesi: [Vird] { Virdler.hepsi }
+
+    /// Bir virdin belirli bir güne ait tamamlanma anahtarı.
+    private func virdGunAnahtari(_ virdID: String, _ tarih: Date = Date()) -> String {
+        "\(virdID)|\(gunAnahtari(tarih))"
+    }
+
+    /// Farklı bir virde geçer; o virdin bugünkü ilerlemesi sıfırdan başlar
+    /// (daha önce bugün tamamlanmışsa tamamlandı ekranı gösterilir).
+    func virdSec(_ id: String) {
+        guard id != virdDurumu.virdID, Virdler.vird(id) != nil else { return }
+        let bugun = gunAnahtari()
+        virdDurumu = VirdDurumu(
+            virdID: id,
+            gun: bugun,
+            adimIndeksi: 0,
+            adimSayaci: 0,
+            tamamlandi: virdTamamlananGunler.contains(virdGunAnahtari(id))
+        )
+        kaydetHemen()
+    }
+
     /// Gün değiştiyse ilerlemeyi başa alır. Vird ekranı açılırken çağrılır.
     func virdiHazirla() {
         let bugun = gunAnahtari()
@@ -285,7 +308,7 @@ final class ZikirDepo: ObservableObject {
     /// Üzerinde bulunulan adım.
     var virdAdimi: VirdAdimi? { aktifVird.adim(virdDurumu.adimIndeksi) }
 
-    var virdBugunTamam: Bool { virdTamamlananGunler.contains(gunAnahtari()) }
+    var virdBugunTamam: Bool { virdTamamlananGunler.contains(virdGunAnahtari(virdDurumu.virdID)) }
 
     /// Bugün virdde okunan toplam adet (tamamlanan adımlar + o anki sayaç).
     var virdOkunanToplam: Int {
@@ -355,7 +378,7 @@ final class ZikirDepo: ObservableObject {
 
     private func virdTamamla() {
         virdDurumu.tamamlandi = true
-        virdTamamlananGunler.insert(gunAnahtari())
+        virdTamamlananGunler.insert(virdGunAnahtari(virdDurumu.virdID))
         kaydetHemen()
     }
 
@@ -376,12 +399,12 @@ final class ZikirDepo: ObservableObject {
     var virdSerisi: Int {
         let takvim = Calendar.current
         var gun = takvim.startOfDay(for: Date())
-        if !virdTamamlananGunler.contains(gunAnahtari(gun)) {
+        if !virdTamamlananGunler.contains(virdGunAnahtari(virdDurumu.virdID, gun)) {
             guard let dun = takvim.date(byAdding: .day, value: -1, to: gun) else { return 0 }
             gun = dun
         }
         var sayi = 0
-        while virdTamamlananGunler.contains(gunAnahtari(gun)) {
+        while virdTamamlananGunler.contains(virdGunAnahtari(virdDurumu.virdID, gun)) {
             sayi += 1
             guard let onceki = takvim.date(byAdding: .day, value: -1, to: gun) else { break }
             gun = onceki
@@ -395,7 +418,7 @@ final class ZikirDepo: ObservableObject {
         let bugun = takvim.startOfDay(for: Date())
         return (0..<gunSayisi).reversed().compactMap { geri in
             guard let tarih = takvim.date(byAdding: .day, value: -geri, to: bugun) else { return nil }
-            return (tarih, virdTamamlananGunler.contains(gunAnahtari(tarih)))
+            return (tarih, virdTamamlananGunler.contains(virdGunAnahtari(virdDurumu.virdID, tarih)))
         }
     }
 
@@ -532,7 +555,11 @@ final class ZikirDepo: ObservableObject {
         seciliZikirID = disk.seciliZikirID
         ozelHedefler = disk.ozelHedefler
         virdDurumu = disk.virdDurumu
-        virdTamamlananGunler = Set(disk.virdTamamlananGunler)
+        // Eski sürümde anahtar sade "yyyy-MM-dd" idi (tek vird vardı); artık
+        // "virdID|yyyy-MM-dd". Eski kayıtları Üç Kapı'ya ait sayarak taşı.
+        virdTamamlananGunler = Set(disk.virdTamamlananGunler.map { kayit in
+            kayit.contains("|") ? kayit : "vird-uc-kapi|\(kayit)"
+        })
     }
 
     private func anlikGoruntu() -> DiskVerisi {

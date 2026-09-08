@@ -123,7 +123,7 @@ struct GunGorunum: View {
                     HStack(spacing: 8) {
                         Image(systemName: "list.bullet.rectangle.portrait")
                             .foregroundStyle(tema.vurgu)
-                        Text(Virdler.ucKapi.baslik)
+                        Text(depo.aktifVird.baslik)
                             .font(.headline)
                             .foregroundStyle(tema.metin)
                         Spacer()
@@ -138,14 +138,14 @@ struct GunGorunum: View {
                         }
                     }
 
-                    Text(Virdler.ucKapi.ozet)
+                    Text(depo.aktifVird.ozet)
                         .font(.footnote)
                         .foregroundStyle(tema.ikincilMetin)
 
                     HStack(spacing: 10) {
-                        Text("\(Virdler.ucKapi.adimSayisi) adım")
+                        Text("\(depo.aktifVird.adimSayisi) adım")
                         Text("·")
-                        Text("\(Virdler.ucKapi.toplamAdet) zikir")
+                        Text("\(depo.aktifVird.toplamAdet) zikir")
                         if !depo.virdBugunTamam, depo.virdOkunanToplam > 0 {
                             Text("·")
                             Text("kaldığın yer: \(depo.virdDurumu.adimIndeksi + 1). adım")
