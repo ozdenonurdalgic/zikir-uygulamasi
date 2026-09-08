@@ -12,7 +12,7 @@ struct KokGorunum: View {
     @StateObject private var yonlendirme = Yonlendirme()
     @Environment(\.scenePhase) private var asama
 
-    enum Sekme: Hashable { case sayac, zikirler, gun, ebced, istatistik }
+    enum Sekme: Hashable { case sayac, zikirler, gun, hedefler, istatistik }
 
     var body: some View {
         TabView(selection: $yonlendirme.sekme) {
@@ -28,9 +28,12 @@ struct KokGorunum: View {
                 .tabItem { Label("Vird", systemImage: "list.number") }
                 .tag(Sekme.gun)
 
-            EbcedGorunum()
-                .tabItem { Label("Ebced", systemImage: "number.square") }
-                .tag(Sekme.ebced)
+            // Ebced hesabı sekmeden alındı (iPhone'da beşten fazla sekme
+            // "Daha fazla" listesine düşüyor); artık Zikirler ekranının araç
+            // çubuğunda duruyor.
+            HedeflerGorunum()
+                .tabItem { Label("Hedeflerim", systemImage: "target") }
+                .tag(Sekme.hedefler)
 
             IstatistikGorunum()
                 .tabItem { Label("İstatistik", systemImage: "chart.bar") }

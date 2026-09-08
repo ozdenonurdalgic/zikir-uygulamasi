@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4F8B0A456DE3164388E8C210 /* HedeflerGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */; };
+		C2D0031FFF300E6986EA00F5 /* Hedef.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F4147E4C5846E211FF5BAC /* Hedef.swift */; };
 		537F785CBBFF0D1C900FEB0A /* VirdlerGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 909903AC51E79FA1FA6ADB9B /* VirdlerGorunum.swift */; };
 		2AA7256C688673A703C7BF42 /* DalgaAlani.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72CF48BA87D3A74D77475236 /* DalgaAlani.swift */; };
 		BDAD8F0AB7336FA4FAFC05F4 /* HakkindaGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11DE12494C45C156A1049547 /* HakkindaGorunum.swift */; };
@@ -40,6 +42,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HedeflerGorunum.swift; sourceTree = "<group>"; };
+		E9F4147E4C5846E211FF5BAC /* Hedef.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hedef.swift; sourceTree = "<group>"; };
 		909903AC51E79FA1FA6ADB9B /* VirdlerGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirdlerGorunum.swift; sourceTree = "<group>"; };
 		72CF48BA87D3A74D77475236 /* DalgaAlani.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DalgaAlani.swift; sourceTree = "<group>"; };
 		11DE12494C45C156A1049547 /* HakkindaGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HakkindaGorunum.swift; sourceTree = "<group>"; };
@@ -99,6 +103,7 @@
 			isa = PBXGroup;
 			children = (
 				E8E917A52FA69CC7B24D78E6 /* Ayarlar.swift */,
+				E9F4147E4C5846E211FF5BAC /* Hedef.swift */,
 				84E2862BBA09CC9000EC6345 /* Ebced.swift */,
 				12957E46CCD5DAD081435EC1 /* Vird.swift */,
 				5C28D27F4AD76E7E146B8E1E /* Tema.swift */,
@@ -128,6 +133,7 @@
 				F7BBF50E0B09CCD65AD93FD2 /* EbcedGorunum.swift */,
 				11DE12494C45C156A1049547 /* HakkindaGorunum.swift */,
 				72CF48BA87D3A74D77475236 /* DalgaAlani.swift */,
+				2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */,
 				96280051097434BC351F54A4 /* GunGorunum.swift */,
 				9C18F430EAA7020CF3AC742E /* IstatistikGorunum.swift */,
 				7B96E0E7A949E41CF2777108 /* KokGorunum.swift */,
@@ -248,6 +254,7 @@
 				765EA50620DC1E7AF0B2BBE9 /* Bilesenler.swift in Sources */,
 				897CA1DB7DF979F836AF96AD /* EbcedGorunum.swift in Sources */,
 				C517BF144252A5A29FB5766B /* GunGorunum.swift in Sources */,
+				4F8B0A456DE3164388E8C210 /* HedeflerGorunum.swift in Sources */,
 				2AA7256C688673A703C7BF42 /* DalgaAlani.swift in Sources */,
 				BDAD8F0AB7336FA4FAFC05F4 /* HakkindaGorunum.swift in Sources */,
 				DCD535EB1FFE1AC0710DDB0D /* IstatistikGorunum.swift in Sources */,
@@ -261,6 +268,7 @@
 				3C8E20397CB29C233A428D3D /* ZikirListesiGorunum.swift in Sources */,
 				125893D098B1ECC72217CE46 /* Ayarlar.swift in Sources */,
 				84B42FC9BE26ED46EAC30E95 /* Ebced.swift in Sources */,
+				C2D0031FFF300E6986EA00F5 /* Hedef.swift in Sources */,
 				093AA4789B1B0643261DD80E /* Vird.swift in Sources */,
 				E214B2FDC226A304CE1EC259 /* Tema.swift in Sources */,
 				21E185A7DEFA8930AC009FB6 /* Zikir.swift in Sources */,

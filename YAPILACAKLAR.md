@@ -224,3 +224,21 @@ Bitenler:
 
 Sırada kalanlar: esmâ detay sayfaları, kilit ekranı sayacı ve hatırlatıcılar,
 Apple Watch. Otomatik zikrin virdlerle çalışması da hâlâ açık.
+
+### Hedeflerim sekmesi — bitti (8 Eylül 2026)
+
+Düzenli çekilmek istenen zikirler klasörler hâlinde tutuluyor. Her hedef bir
+zikir + adet + dönem (günlük / haftalık / aylık / yıllık). Aynı zikir birden
+çok kez eklenebilir. `Model/Hedef.swift` + `Gorunum/HedeflerGorunum.swift`.
+
+**Ayrı sayaç tutulmuyor:** ilerleme, zaten kaydedilen günlük toplamlardan
+(`gunlukler`) dönemin takvim sınırları içinde toplanarak hesaplanıyor
+(`ZikirDepo.donemToplami`). Böylece zikri nereden çekersen çek — sayaç, vird,
+zen, otomatik — hedefe işliyor.
+
+Sekme sayısı beşi geçmesin diye **Ebced hesabı sekmeden alındı**, Zikirler
+ekranının araç çubuğuna kondu (iPhone'da altıncı sekme "Daha fazla"
+listesine düşüyor ve gömülü kalıyordu).
+
+Sırada: hedeflere bağlı hatırlatıcı ("günlük hedefin 40 kaldı" bildirimi),
+esmâ detay sayfaları, kilit ekranı sayacı, Apple Watch.

@@ -31,6 +31,7 @@ private struct DiskVerisi: Codable {
     /// Yalnızca dışa aktarılan yedeklerde dolu olur; geri yükleme ekranında
     /// "bu yedek ne zaman alınmış" diye gösterilir.
     var yedekTarihi: Date? = nil
+    var hedefKlasorleri: [HedefKlasoru] = []
 }
 
 extension DiskVerisi {
@@ -58,6 +59,7 @@ extension DiskVerisi {
         virdDurumu = try kap.decodeIfPresent(VirdDurumu.self, forKey: .virdDurumu) ?? v.virdDurumu
         virdTamamlananGunler = try kap.decodeIfPresent([String].self, forKey: .virdTamamlananGunler) ?? v.virdTamamlananGunler
         yedekTarihi = try kap.decodeIfPresent(Date.self, forKey: .yedekTarihi) ?? v.yedekTarihi
+        hedefKlasorleri = try kap.decodeIfPresent([HedefKlasoru].self, forKey: .hedefKlasorleri) ?? v.hedefKlasorleri
     }
 }
 
@@ -76,6 +78,7 @@ final class ZikirDepo: ObservableObject {
     @Published private(set) var ozelHedefler: [String: Int] = [:]
     @Published private(set) var virdDurumu: VirdDurumu = .bos
     @Published private(set) var virdTamamlananGunler: Set<String> = []
+    @Published private(set) var hedefKlasorleri: [HedefKlasoru] = []
 
     @Published var ayarlar: Ayarlar = .varsayilan {
         didSet { if !yukleniyor, ayarlar != oldValue { kaydetGecikmeli() } }
@@ -604,6 +607,7 @@ final class ZikirDepo: ObservableObject {
         ozelHedefler = disk.ozelHedefler
         virdDurumu = disk.virdDurumu
         virdTamamlananGunler = Set(disk.virdTamamlananGunler.map(Self.virdAnahtari))
+        hedefKlasorleri = disk.hedefKlasorleri
     }
 
     /// Eski sürümde anahtar sade "yyyy-MM-dd" idi (tek vird vardı); artık
@@ -624,11 +628,65 @@ final class ZikirDepo: ObservableObject {
             seciliZikirID: seciliZikirID,
             ozelHedefler: ozelHedefler,
             virdDurumu: virdDurumu,
-            virdTamamlananGunler: Array(virdTamamlananGunler)
+            virdTamamlananGunler: Array(virdTamamlananGunler),
+            hedefKlasorleri: hedefKlasorleri
         )
     }
 
     /// Her vuruşta diske yazmamak için ~1,2 saniyelik gecikmeli kayıt.
+    // MARK: - Hedefler
+
+    /// Hedefin döneminde o zikirden kaç tane çekildi.
+    ///
+    /// Ayrı bir sayaç tutulmaz: zaten kaydedilen günlük toplamlar, dönemin
+    /// takvim sınırları içinde toplanır. Böylece zikri nereden çekersen çek
+    /// (sayaç, vird, zen, otomatik) hedefe işler.
+    func donemToplami(_ zikirID: String, _ duzen: HedefDuzeni) -> Int {
+        let takvim = Calendar.current
+        guard let aralik = takvim.dateInterval(of: duzen.takvimBirimi, for: Date()) else { return 0 }
+
+        var toplam = 0
+        for (metin, kayit) in gunlukler {
+            guard let adet = kayit[zikirID], adet > 0,
+                  let gun = Self.gunBicimi.date(from: metin) else { continue }
+            if aralik.contains(gun) { toplam += adet }
+        }
+        return toplam
+    }
+
+    func klasorEkle(_ ad: String) {
+        let temiz = ad.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !temiz.isEmpty else { return }
+        hedefKlasorleri.append(HedefKlasoru(ad: temiz))
+        kaydetGecikmeli()
+    }
+
+    func klasorSil(_ id: UUID) {
+        hedefKlasorleri.removeAll { $0.id == id }
+        kaydetGecikmeli()
+    }
+
+    func klasorAdiDegistir(_ id: UUID, ad: String) {
+        let temiz = ad.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !temiz.isEmpty, let indeks = hedefKlasorleri.firstIndex(where: { $0.id == id }) else { return }
+        hedefKlasorleri[indeks].ad = temiz
+        kaydetGecikmeli()
+    }
+
+    /// Aynı zikir birden çok kez eklenebilir: farklı dönemler ya da farklı
+    /// klasörler için ayrı hedefler tutulabilsin diye tekillik aranmaz.
+    func hedefEkle(_ hedef: Hedef, klasorID: UUID) {
+        guard let indeks = hedefKlasorleri.firstIndex(where: { $0.id == klasorID }) else { return }
+        hedefKlasorleri[indeks].hedefler.append(hedef)
+        kaydetGecikmeli()
+    }
+
+    func hedefSil(klasorID: UUID, indeksler: IndexSet) {
+        guard let indeks = hedefKlasorleri.firstIndex(where: { $0.id == klasorID }) else { return }
+        hedefKlasorleri[indeks].hedefler.remove(atOffsets: indeksler)
+        kaydetGecikmeli()
+    }
+
     // MARK: - Yedekleme
 
     /// Geri yüklemeden önce kullanıcıya gösterilen özet.
@@ -724,6 +782,17 @@ final class ZikirDepo: ObservableObject {
         // Özel hedefler: bu cihazdaki tercih korunur, yedek yalnızca boşlukları doldurur.
         for (id, hedef) in disk.ozelHedefler where ozelHedefler[id] == nil {
             ozelHedefler[id] = hedef
+        }
+
+        // Hedef klasörleri: kimliğe göre eksik olanlar eklenir, var olan
+        // klasörlerin içine de eksik hedefler eklenir.
+        for gelen in disk.hedefKlasorleri {
+            if let indeks = hedefKlasorleri.firstIndex(where: { $0.id == gelen.id }) {
+                let mevcutHedefler = Set(hedefKlasorleri[indeks].hedefler.map(\.id))
+                hedefKlasorleri[indeks].hedefler += gelen.hedefler.filter { !mevcutHedefler.contains($0.id) }
+            } else {
+                hedefKlasorleri.append(gelen)
+            }
         }
 
         // Ayarlar, seçili zikir, günün virdleri ve bugünkü vird ilerlemesi bu

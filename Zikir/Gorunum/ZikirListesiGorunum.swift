@@ -67,6 +67,13 @@ struct ZikirListesiGorunum: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { kategoriMenusu }
                 ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        EbcedGorunum(kokEkran: false)
+                    } label: {
+                        Image(systemName: "number.square")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { yeniZikirAcik = true } label: { Image(systemName: "plus") }
                 }
             }
