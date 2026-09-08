@@ -1,5 +1,13 @@
 import AVFoundation
 
+// Sentez ana iş parçacığının dışında çalıştığı için bu iki sabit sınıfın
+// içinde duramaz: sınıf `@MainActor` olduğundan static üyeleri de MainActor'a
+// bağlanır ve `nonisolated` sentez fonksiyonlarından okunamaz (Swift 6'da
+// derleme hatası). Dosya düzeyinde değişmez sabit olarak durmaları hem
+// güvenli hem de yalın.
+private let ornekOrani: Double = 44100
+private let kanalSayisi = 2
+
 /// Zikir çekerken duyulan "tespih tanesi" tıklaması.
 ///
 /// Hiçbir ses dosyası kullanmaz; her tık beş parametreden (perde, tokluk, ton,
@@ -45,9 +53,6 @@ import AVFoundation
 final class TespihSesi: ObservableObject {
 
     static let paylasilan = TespihSesi()
-
-    private static let ornekOrani: Double = 44100
-    private static let kanalSayisi = 2
 
     private let motor = AVAudioEngine()
     private let format: AVAudioFormat
@@ -143,11 +148,28 @@ final class TespihSesi: ObservableObject {
         guncelle(p, sonraCal: true)
     }
 
+    /// Ekranlar açılırken çağrılır. **Ses kapalıysa motora hiç dokunulmaz**:
+    /// AVAudioEngine kurmak, sekiz çalıcı düğümü bağlamak ve ses oturumunu
+    /// etkinleştirmek ilk karenin çizimini bekletir. Sesi hiç kullanmayan
+    /// birinin bu bedeli ödemesi için sebep yok.
+    static func gerekirseHazirla(_ ayarlar: Ayarlar, zorla: Bool = false) {
+        guard zorla || ayarlar.sesAcik else { return }
+        // Kurulum bir sonraki tura bırakılır: ekranın ilk karesi çizilsin,
+        // motor ondan sonra ayağa kalksın. İlk vuruşa kadar fazlasıyla vakit
+        // var; `cal()` zaten motor hazır değilse kendisi kuruyor.
+        Task { @MainActor in
+            paylasilan.hazirla()
+            paylasilan.guncelle(SesParametreleri(ayarlar: ayarlar))
+        }
+    }
+
     // MARK: - Çalma
 
     /// Her zikir vuruşunda çağrılır. Uzun sesler üst üste binebilsin diye
     /// çalıcılar arasında sırayla geçilir.
     func cal() {
+        // Ses sonradan açıldıysa motor henüz kurulmamış olabilir.
+        if !motorHazir { hazirla() }
         guard motorHazir, let tampon = mevcutTampon else { return }
         let dugum = havuz[havuzIndeksi]
         havuzIndeksi = (havuzIndeksi + 1) % havuz.count

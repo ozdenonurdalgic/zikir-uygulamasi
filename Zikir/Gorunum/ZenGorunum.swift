@@ -103,8 +103,7 @@ struct ZenGorunum: View {
         .persistentSystemOverlays(.hidden)
         .onAppear {
             Haptik.paylasilan.hazirla()
-            TespihSesi.paylasilan.hazirla()
-            TespihSesi.paylasilan.guncelle(SesParametreleri(ayarlar: depo.ayarlar))
+            TespihSesi.gerekirseHazirla(depo.ayarlar)
             UIApplication.shared.isIdleTimerDisabled = true
         }
         .onDisappear {

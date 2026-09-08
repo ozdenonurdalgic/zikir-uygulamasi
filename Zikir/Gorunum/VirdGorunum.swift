@@ -88,8 +88,7 @@ struct VirdGorunum: View {
         .onAppear {
             depo.virdiHazirla()
             Haptik.paylasilan.hazirla()
-            TespihSesi.paylasilan.hazirla()
-            TespihSesi.paylasilan.guncelle(SesParametreleri(ayarlar: depo.ayarlar))
+            TespihSesi.gerekirseHazirla(depo.ayarlar)
             UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
         }
         .onDisappear {
@@ -97,7 +96,7 @@ struct VirdGorunum: View {
             depo.kaydetHemen()
         }
         .onChange(of: depo.ayarlar) { _, yeni in
-            TespihSesi.paylasilan.guncelle(SesParametreleri(ayarlar: yeni))
+            TespihSesi.gerekirseHazirla(yeni)
         }
     }
 

@@ -49,8 +49,7 @@ struct OtomatikGorunum: View {
         }
         .onAppear {
             Haptik.paylasilan.hazirla()
-            TespihSesi.paylasilan.hazirla()
-            TespihSesi.paylasilan.guncelle(SesParametreleri(ayarlar: depo.ayarlar))
+            TespihSesi.gerekirseHazirla(depo.ayarlar, zorla: depo.ayarlar.otomatikSes)
             UIApplication.shared.isIdleTimerDisabled = true
             // Kapanış yalnızca depoyu yakalar; görünümün kendisi yakalanırsa
             // ritim ile görünüm birbirini tutar ve ikisi de serbest kalmaz.
@@ -68,6 +67,9 @@ struct OtomatikGorunum: View {
         }
         .onChange(of: ritim.vurusSayisi) { _, _ in
             nabizAt()
+        }
+        .onChange(of: depo.ayarlar.otomatikSes) { _, acik in
+            TespihSesi.gerekirseHazirla(depo.ayarlar, zorla: acik)
         }
     }
 

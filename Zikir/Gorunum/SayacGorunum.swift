@@ -107,8 +107,7 @@ struct SayacGorunum: View {
             }
             .onAppear {
                 Haptik.paylasilan.hazirla()
-                TespihSesi.paylasilan.hazirla()
-                TespihSesi.paylasilan.guncelle(SesParametreleri(ayarlar: depo.ayarlar))
+                TespihSesi.gerekirseHazirla(depo.ayarlar)
                 UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
             }
             .onDisappear {
@@ -122,7 +121,7 @@ struct SayacGorunum: View {
                 Haptik.paylasilan.hazirla()
             }
             .onChange(of: depo.ayarlar) { _, yeni in
-                TespihSesi.paylasilan.guncelle(SesParametreleri(ayarlar: yeni))
+                TespihSesi.gerekirseHazirla(yeni)
             }
         }
     }
