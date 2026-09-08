@@ -70,6 +70,16 @@ enum Virdler {
             etiket: ""
         ),
         Zikir(
+            id: "vird-entes-selam",
+            arapca: "اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+            okunus: "Allâhümme ente's-selâmü ve minke's-selâm, tebârekte yâ ze'l-celâli ve'l-ikrâm",
+            anlam: "Allah'ım! Selâm sensin, selâmet sendendir. Ey celâl ve ikram sahibi, sen yücesin.",
+            hedef: 1,
+            kategori: .temel,
+            kaynak: "Müslim, Mesâcid 135",
+            etiket: "Namaz tesbihatı"
+        ),
+        Zikir(
             id: "vird-mukallibe-kulub",
             arapca: "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلٰى دِينِكَ",
             okunus: "Yâ Mukallibe'l-kulûb, sebbit kalbî alâ dînik",
@@ -366,7 +376,142 @@ enum Virdler {
         devamNotu: "Ölçü aynı kalır: altı ay sabit tut, adet artırmaya kalkma. Semere adette değil devamdadır."
     )
 
-    static let hepsi: [Vird] = [ucKapi, sadeIkili]
+    /// **Namaz tesbihatı** — her farz namazın ardından okunan sıralı zikir.
+    ///
+    /// Çekirdeği hadiste sabittir: 33 tesbih, 33 hamd, 33 tekbir ve yüzü
+    /// tamamlayan tevhid (Müslim, Mesâcid 146). Selâm sonrası istiğfar ile
+    /// "Allâhümme ente's-selâm" da rivayete dayanır (Müslim, Mesâcid 135);
+    /// salavâtın ve Âyetü'l-Kürsî'nin bu sıraya yerleşmesi Anadolu'da yerleşik
+    /// uygulamadır — Âyetü'l-Kürsî'nin her farzın ardından okunması ayrıca
+    /// rivayet edilmiştir (Nesâî, Amelü'l-yevm 100).
+    static let tesbihat = Vird(
+        id: "vird-tesbihat",
+        baslik: "Namaz Tesbihatı",
+        ozet: "Her farzın ardından · 33 · 33 · 33",
+        bolumler: [
+            VirdBolumu(
+                id: "tesbihat-selam",
+                baslik: "Selâm Sonrası",
+                altBaslik: "İstiğfar, selâm ve salavât",
+                aciklama: "Namazdan çıkar çıkmaz okunan kısım. Kişi namazını eksiksiz saymaz; önce istiğfar eder.",
+                simge: "hands.and.sparkles",
+                adimlar: [
+                    VirdAdimi(
+                        id: "tesbihat-istigfar",
+                        arapca: "أَسْتَغْفِرُ اللّٰهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ",
+                        okunus: "Estağfirullâhe'l-azîme ve etûbü ileyh",
+                        anlam: "Yüce Allah'tan bağışlanma diler, O'na tövbe ederim.",
+                        adet: 3,
+                        kaynak: "Müslim, Mesâcid 135",
+                        not: "Resûlullah (s.a.v.) namazdan selâm verince üç kere istiğfar ederdi.",
+                        zikirID: "temel-istigfar-uzun"
+                    ),
+                    VirdAdimi(
+                        id: "tesbihat-entes-selam",
+                        arapca: "اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+                        okunus: "Allâhümme ente's-selâmü ve minke's-selâm, tebârekte yâ ze'l-celâli ve'l-ikrâm",
+                        anlam: "Allah'ım! Selâm sensin, selâmet sendendir. Ey celâl ve ikram sahibi, sen yücesin.",
+                        adet: 1,
+                        kaynak: "Müslim, Mesâcid 135",
+                        not: "Selâm veren, Selâm olandan selâmet diler.",
+                        zikirID: "vird-entes-selam"
+                    ),
+                    VirdAdimi(
+                        id: "tesbihat-salavat",
+                        arapca: "اَللّٰهُمَّ صَلِّ عَلٰى سَيِّدِنَا مُحَمَّدٍ وَعَلٰى اٰلِ سَيِّدِنَا مُحَمَّدٍ",
+                        okunus: "Allâhümme salli alâ seyyidinâ Muhammedin ve alâ âli seyyidinâ Muhammed",
+                        anlam: "Allah'ım! Efendimiz Muhammed'e ve âline salât eyle.",
+                        adet: 1,
+                        kaynak: "Ahzâb 33/56",
+                        not: "",
+                        zikirID: "temel-salavat"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "tesbihat-kursi",
+                baslik: "Âyetü'l-Kürsî",
+                altBaslik: "Bakara 2/255",
+                aciklama: "Her farz namazın ardından okunması rivayet edilmiştir.",
+                simge: "book.closed",
+                adimlar: [
+                    VirdAdimi(
+                        id: "tesbihat-ayetelkursi",
+                        arapca: "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلۡحَيُّ ٱلۡقَيُّومُۚ لَا تَأۡخُذُهُۥ سِنَةٞ وَلَا نَوۡمٞۚ لَّهُۥ مَا فِي ٱلسَّمَٰوَٰتِ وَمَا فِي ٱلۡأَرۡضِۗ مَن ذَا ٱلَّذِي يَشۡفَعُ عِندَهُۥٓ إِلَّا بِإِذۡنِهِۦۚ يَعۡلَمُ مَا بَيۡنَ أَيۡدِيهِمۡ وَمَا خَلۡفَهُمۡۖ وَلَا يُحِيطُونَ بِشَيۡءٖ مِّنۡ عِلۡمِهِۦٓ إِلَّا بِمَا شَآءَۚ وَسِعَ كُرۡسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضَۖ وَلَا يَـُٔودُهُۥ حِفۡظُهُمَاۚ وَهُوَ ٱلۡعَلِيُّ ٱلۡعَظِيمُ",
+                        okunus: "Âyetü'l-Kürsî",
+                        anlam: "Allah… O'ndan başka ilah yoktur; diridir, her şeyi ayakta tutandır…",
+                        adet: 1,
+                        kaynak: "Bakara 2/255; Nesâî, Amelü'l-yevm 100",
+                        not: "Sayaç bir kere içindir: âyet bitince ilerlet.",
+                        zikirID: "vakit-ayetelkursi"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "tesbihat-otuzuc",
+                baslik: "Tesbih · Hamd · Tekbir",
+                altBaslik: "33 · 33 · 33",
+                aciklama: "Tesbihatın çekirdeği. Adetler hadiste sabittir; artırmaya gerek yoktur.",
+                simge: "circle.hexagongrid",
+                adimlar: [
+                    VirdAdimi(
+                        id: "tesbihat-subhanallah",
+                        arapca: "سُبْحَانَ اللّٰهِ",
+                        okunus: "Sübhânallâh",
+                        anlam: "Allah'ı bütün eksikliklerden tenzih ederim.",
+                        adet: 33,
+                        kaynak: "Müslim, Mesâcid 146",
+                        not: "Önce tenzih: O'nun noksandan uzak oluşu.",
+                        zikirID: "temel-subhanallah"
+                    ),
+                    VirdAdimi(
+                        id: "tesbihat-elhamdulillah",
+                        arapca: "اَلْحَمْدُ لِلّٰهِ",
+                        okunus: "Elhamdülillâh",
+                        anlam: "Hamd, âlemlerin Rabbi Allah'a mahsustur.",
+                        adet: 33,
+                        kaynak: "Müslim, Mesâcid 146",
+                        not: "Sonra hamd: verilenin O'ndan bilinmesi.",
+                        zikirID: "temel-elhamdulillah"
+                    ),
+                    VirdAdimi(
+                        id: "tesbihat-allahuekber",
+                        arapca: "اَللّٰهُ أَكْبَرُ",
+                        okunus: "Allâhu ekber",
+                        anlam: "Allah her şeyden büyüktür.",
+                        adet: 33,
+                        kaynak: "Müslim, Mesâcid 146",
+                        not: "Sonra tekbir: kalan her şeyin küçülmesi.",
+                        zikirID: "temel-allahuekber"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "tesbihat-yuz",
+                baslik: "Yüzü Tamamlayan",
+                altBaslik: "Tevhid",
+                aciklama: "Doksan dokuzu yüze tamamlayan cümle.",
+                simge: "checkmark.seal",
+                adimlar: [
+                    VirdAdimi(
+                        id: "tesbihat-tevhid",
+                        arapca: "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيرٌ",
+                        okunus: "Lâ ilâhe illallâhu vahdehû lâ şerîke leh, lehü'l-mülkü ve lehü'l-hamdü ve hüve alâ külli şey'in kadîr",
+                        anlam: "Allah birdir, ortağı yoktur. Mülk O'nun, hamd O'nadır; O her şeye kadirdir.",
+                        adet: 1,
+                        kaynak: "Müslim, Mesâcid 146",
+                        not: "“Kim her namazın ardından otuz üç tesbih, otuz üç hamd, otuz üç tekbir çeker, yüzü de bu cümleyle tamamlarsa, günahları deniz köpüğü kadar da olsa bağışlanır.”",
+                        zikirID: "temel-tevhid-tam"
+                    )
+                ]
+            )
+        ],
+        olcuNotu: "Adetler burada tercih değil, rivayetin kendisidir: 33 · 33 · 33 ve yüzü tamamlayan tevhid. Artırmak fazilet getirmez, düzeni bozar. Selâm sonrası istiğfar ile “Allâhümme ente's-selâm” da rivayete dayanır; salavâtın ve Âyetü'l-Kürsî'nin buradaki yeri ise Anadolu'da yerleşik uygulamadır. Sen kendi öğrendiğin tertibi sürdürüyorsan onu bırakma — bu ekran onun yerine geçmek için değil, sayıyı takip etmek içindir.",
+        vakitNotu: "Her farz namazın ardından, selâmın hemen arkasından. Sünnet kılınacaksa yaygın uygulama tesbihatı sünnetten sonraya bırakmaktır; sabah ve akşamda ayrıca sabah–akşam ezkârı gelir.",
+        devamNotu: "Günde beş vakit, her vakit yüz altı zikir. Bu, uygulamadaki en çok tekrarlanan virddir; tam da bu yüzden en kolay savsaklanandır. Bir vakti kaçırınca telafi etmeye çalışma, bir sonraki vakitte yerinden devam et — vird, borç değil alışkanlıktır."
+    )
+
+    static let hepsi: [Vird] = [tesbihat, ucKapi, sadeIkili]
 
     static func vird(_ id: String) -> Vird? { hepsi.first { $0.id == id } }
 }

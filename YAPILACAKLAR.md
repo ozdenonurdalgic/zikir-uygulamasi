@@ -106,13 +106,14 @@ toplu zikirde ritim tutmak için. Zen modunun doğal tamamlayıcısı.
 
 ---
 
-### 2. Namaz tesbihatı virdi
+### 2. Namaz tesbihatı virdi — bitti (8 Eylül 2026)
 
-Türkiye'de en çok çekilen zikir ve vird motoru zaten tam olarak bunu yapıyor:
-33 Sübhânallâh → 33 Elhamdülillâh → 33 Allâhu ekber → tehlil → Âyetü'l-Kürsî.
-Zikirlerin kendisi `Veri/HazirZikirler.swift` içinde var, eksik olan sıralı
-program. Yalnızca `Veri/Virdler.swift`'e veri eklemek yeterli, ekran
-değişikliği gerekmiyor. **Küçük iş, en çok kullanılacak özellik.**
+`Veri/Virdler.swift` içine `tesbihat` virdi eklendi ve vird listesinde ilk
+sıraya kondu. Dört bölüm, sekiz adım, toplam 106 zikir: selâm sonrası
+(3 istiğfar + "Allâhümme ente's-selâm" + salavât) → Âyetü'l-Kürsî →
+33 · 33 · 33 → yüzü tamamlayan tevhid. Adımlar `zikirID` ile mevcut
+zikirlere bağlı, yani istatistikler tek yerde birikiyor. Ekran değişikliği
+gerekmedi.
 
 ---
 
