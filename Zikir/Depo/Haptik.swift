@@ -84,10 +84,6 @@ final class Haptik: ObservableObject {
     /// Sayaç ekranı açılırken, uygulama öne gelirken ve ayarlar ekranında çağrılır.
     /// Motor durmuşsa yeniden başlatır — erken dönmez.
     func hazirla() {
-        #if DEBUG
-        let olcumBaslangici = CFAbsoluteTimeGetCurrent()
-        defer { sureyiYaz("Haptik.hazirla", olcumBaslangici) }
-        #endif
         yumusak.prepare()
         hafifJen.prepare()
         ortaJen.prepare()

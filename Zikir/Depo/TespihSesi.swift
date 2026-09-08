@@ -68,10 +68,6 @@ final class TespihSesi: ObservableObject {
     private var bekleyen: (parametre: SesParametreleri, cal: Bool)?
 
     private init() {
-        #if DEBUG
-        let olcumBaslangici = CFAbsoluteTimeGetCurrent()
-        defer { sureyiYaz("TespihSesi kuruldu", olcumBaslangici) }
-        #endif
         format = Self.sesBicimi()
         for _ in 0..<8 {
             let dugum = AVAudioPlayerNode()
@@ -91,10 +87,6 @@ final class TespihSesi: ObservableObject {
     /// Motoru başlatır. Sayaç / vird / zen ekranı açılırken çağrılır.
     func hazirla() {
         guard !motorHazir else { return }
-        #if DEBUG
-        let olcumBaslangici = CFAbsoluteTimeGetCurrent()
-        defer { sureyiYaz("TespihSesi.hazirla", olcumBaslangici) }
-        #endif
         do {
             // .ambient: sessiz moddayken sesi kısar (klavye tıklaması gibi
             // davranır), diğer uygulamaların sesiyle çakışmaz.

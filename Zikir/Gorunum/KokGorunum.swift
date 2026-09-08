@@ -56,14 +56,6 @@ struct KokGorunum: View {
                 Haptik.paylasilan.duraklat()
             }
         }
-        .onAppear {
-            #if DEBUG
-            acilisiYaz("kök görünüm göründü")
-            #endif
-            Haptik.paylasilan.hazirla()
-            #if DEBUG
-            acilisiYaz("titreşim hazır")
-            #endif
-        }
+        .onAppear { Haptik.paylasilan.hazirla() }
     }
 }
