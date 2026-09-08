@@ -511,7 +511,392 @@ enum Virdler {
         devamNotu: "Günde beş vakit, her vakit yüz altı zikir. Bu, uygulamadaki en çok tekrarlanan virddir; tam da bu yüzden en kolay savsaklanandır. Bir vakti kaçırınca telafi etmeye çalışma, bir sonraki vakitte yerinden devam et — vird, borç değil alışkanlıktır."
     )
 
-    static let hepsi: [Vird] = [tesbihat, ucKapi, sadeIkili]
+    /// **Sabah ezkârı** — me'sûr sabah zikirlerinin sıralı hâli.
+    static let sabahEzkari = Vird(
+        id: "vird-sabah-ezkari",
+        baslik: "Sabah Ezkârı",
+        ozet: "Me'sûr sabah zikirleri",
+        bolumler: [
+            VirdBolumu(
+                id: "sabah-kuran",
+                baslik: "Kur'ân",
+                altBaslik: "Âyetü'l-Kürsî ve üç kul",
+                aciklama: "Ezkârın başı: âyetle korunmak.",
+                simge: "book.closed",
+                adimlar: [
+                    VirdAdimi(
+                        id: "sabah-ayetelkursi",
+                        arapca: "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلۡحَيُّ ٱلۡقَيُّومُۚ لَا تَأۡخُذُهُۥ سِنَةٞ وَلَا نَوۡمٞۚ لَّهُۥ مَا فِي ٱلسَّمَٰوَٰتِ وَمَا فِي ٱلۡأَرۡضِۗ مَن ذَا ٱلَّذِي يَشۡفَعُ عِندَهُۥٓ إِلَّا بِإِذۡنِهِۦۚ يَعۡلَمُ مَا بَيۡنَ أَيۡدِيهِمۡ وَمَا خَلۡفَهُمۡۖ وَلَا يُحِيطُونَ بِشَيۡءٖ مِّنۡ عِلۡمِهِۦٓ إِلَّا بِمَا شَآءَۚ وَسِعَ كُرۡسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضَۖ وَلَا يَـُٔودُهُۥ حِفۡظُهُمَاۚ وَهُوَ ٱلۡعَلِيُّ ٱلۡعَظِيمُ",
+                        okunus: "Âyetü'l-Kürsî",
+                        anlam: "Kim sabah akşam okursa Allah'ın korumasındadır",
+                        adet: 1,
+                        kaynak: "Bakara 2/255; Nesâî, Amelü'l-yevm 100",
+                        not: "Sabah ve akşam okuyanın Allah'ın korumasında olduğu rivayet edilir.",
+                        zikirID: "vakit-ayetelkursi"
+                    ),
+                    VirdAdimi(
+                        id: "sabah-ihlas",
+                        arapca: "قُلۡ هُوَ ٱللَّهُ أَحَدٌ ٱللَّهُ ٱلصَّمَدُ لَمۡ يَلِدۡ وَلَمۡ يُولَدۡ وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ",
+                        okunus: "İhlâs sûresi",
+                        anlam: "Kul hüvellâhü ehad…",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
+                        not: "",
+                        zikirID: "vakit-ihlas"
+                    ),
+                    VirdAdimi(
+                        id: "sabah-felak",
+                        arapca: "قُلۡ أَعُوذُ بِرَبِّ ٱلۡفَلَقِ مِن شَرِّ مَا خَلَقَ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ وَمِن شَرِّ ٱلنَّفَّـٰثَٰتِ فِي ٱلۡعُقَدِ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+                        okunus: "Felak sûresi",
+                        anlam: "Kul eûzü bi-rabbi'l-felak…",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
+                        not: "",
+                        zikirID: "vakit-felak"
+                    ),
+                    VirdAdimi(
+                        id: "sabah-nas",
+                        arapca: "قُلۡ أَعُوذُ بِرَبِّ ٱلنَّاسِ مَلِكِ ٱلنَّاسِ إِلَٰهِ ٱلنَّاسِ مِن شَرِّ ٱلۡوَسۡوَاسِ ٱلۡخَنَّاسِ ٱلَّذِي يُوَسۡوِسُ فِي صُدُورِ ٱلنَّاسِ مِنَ ٱلۡجِنَّةِ وَٱلنَّاسِ",
+                        okunus: "Nâs sûresi",
+                        anlam: "Kul eûzü bi-rabbi'n-nâs…",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
+                        not: "Üçü de üçer kere: “her şeye karşı sana yeter” denilen okuma budur.",
+                        zikirID: "vakit-nas"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "sabah-giris",
+                baslik: "Güne Girerken",
+                altBaslik: "Asbahnâ ve seyyidü'l-istiğfâr",
+                aciklama: "Sabaha çıkmanın kendisi bir nimettir; önce onun ikrarı, sonra istiğfar.",
+                simge: "sunrise",
+                adimlar: [
+                    VirdAdimi(
+                        id: "sabah-asbahna",
+                        arapca: "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلّٰهِ وَالْحَمْدُ لِلّٰهِ، لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ",
+                        okunus: "Asbahnâ ve asbaha'l-mülkü lillâhi ve'l-hamdü lillâh, lâ ilâhe illallâhu vahdehû lâ şerîke leh",
+                        anlam: "Sabaha erdik, mülk de Allah'ın oldu; hamd Allah'a mahsustur",
+                        adet: 1,
+                        kaynak: "Müslim, Zikir 75",
+                        not: "",
+                        zikirID: "vakit-asbahna"
+                    ),
+                    VirdAdimi(
+                        id: "sabah-seyyidul-istigfar",
+                        arapca: "اَللّٰهُمَّ أَنْتَ رَبِّي لَا إِلٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلٰى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+                        okunus: "Seyyidü'l-istiğfâr",
+                        anlam: "İstiğfarların efendisi — Allah'ım, sen benim Rabbimsin…",
+                        adet: 1,
+                        kaynak: "Buhârî, Deavât 2",
+                        not: "İstiğfarların efendisi. Sabah okuyup o gün vefat edenin cennetlik olacağı rivayet edilir.",
+                        zikirID: "vakit-seyyidul-istigfar"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "sabah-siginma",
+                baslik: "Sığınma",
+                altBaslik: "Üç kalem koruma",
+                aciklama: "Zarardan, mahlûkatın şerrinden ve yetersizlik korkusundan sığınma.",
+                simge: "shield",
+                adimlar: [
+                    VirdAdimi(
+                        id: "sabah-bismillahillezi",
+                        arapca: "بِسْمِ اللّٰهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+                        okunus: "Bismillâhillezî lâ yedurru mea'smihî şey'ün fi'l-ardı velâ fi's-semâi ve hüve's-semîu'l-alîm",
+                        anlam: "O Allah'ın adıyla ki, O'nun adı anıldığında yerde ve gökte hiçbir şey zarar veremez",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 13",
+                        not: "Üç kere okuyana ansızın gelen belanın dokunmayacağı rivayet edilir.",
+                        zikirID: "vakit-bismillahillezi"
+                    ),
+                    VirdAdimi(
+                        id: "sabah-euzu-kelimat",
+                        arapca: "أَعُوذُ بِكَلِمَاتِ اللّٰهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+                        okunus: "Eûzü bi-kelimâtillâhi't-tâmmâti min şerri mâ halak",
+                        anlam: "Yarattıklarının şerrinden Allah'ın eksiksiz kelimelerine sığınırım",
+                        adet: 3,
+                        kaynak: "Müslim, Zikir 54",
+                        not: "Özellikle akşam için rivayet edilmiştir; sabah da okunagelmiştir.",
+                        zikirID: "vakit-euzu-kelimat"
+                    ),
+                    VirdAdimi(
+                        id: "sabah-hasbiyallah",
+                        arapca: "حَسْبِيَ اللّٰهُ لَا إِلٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
+                        okunus: "Hasbiyallâhu lâ ilâhe illâ hû, aleyhi tevekkeltü ve hüve rabbü'l-arşi'l-azîm",
+                        anlam: "Allah bana yeter, O'ndan başka ilah yoktur; O'na tevekkül ettim",
+                        adet: 7,
+                        kaynak: "Tevbe 9/129; Ebû Dâvûd, Edeb 101",
+                        not: "Yedi kere: “Allah bana yeter” — kifayet, kişinin kendi gücünden değil O'ndan beklenir.",
+                        zikirID: "vakit-hasbiyallah"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "sabah-riza",
+                baslik: "Rızâ ve Âfiyet",
+                altBaslik: "Râzı olmak, esenlik istemek",
+                aciklama: "Sığınmanın ardından istemek: önce rızâ ikrarı, sonra âfiyet duası.",
+                simge: "heart",
+                adimlar: [
+                    VirdAdimi(
+                        id: "sabah-raditu",
+                        arapca: "رَضِيتُ بِاللّٰهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا",
+                        okunus: "Radîtü billâhi rabben ve bi'l-islâmi dînen ve bi-Muhammedin (sav) nebiyyâ",
+                        anlam: "Rab olarak Allah'tan, din olarak İslâm'dan, peygamber olarak Muhammed'den razı oldum",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 13",
+                        not: "Rab olarak Allah'a, din olarak İslâm'a, peygamber olarak Hz. Muhammed'e râzı olmanın ikrarı.",
+                        zikirID: "vakit-raditu"
+                    ),
+                    VirdAdimi(
+                        id: "sabah-afiyet",
+                        arapca: "اَللّٰهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْاٰخِرَةِ",
+                        okunus: "Allâhümme innî es'elüke'l-afve ve'l-âfiyete fi'd-dünyâ ve'l-âhirah",
+                        anlam: "Allah'ım! Dünyada ve âhirette senden af ve âfiyet dilerim",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; İbn Mâce, Duâ 5",
+                        not: "Peygamberimizin en çok istediği şeylerden: dünyada ve âhirette âfiyet.",
+                        zikirID: "vakit-afiyet"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "sabah-tesbih",
+                baslik: "Tesbih ve Tevhid",
+                altBaslik: "Yüz ve on",
+                aciklama: "Ezkârın kapanışı: tesbih ve tevhid.",
+                simge: "circle.hexagongrid",
+                adimlar: [
+                    VirdAdimi(
+                        id: "sabah-tesbih-100",
+                        arapca: "سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ",
+                        okunus: "Sübhânallâhi ve bi-hamdih",
+                        anlam: "Kim sabah akşam yüz defa derse, kimse onunkinden üstün bir amelle gelemez",
+                        adet: 100,
+                        kaynak: "Müslim, Zikir 28",
+                        not: "Sabah ve akşam yüzer kere okuyanın günahlarının deniz köpüğü kadar da olsa bağışlandığı rivayet edilir.",
+                        zikirID: "vakit-tesbih-100"
+                    ),
+                    VirdAdimi(
+                        id: "sabah-tevhid-100",
+                        arapca: "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيرٌ",
+                        okunus: "Lâ ilâhe illallâhu vahdehû…",
+                        anlam: "Yüz defa okuyana on köle azadı sevabı yazılır",
+                        adet: 10,
+                        kaynak: "Buhârî, Deavât 65",
+                        not: "Günde yüz kere okunanın sabah–akşam tertibindeki payı; kalanını gün içinde tamamlayabilirsin.",
+                        zikirID: "vakit-tevhid-100"
+                    )
+                ]
+            )
+        ],
+        olcuNotu: "Bütün adımlar me'sûrdur: metinler ve adetler rivayetten gelir, uydurulmuş bir tertip değildir. Sıralama ise gelenekte yaygın olanıdır; başka derlemelerde sıra değişebilir, mesele sıra değil metnin kendisidir. Kaynağı olmayan hiçbir şey eklenmemiştir.",
+        vakitNotu: "Sabah namazından sonra, güneş doğana kadar. Kaçırırsan öğleye kadar okunabilir — vakti geçti diye büsbütün bırakma.",
+        devamNotu: "Yüz kırk bir zikir kulağa çok gelir ama çoğu birer üçer; asıl yükü sondaki yüz taşır. Sabah acelen varsa ilk üç bölümü oku, tesbihi gün içine yay. Her gün eksik okumak, haftada bir tam okumaktan iyidir."
+    )
+
+    /// **Akşam ezkârı** — sabahın akşam karşılığı; metinler aynı, girişte
+    /// "emseynâ" ve sonda Bakara'nın son iki âyeti farklıdır.
+    static let aksamEzkari = Vird(
+        id: "vird-aksam-ezkari",
+        baslik: "Akşam Ezkârı",
+        ozet: "Me'sûr akşam zikirleri",
+        bolumler: [
+            VirdBolumu(
+                id: "aksam-kuran",
+                baslik: "Kur'ân",
+                altBaslik: "Âyetü'l-Kürsî ve üç kul",
+                aciklama: "Ezkârın başı: âyetle korunmak.",
+                simge: "book.closed",
+                adimlar: [
+                    VirdAdimi(
+                        id: "aksam-ayetelkursi",
+                        arapca: "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلۡحَيُّ ٱلۡقَيُّومُۚ لَا تَأۡخُذُهُۥ سِنَةٞ وَلَا نَوۡمٞۚ لَّهُۥ مَا فِي ٱلسَّمَٰوَٰتِ وَمَا فِي ٱلۡأَرۡضِۗ مَن ذَا ٱلَّذِي يَشۡفَعُ عِندَهُۥٓ إِلَّا بِإِذۡنِهِۦۚ يَعۡلَمُ مَا بَيۡنَ أَيۡدِيهِمۡ وَمَا خَلۡفَهُمۡۖ وَلَا يُحِيطُونَ بِشَيۡءٖ مِّنۡ عِلۡمِهِۦٓ إِلَّا بِمَا شَآءَۚ وَسِعَ كُرۡسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضَۖ وَلَا يَـُٔودُهُۥ حِفۡظُهُمَاۚ وَهُوَ ٱلۡعَلِيُّ ٱلۡعَظِيمُ",
+                        okunus: "Âyetü'l-Kürsî",
+                        anlam: "Kim sabah akşam okursa Allah'ın korumasındadır",
+                        adet: 1,
+                        kaynak: "Bakara 2/255; Nesâî, Amelü'l-yevm 100",
+                        not: "Sabah ve akşam okuyanın Allah'ın korumasında olduğu rivayet edilir.",
+                        zikirID: "vakit-ayetelkursi"
+                    ),
+                    VirdAdimi(
+                        id: "aksam-ihlas",
+                        arapca: "قُلۡ هُوَ ٱللَّهُ أَحَدٌ ٱللَّهُ ٱلصَّمَدُ لَمۡ يَلِدۡ وَلَمۡ يُولَدۡ وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ",
+                        okunus: "İhlâs sûresi",
+                        anlam: "Kul hüvellâhü ehad…",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
+                        not: "",
+                        zikirID: "vakit-ihlas"
+                    ),
+                    VirdAdimi(
+                        id: "aksam-felak",
+                        arapca: "قُلۡ أَعُوذُ بِرَبِّ ٱلۡفَلَقِ مِن شَرِّ مَا خَلَقَ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ وَمِن شَرِّ ٱلنَّفَّـٰثَٰتِ فِي ٱلۡعُقَدِ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+                        okunus: "Felak sûresi",
+                        anlam: "Kul eûzü bi-rabbi'l-felak…",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
+                        not: "",
+                        zikirID: "vakit-felak"
+                    ),
+                    VirdAdimi(
+                        id: "aksam-nas",
+                        arapca: "قُلۡ أَعُوذُ بِرَبِّ ٱلنَّاسِ مَلِكِ ٱلنَّاسِ إِلَٰهِ ٱلنَّاسِ مِن شَرِّ ٱلۡوَسۡوَاسِ ٱلۡخَنَّاسِ ٱلَّذِي يُوَسۡوِسُ فِي صُدُورِ ٱلنَّاسِ مِنَ ٱلۡجِنَّةِ وَٱلنَّاسِ",
+                        okunus: "Nâs sûresi",
+                        anlam: "Kul eûzü bi-rabbi'n-nâs…",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
+                        not: "Üçü de üçer kere: “her şeye karşı sana yeter” denilen okuma budur.",
+                        zikirID: "vakit-nas"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "aksam-giris",
+                baslik: "Akşama Girerken",
+                altBaslik: "Emseynâ ve seyyidü'l-istiğfâr",
+                aciklama: "Günü teslim etmek: mülk O'nun, hamd O'na.",
+                simge: "sunset",
+                adimlar: [
+                    VirdAdimi(
+                        id: "aksam-emseyna",
+                        arapca: "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلّٰهِ وَالْحَمْدُ لِلّٰهِ، لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ",
+                        okunus: "Emseynâ ve emse'l-mülkü lillâhi ve'l-hamdü lillâh, lâ ilâhe illallâhu vahdehû lâ şerîke leh",
+                        anlam: "Akşama erdik, mülk de Allah'ın oldu; hamd Allah'a mahsustur",
+                        adet: 1,
+                        kaynak: "Müslim, Zikir 75",
+                        not: "",
+                        zikirID: "vakit-emseyna"
+                    ),
+                    VirdAdimi(
+                        id: "aksam-seyyidul-istigfar",
+                        arapca: "اَللّٰهُمَّ أَنْتَ رَبِّي لَا إِلٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلٰى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+                        okunus: "Seyyidü'l-istiğfâr",
+                        anlam: "İstiğfarların efendisi — Allah'ım, sen benim Rabbimsin…",
+                        adet: 1,
+                        kaynak: "Buhârî, Deavât 2",
+                        not: "İstiğfarların efendisi. Akşam okuyup o gece vefat edenin cennetlik olacağı rivayet edilir.",
+                        zikirID: "vakit-seyyidul-istigfar"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "aksam-siginma",
+                baslik: "Sığınma",
+                altBaslik: "Üç kalem koruma",
+                aciklama: "Zarardan, mahlûkatın şerrinden ve yetersizlik korkusundan sığınma.",
+                simge: "shield",
+                adimlar: [
+                    VirdAdimi(
+                        id: "aksam-bismillahillezi",
+                        arapca: "بِسْمِ اللّٰهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+                        okunus: "Bismillâhillezî lâ yedurru mea'smihî şey'ün fi'l-ardı velâ fi's-semâi ve hüve's-semîu'l-alîm",
+                        anlam: "O Allah'ın adıyla ki, O'nun adı anıldığında yerde ve gökte hiçbir şey zarar veremez",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 13",
+                        not: "Üç kere okuyana ansızın gelen belanın dokunmayacağı rivayet edilir.",
+                        zikirID: "vakit-bismillahillezi"
+                    ),
+                    VirdAdimi(
+                        id: "aksam-euzu-kelimat",
+                        arapca: "أَعُوذُ بِكَلِمَاتِ اللّٰهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+                        okunus: "Eûzü bi-kelimâtillâhi't-tâmmâti min şerri mâ halak",
+                        anlam: "Yarattıklarının şerrinden Allah'ın eksiksiz kelimelerine sığınırım",
+                        adet: 3,
+                        kaynak: "Müslim, Zikir 54",
+                        not: "Özellikle akşam için rivayet edilmiştir; sabah da okunagelmiştir.",
+                        zikirID: "vakit-euzu-kelimat"
+                    ),
+                    VirdAdimi(
+                        id: "aksam-hasbiyallah",
+                        arapca: "حَسْبِيَ اللّٰهُ لَا إِلٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
+                        okunus: "Hasbiyallâhu lâ ilâhe illâ hû, aleyhi tevekkeltü ve hüve rabbü'l-arşi'l-azîm",
+                        anlam: "Allah bana yeter, O'ndan başka ilah yoktur; O'na tevekkül ettim",
+                        adet: 7,
+                        kaynak: "Tevbe 9/129; Ebû Dâvûd, Edeb 101",
+                        not: "Yedi kere: “Allah bana yeter” — kifayet, kişinin kendi gücünden değil O'ndan beklenir.",
+                        zikirID: "vakit-hasbiyallah"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "aksam-riza",
+                baslik: "Rızâ ve Âfiyet",
+                altBaslik: "Râzı olmak, esenlik istemek",
+                aciklama: "Sığınmanın ardından istemek: önce rızâ ikrarı, sonra âfiyet duası.",
+                simge: "heart",
+                adimlar: [
+                    VirdAdimi(
+                        id: "aksam-raditu",
+                        arapca: "رَضِيتُ بِاللّٰهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا",
+                        okunus: "Radîtü billâhi rabben ve bi'l-islâmi dînen ve bi-Muhammedin (sav) nebiyyâ",
+                        anlam: "Rab olarak Allah'tan, din olarak İslâm'dan, peygamber olarak Muhammed'den razı oldum",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 13",
+                        not: "Rab olarak Allah'a, din olarak İslâm'a, peygamber olarak Hz. Muhammed'e râzı olmanın ikrarı.",
+                        zikirID: "vakit-raditu"
+                    ),
+                    VirdAdimi(
+                        id: "aksam-afiyet",
+                        arapca: "اَللّٰهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْاٰخِرَةِ",
+                        okunus: "Allâhümme innî es'elüke'l-afve ve'l-âfiyete fi'd-dünyâ ve'l-âhirah",
+                        anlam: "Allah'ım! Dünyada ve âhirette senden af ve âfiyet dilerim",
+                        adet: 3,
+                        kaynak: "Ebû Dâvûd, Edeb 101; İbn Mâce, Duâ 5",
+                        not: "Peygamberimizin en çok istediği şeylerden: dünyada ve âhirette âfiyet.",
+                        zikirID: "vakit-afiyet"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "aksam-tesbih",
+                baslik: "Tesbih ve Tevhid",
+                altBaslik: "Yüz ve on",
+                aciklama: "Ezkârın kapanışı: tesbih ve tevhid. Gece için son iki âyet.",
+                simge: "circle.hexagongrid",
+                adimlar: [
+                    VirdAdimi(
+                        id: "aksam-tesbih-100",
+                        arapca: "سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ",
+                        okunus: "Sübhânallâhi ve bi-hamdih",
+                        anlam: "Kim sabah akşam yüz defa derse, kimse onunkinden üstün bir amelle gelemez",
+                        adet: 100,
+                        kaynak: "Müslim, Zikir 28",
+                        not: "Sabah ve akşam yüzer kere okuyanın günahlarının deniz köpüğü kadar da olsa bağışlandığı rivayet edilir.",
+                        zikirID: "vakit-tesbih-100"
+                    ),
+                    VirdAdimi(
+                        id: "aksam-tevhid-100",
+                        arapca: "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيرٌ",
+                        okunus: "Lâ ilâhe illallâhu vahdehû…",
+                        anlam: "Yüz defa okuyana on köle azadı sevabı yazılır",
+                        adet: 10,
+                        kaynak: "Buhârî, Deavât 65",
+                        not: "Günde yüz kere okunanın sabah–akşam tertibindeki payı; kalanını gün içinde tamamlayabilirsin.",
+                        zikirID: "vakit-tevhid-100"
+                    ),
+                    VirdAdimi(
+                        id: "aksam-amenerresulu",
+                        arapca: "ءَامَنَ ٱلرَّسُولُ بِمَآ أُنزِلَ إِلَيۡهِ مِن رَّبِّهِۦ وَٱلۡمُؤۡمِنُونَۚ كُلٌّ ءَامَنَ بِٱللَّهِ وَمَلَـٰٓئِكَتِهِۦ وَكُتُبِهِۦ وَرُسُلِهِۦ لَا نُفَرِّقُ بَيۡنَ أَحَدٖ مِّن رُّسُلِهِۦۚ وَقَالُواْ سَمِعۡنَا وَأَطَعۡنَاۖ غُفۡرَانَكَ رَبَّنَا وَإِلَيۡكَ ٱلۡمَصِيرُ لَا يُكَلِّفُ ٱللَّهُ نَفۡسًا إِلَّا وُسۡعَهَاۚ لَهَا مَا كَسَبَتۡ وَعَلَيۡهَا مَا ٱكۡتَسَبَتۡۗ رَبَّنَا لَا تُؤَاخِذۡنَآ إِن نَّسِينَآ أَوۡ أَخۡطَأۡنَاۚ رَبَّنَا وَلَا تَحۡمِلۡ عَلَيۡنَآ إِصۡرٗا كَمَا حَمَلۡتَهُۥ عَلَى ٱلَّذِينَ مِن قَبۡلِنَاۚ رَبَّنَا وَلَا تُحَمِّلۡنَا مَا لَا طَاقَةَ لَنَا بِهِۦۖ وَٱعۡفُ عَنَّا وَٱغۡفِرۡ لَنَا وَٱرۡحَمۡنَآۚ أَنتَ مَوۡلَىٰنَا فَٱنصُرۡنَا عَلَى ٱلۡقَوۡمِ ٱلۡكَٰفِرِينَ",
+                        okunus: "Âmene'r-Resûlü",
+                        anlam: "Bakara sûresinin son iki âyeti — geceleyin okuyana yeter",
+                        adet: 1,
+                        kaynak: "Bakara 2/285-286; Buhârî, Fedâilü'l-Kur'ân 10",
+                        not: "Bakara'nın son iki âyeti: “Geceleyin okuyana yeter.”",
+                        zikirID: "vakit-amenerresulu"
+                    )
+                ]
+            )
+        ],
+        olcuNotu: "Bütün adımlar me'sûrdur: metinler ve adetler rivayetten gelir. Sabah ezkârıyla aynı gövdeyi paylaşır; giriş cümlesi ile kapanıştaki iki âyet akşama özeldir. Sıralama gelenekte yaygın olanıdır.",
+        vakitNotu: "İkindiden sonra, güneş batana kadar. Kaçırırsan yatsıya kadar okunabilir.",
+        devamNotu: "Akşam ezkârı çoğu kişide sabahtan daha kolay tutar: gün biter, ev sakinleşir. Aynı saate bağla — vaktin kendisi hatırlatıcıdır."
+    )
+
+    static let hepsi: [Vird] = [tesbihat, sabahEzkari, aksamEzkari, ucKapi, sadeIkili]
 
     static func vird(_ id: String) -> Vird? { hepsi.first { $0.id == id } }
 }

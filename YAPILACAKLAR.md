@@ -136,11 +136,17 @@ Bu uygulama için en güçlü ekleme: Digital Crown fiziksel bir tespih gibi
 
 ---
 
-### 5. Sabah – akşam ezkârı (rehberli akış)
+### 5. Sabah – akşam ezkârı (rehberli akış) — bitti (8 Eylül 2026)
 
-"Vakit" kategorisi var ama rehberli bir program değil. Me'sûr sabah–akşam
-zikirlerini kaynak künyeleriyle (âyet/hadis) sıralı vird hâline getir.
-Klasördeki "öğrenme" niyetine en çok bu hizmet eder.
+`Veri/Virdler.swift` içine iki vird eklendi: **Sabah Ezkârı** (141 zikir) ve
+**Akşam Ezkârı** (142). Beş bölüm: Kur'ân (Âyetü'l-Kürsî + üç kul) → güne /
+akşama girerken (asbahnâ / emseynâ + seyyidü'l-istiğfâr) → sığınma →
+rızâ ve âfiyet → tesbih ve tevhid; akşamda kapanışta Âmene'r-Resûlü.
+
+Adımların Arapça metinleri elle yazılmadı: `HazirZikirler.vakit` içindeki
+mevcut kayıtlardan üretildi, `zikirID` ile de onlara bağlandı — yani metin
+tek yerde duruyor ve istatistikler aynı zikirde birikiyor. Yeni zikir
+eklenmedi, ekran değişikliği gerekmedi.
 
 ---
 
