@@ -203,3 +203,24 @@ kademelerde iOS'un kendi darbesi de desenin üstüne biniyor. Bundan sonrası
 donanımın tavanı. Ayrıca zen modundaki dalgalar için sürekli titreşim var:
 döngülü bir `hapticContinuous` olayının yoğunluğu, çalarken
 `hapticIntensityControl` dinamik parametresiyle sürülüyor.
+
+---
+
+## 8 Eylül 2026 · ikinci tur
+
+Bitenler:
+- **Vird sekmesi.** "Günün Virdi" sekmesi yerini `VirdlerGorunum`'a bıraktı:
+  bütün vird programları listeleniyor, günün virdi altında bir bölüm.
+  Bir virde dokunmak onu aktif yapıp kaldığı yerden açıyor.
+- **Zen virdlerde de çalışıyor.** `ZenGorunum(kaynak:)` ile: `.zikir` seçili
+  zikri, `.vird` aktif virdin bulunulan adımını sayıyor. Adım dolunca zende
+  düğme olmadığı için bir sonrakine kendiliğinden geçiyor.
+- **Metronom zen havasına büründü.** Sade zemin, her vuruşta ortadan yayılan
+  su halkaları, gizlenen kontrol paneli, basılı tutarak çıkış.
+- **Dalga motoru ortak dosyaya alındı** (`Gorunum/DalgaAlani.swift`): zen ve
+  otomatik zikir aynı motoru kullanıyor.
+- Uygulama adı **Tesbih**, Hakkında sayfası, metin taşmaları ve favori
+  yıldızının yeri (bkz. önceki commitler).
+
+Sırada kalanlar: esmâ detay sayfaları, kilit ekranı sayacı ve hatırlatıcılar,
+Apple Watch. Otomatik zikrin virdlerle çalışması da hâlâ açık.

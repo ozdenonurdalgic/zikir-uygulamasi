@@ -341,6 +341,11 @@ final class ZikirDepo: ObservableObject {
 
     var virdBugunTamam: Bool { virdTamamlananGunler.contains(virdGunAnahtari(virdDurumu.virdID)) }
 
+    /// Verilen vird bugün tamamlandı mı — vird listesinde her satır için.
+    func virdTamamMi(_ virdID: String) -> Bool {
+        virdTamamlananGunler.contains(virdGunAnahtari(virdID))
+    }
+
     /// Bugün virdde okunan toplam adet (tamamlanan adımlar + o anki sayaç).
     var virdOkunanToplam: Int {
         aktifVird.adimOncesiToplam(virdDurumu.adimIndeksi) + virdDurumu.adimSayaci

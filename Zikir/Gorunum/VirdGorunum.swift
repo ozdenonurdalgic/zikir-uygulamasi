@@ -12,6 +12,7 @@ struct VirdGorunum: View {
     @State private var notlarAcik = false
     @State private var sifirlaSorusu = false
     @State private var adimListesiAcik = false
+    @State private var zenAcik = false
 
     // Sürükleme
     @State private var flickSayildi = false
@@ -38,6 +39,14 @@ struct VirdGorunum: View {
         .navigationTitle(vird.baslik)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    zenAcik = true
+                    Haptik.paylasilan.secim()
+                } label: {
+                    Image(systemName: "water.waves")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     if depo.virdListesi.count > 1 {
@@ -73,6 +82,12 @@ struct VirdGorunum: View {
                     Image(systemName: "ellipsis.circle")
                 }
             }
+        }
+        .fullScreenCover(isPresented: $zenAcik) {
+            ZenGorunum(kaynak: .vird)
+                .environmentObject(depo)
+                .environment(\.tema, depo.ayarlar.tema)
+                .preferredColorScheme(depo.ayarlar.tema.renkSemasi)
         }
         .sheet(isPresented: $notlarAcik) { notlarSayfasi }
         .sheet(isPresented: $adimListesiAcik) { adimListesi }

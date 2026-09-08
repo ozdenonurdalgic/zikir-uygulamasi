@@ -1,62 +1,78 @@
 import SwiftUI
 import UIKit
 
-/// Otomatik zikir — kişi elle çekmez, ritim motoru belirlenen tempoda sesi ve
+/// Otomatik zikir — kişi elle çekmez; ritim motoru belirlenen tempoda sesi ve
 /// titreşimi verir, sayaç kendiliğinden ilerler.
 ///
-/// Gözü kapalı, karanlıkta ya da elin meşgulken zikir sürdürmek için. Tempo
-/// elle ayarlanabildiği gibi, istenen ritim ekrana vurularak da tanıtılabilir.
-/// "Hızlanma" açıkken tempo yavaştan başlayıp hedefe doğru açılır.
+/// Zen ekranıyla aynı havayı taşır: sade zemin, her vuruşta ortadan yayılan su
+/// halkaları, görünürde düğme yok. Kontroller ekrana dokununca açılan bir
+/// panelde durur, çıkmak için basılı tutulur.
 struct OtomatikGorunum: View {
     @Environment(\.tema) private var tema
     @Environment(\.dismiss) private var kapat
     @Environment(\.scenePhase) private var asama
     @EnvironmentObject private var depo: ZikirDepo
     @StateObject private var ritim = Ritim()
+    @StateObject private var dalgalar = DalgaMotoru()
 
+    private static let cikisSuresi: Double = 0.9
+
+    @State private var panelAcik = true
     @State private var vurusVakitleri: [Date] = []
     @State private var nabiz: CGFloat = 1
+    @State private var basmaBaslangici: Date?
+    @State private var basmaNoktasi: CGPoint = .zero
+    @State private var cikiliyor = false
+    @State private var ipucuGoster = true
 
     private var zikir: Zikir { depo.seciliZikir }
     private var sayi: Int { depo.sayac(zikir.id) }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 22) {
-                    baslik
-                    halka
-                    tempoBolumu
-                    hizlanmaBolumu
-                    anahtarlar
-                    baslatDugmesi
-                    bilgiNotu
-                }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
-            }
-            .background(tema.zemin.ignoresSafeArea())
-            .navigationTitle("Otomatik Zikir")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Kapat") {
-                        ritim.durdur()
-                        kapat()
-                    }
+        ZStack {
+            tema.zemin
+            DalgaAlani(motor: dalgalar, renk: tema.vurgu)
+            metinKatmani.allowsHitTesting(false)
+            cikisHalkasi.allowsHitTesting(false)
+
+            VStack {
+                Spacer()
+                if panelAcik {
+                    kontrolPaneli
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if ipucuGoster {
+                    ipucu.transition(.opacity)
                 }
             }
         }
+        .ignoresSafeArea()
+        .background {
+            GeometryReader { olcu in
+                Color.clear
+                    .onAppear { dalgalar.ekranBoyutu = olcu.size }
+                    .onChange(of: olcu.size) { _, yeni in dalgalar.ekranBoyutu = yeni }
+            }
+            .ignoresSafeArea()
+        }
+        .contentShape(Rectangle())
+        .gesture(dokunma)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: Self.cikisSuresi, maximumDistance: 40)
+                .onEnded { _ in cik() }
+        )
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
         .onAppear {
             Haptik.paylasilan.hazirla()
             TespihSesi.gerekirseHazirla(depo.ayarlar, zorla: depo.ayarlar.otomatikSes)
             UIApplication.shared.isIdleTimerDisabled = true
-            // Kapanış yalnızca depoyu yakalar; görünümün kendisi yakalanırsa
-            // ritim ile görünüm birbirini tutar ve ikisi de serbest kalmaz.
-            ritim.vurus = { [depo] in Self.vurusIsle(depo) }
+            // Kapanış yalnızca sınıfları yakalar; görünüm yakalansaydı ritim
+            // ile görünüm birbirini tutar ve ikisi de serbest kalmazdı.
+            ritim.vurus = { [depo, dalgalar] in Self.vurusIsle(depo, dalgalar) }
         }
         .onDisappear {
             ritim.durdur()
+            dalgalar.bosalt()
             UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
             depo.acikOturumlariKapat()
             depo.kaydetHemen()
@@ -65,217 +81,235 @@ struct OtomatikGorunum: View {
             // Arka planda titreşim zaten çalmaz; sessizce kaymak yerine dur.
             if yeni != .active { ritim.durdur() }
         }
-        .onChange(of: ritim.vurusSayisi) { _, _ in
-            nabizAt()
-        }
+        .onChange(of: ritim.vurusSayisi) { _, _ in nabizAt() }
         .onChange(of: depo.ayarlar.otomatikSes) { _, acik in
             TespihSesi.gerekirseHazirla(depo.ayarlar, zorla: acik)
         }
-    }
-
-    // MARK: - Başlık ve halka
-
-    private var baslik: some View {
-        VStack(spacing: 8) {
-            if depo.ayarlar.arapcaGoster, !zikir.arapca.isEmpty {
-                ArapcaMetin(metin: zikir.arapca, boyut: arapcaBoyutu)
-                    .lineLimit(2)
-            }
-            Text(zikir.okunus)
-                .font(.headline)
-                .foregroundStyle(tema.metin)
-                .multilineTextAlignment(.center)
-        }
-        .padding(.top, 4)
-    }
-
-    private var arapcaBoyutu: CGFloat {
-        switch zikir.arapca.count {
-        case 0...18:  return 34
-        case 19...45: return 26
-        default:      return 20
+        .task {
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            withAnimation(.easeOut(duration: 0.8)) { ipucuGoster = false }
         }
     }
 
-    private var halka: some View {
-        let hedef = zikir.hedef
-        let oran = hedef > 0 ? min(1, Double(sayi) / Double(hedef)) : 0
+    // MARK: - Metin
 
-        return ZStack {
-            Circle().stroke(tema.dolgu, lineWidth: 12)
+    private var metinKatmani: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 12)
 
-            if hedef > 0 {
-                Circle()
-                    .trim(from: 0, to: oran)
-                    .stroke(tema.vurgu, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(.easeOut(duration: 0.2), value: oran)
+            VStack(spacing: 16) {
+                if depo.ayarlar.arapcaGoster, !zikir.arapca.isEmpty {
+                    ArapcaMetin(metin: zikir.arapca, boyut: arapcaBoyutu)
+                        .padding(.horizontal, 26)
+                }
+
+                Text(zikir.okunus)
+                    .font(.title3)
+                    .foregroundStyle(tema.metin.opacity(0.9))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 30)
             }
 
-            VStack(spacing: 2) {
+            Spacer(minLength: 20)
+
+            VStack(spacing: 4) {
                 Text("\(sayi)")
-                    .font(.system(size: 56, weight: .light, design: .rounded))
+                    .font(.system(size: 88, weight: .ultraLight, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(tema.metin)
+                    .contentTransition(.numericText(value: Double(sayi)))
+                    .animation(.snappy(duration: 0.18), value: sayi)
+                    .foregroundStyle(tema.metin.opacity(0.9))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
-                if hedef > 0 {
-                    Text("hedef \(hedef)")
+                    .scaleEffect(nabiz)
+
+                if zikir.hedef > 0 {
+                    Text("hedef \(zikir.hedef)")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(tema.ikincilMetin)
                 }
+
                 if ritim.calisiyor {
                     Text("\(Int(ritim.anlikTempo.rounded())) / dk")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(tema.vurgu)
+                        .padding(.top, 4)
                 }
             }
-            .padding(24)
+
+            Spacer(minLength: 40)
         }
-        .frame(width: 190, height: 190)
-        .scaleEffect(nabiz)
+        .padding(.top, 70)
+        .padding(.bottom, 150)
     }
 
-    // MARK: - Tempo
+    private var arapcaBoyutu: CGFloat {
+        switch zikir.arapca.count {
+        case 0...18:   return 40
+        case 19...45:  return 30
+        case 46...110: return 23
+        default:       return 19
+        }
+    }
 
-    private var tempoBolumu: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Tempo")
-                    .foregroundStyle(tema.metin)
-                Spacer()
-                Text("\(Int(depo.ayarlar.otomatikTempo.rounded())) / dk")
-                    .font(.callout.monospacedDigit().weight(.medium))
-                    .foregroundStyle(tema.vurgu)
+    private var ipucu: some View {
+        Text(ritim.calisiyor ? "ayar için dokun · çıkmak için basılı tut"
+                             : "başlatmak için dokun · çıkmak için basılı tut")
+            .font(.caption2)
+            .foregroundStyle(tema.ucuncuMetin)
+            .padding(.bottom, 46)
+    }
+
+    /// Çıkış için basılı tutarken parmağın altında dolan halka.
+    private var cikisHalkasi: some View {
+        TimelineView(.animation(paused: basmaBaslangici == nil)) { zaman in
+            Canvas { baglam, _ in
+                guard let bas = basmaBaslangici else { return }
+                let oran = min(1, zaman.date.timeIntervalSince(bas) / Self.cikisSuresi)
+                guard oran > 0.15 else { return }
+
+                var yol = Path()
+                yol.addArc(center: basmaNoktasi, radius: 32,
+                           startAngle: .degrees(-90),
+                           endAngle: .degrees(-90 + 360 * oran),
+                           clockwise: false)
+                baglam.stroke(yol, with: .color(tema.vurgu.opacity(0.45)),
+                              style: StrokeStyle(lineWidth: 3, lineCap: .round))
             }
+        }
+    }
 
-            Slider(
-                value: $depo.ayarlar.otomatikTempo,
-                in: Ritim.enDusukTempo...Ritim.enYuksekTempo,
-                step: 1
-            ) { duzenleniyor in
-                if !duzenleniyor { ritim.tempoDegistir(depo.ayarlar.otomatikTempo) }
-            }
+    // MARK: - Kontrol paneli
 
+    private var kontrolPaneli: some View {
+        VStack(spacing: 16) {
             Button {
-                ritmiVur()
+                baslatDurdur()
             } label: {
-                Label(
-                    vurusVakitleri.count >= 2 ? "Ritmi vurmaya devam et" : "Ritmi vurarak ayarla",
-                    systemImage: "hand.tap"
-                )
-                .font(.subheadline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+                Label(ritim.calisiyor ? "Durdur" : "Başlat",
+                      systemImage: ritim.calisiyor ? "stop.fill" : "play.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderedProminent)
+            .tint(ritim.calisiyor ? .red : tema.vurgu)
 
-            Text("İstediğin hızda üç dört kez dokun; tempo dokunuşlarının arasından hesaplanır.")
-                .font(.caption2)
-                .foregroundStyle(tema.ucuncuMetin)
-        }
-        .padding(14)
-        .background(tema.kart, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    // MARK: - Hızlanma
-
-    private var hizlanmaBolumu: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Toggle(isOn: $depo.ayarlar.otomatikHizlanma) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Kademeli hızlanma")
-                        .foregroundStyle(tema.metin)
-                    Text("Yavaştan başlar, tempo zamanla açılır.")
-                        .font(.caption)
+            VStack(spacing: 6) {
+                HStack {
+                    Text("Tempo")
+                        .font(.subheadline)
                         .foregroundStyle(tema.ikincilMetin)
+                    Spacer()
+                    Text("\(Int(depo.ayarlar.otomatikTempo.rounded())) / dk")
+                        .font(.subheadline.monospacedDigit().weight(.medium))
+                        .foregroundStyle(tema.vurgu)
                 }
+                HStack(spacing: 12) {
+                    Slider(
+                        value: $depo.ayarlar.otomatikTempo,
+                        in: Ritim.enDusukTempo...Ritim.enYuksekTempo,
+                        step: 1
+                    ) { duzenleniyor in
+                        if !duzenleniyor { ritim.tempoDegistir(depo.ayarlar.otomatikTempo) }
+                    }
+                    Button {
+                        ritmiVur()
+                    } label: {
+                        Image(systemName: "hand.tap")
+                            .frame(width: 38, height: 32)
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+
+            HStack(spacing: 10) {
+                anahtar("speaker.wave.2", "Ses", $depo.ayarlar.otomatikSes)
+                anahtar("waveform", "Titreşim", $depo.ayarlar.otomatikTitresim)
+                anahtar("hare", "Hızlanma", $depo.ayarlar.otomatikHizlanma)
             }
 
             if depo.ayarlar.otomatikHizlanma {
-                HStack {
-                    Text("Varış temposu")
-                        .font(.subheadline)
-                        .foregroundStyle(tema.metin)
-                    Spacer()
-                    Text("\(Int(depo.ayarlar.otomatikVarisTempo.rounded())) / dk")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(tema.ikincilMetin)
-                }
-                Slider(
-                    value: $depo.ayarlar.otomatikVarisTempo,
-                    in: Ritim.enDusukTempo...Ritim.enYuksekTempo,
-                    step: 1
-                )
+                VStack(spacing: 6) {
+                    HStack {
+                        Text("Varış \(Int(depo.ayarlar.otomatikVarisTempo.rounded())) / dk")
+                        Spacer()
+                        Text("\(Int(depo.ayarlar.otomatikHizlanmaDakika.rounded())) dk'da")
+                    }
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(tema.ucuncuMetin)
 
-                HStack {
-                    Text("Süre")
-                        .font(.subheadline)
-                        .foregroundStyle(tema.metin)
-                    Spacer()
-                    Text("\(Int(depo.ayarlar.otomatikHizlanmaDakika.rounded())) dk")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(tema.ikincilMetin)
+                    Slider(value: $depo.ayarlar.otomatikVarisTempo,
+                           in: Ritim.enDusukTempo...Ritim.enYuksekTempo, step: 1)
+                    Slider(value: $depo.ayarlar.otomatikHizlanmaDakika, in: 1...20, step: 1)
                 }
-                Slider(value: $depo.ayarlar.otomatikHizlanmaDakika, in: 1...20, step: 1)
             }
         }
-        .padding(14)
-        .background(tema.kart, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(18)
+        .background(tema.kart.opacity(0.96), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 42)
     }
 
-    // MARK: - Ses ve titreşim
-
-    private var anahtarlar: some View {
-        VStack(spacing: 10) {
-            Toggle(isOn: $depo.ayarlar.otomatikSes) {
-                Label("Ses", systemImage: "speaker.wave.2")
-                    .foregroundStyle(tema.metin)
-            }
-            Toggle(isOn: $depo.ayarlar.otomatikTitresim) {
-                Label("Titreşim", systemImage: "waveform")
-                    .foregroundStyle(tema.metin)
-            }
-        }
-        .padding(14)
-        .background(tema.kart, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    // MARK: - Başlat / durdur
-
-    private var baslatDugmesi: some View {
+    private func anahtar(_ simge: String, _ ad: String, _ baglanti: Binding<Bool>) -> some View {
         Button {
-            baslatDurdur()
+            baglanti.wrappedValue.toggle()
+            Haptik.paylasilan.secim()
         } label: {
-            Label(
-                ritim.calisiyor ? "Durdur" : "Başlat",
-                systemImage: ritim.calisiyor ? "stop.fill" : "play.fill"
-            )
-            .font(.headline)
+            VStack(spacing: 4) {
+                Image(systemName: simge)
+                    .font(.subheadline)
+                Text(ad)
+                    .font(.caption2)
+            }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
+            .padding(.vertical, 9)
+            .background(
+                baglanti.wrappedValue ? tema.vurgu.opacity(0.18) : tema.dolgu,
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .foregroundStyle(baglanti.wrappedValue ? tema.vurgu : tema.ucuncuMetin)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(ritim.calisiyor ? .red : tema.vurgu)
+        .buttonStyle(.plain)
     }
 
-    private var bilgiNotu: some View {
-        Text("Çalışırken ekran kapanmaz. Uygulamadan çıkarsan ritim durur: titreşim arka planda çalışmaz. Kimse durdurmazsa 45 dakika sonra kendiliğinden durur.")
-            .font(.caption2)
-            .foregroundStyle(tema.ucuncuMetin)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 8)
-            .padding(.bottom, 20)
+    // MARK: - Hareketler
+
+    private var dokunma: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { deger in
+                if basmaBaslangici == nil {
+                    basmaBaslangici = Date()
+                    basmaNoktasi = deger.startLocation
+                }
+            }
+            .onEnded { deger in
+                let sure = Date().timeIntervalSince(basmaBaslangici ?? Date())
+                basmaBaslangici = nil
+                guard !cikiliyor, sure < Self.cikisSuresi else { return }
+                guard hypot(deger.translation.width, deger.translation.height) < 28 else { return }
+                withAnimation(.easeOut(duration: 0.22)) { panelAcik.toggle() }
+            }
     }
 
-    // MARK: - Davranış
+    private func cik() {
+        guard !cikiliyor else { return }
+        cikiliyor = true
+        basmaBaslangici = nil
+        ritim.durdur()
+        Haptik.paylasilan.secim()
+        kapat()
+    }
 
-    /// Bir vuruş: sayacı artırır, sesi ve titreşimi verir. Hedefe varıldıysa
-    /// `false` döner ve ritim durur.
+    // MARK: - Ritim
+
+    /// Bir vuruş: sayacı artırır, sesi ve titreşimi verir, ortadan bir dalga
+    /// başlatır. Hedefe varıldıysa `false` döner ve ritim durur.
     ///
     /// `static` olması bilerek: ritmin tuttuğu kapanış görünümü yakalamasın.
     @MainActor
-    private static func vurusIsle(_ depo: ZikirDepo) -> Bool {
+    private static func vurusIsle(_ depo: ZikirDepo, _ dalgalar: DalgaMotoru) -> Bool {
         let sonuc = depo.artir(depo.seciliZikir)
 
         if depo.ayarlar.otomatikSes {
@@ -288,6 +322,12 @@ struct OtomatikGorunum: View {
             case .doruk:  Haptik.paylasilan.doruk(depo.ayarlar.dorukDeseni)
             case .hedef:  Haptik.paylasilan.hedefTamamlandi()
             }
+        }
+
+        switch sonuc {
+        case .normal: dalgalar.merkezdenEkle(guc: 0.9)
+        case .doruk:  dalgalar.merkezdenEkle(guc: 1.7)
+        case .hedef:  dalgalar.merkezdenEkle(guc: 2.3)
         }
 
         return sonuc != .hedef
@@ -305,10 +345,11 @@ struct OtomatikGorunum: View {
             varis: hizlanma ? depo.ayarlar.otomatikVarisTempo : nil,
             hizlanmaSuresi: hizlanma ? depo.ayarlar.otomatikHizlanmaDakika * 60 : 0
         )
+        // Başlayınca panel çekilsin, ekran sadeleşsin.
+        withAnimation(.easeOut(duration: 0.4).delay(0.6)) { panelAcik = false }
     }
 
-    /// Ekrana vurulan ritmi tempoya çevirir: son dokunuşların arasındaki
-    /// ortalama süre alınır.
+    /// Ekrana vurulan ritmi tempoya çevirir.
     private func ritmiVur() {
         let simdi = Date()
         if let son = vurusVakitleri.last, simdi.timeIntervalSince(son) > 3 {
@@ -332,8 +373,8 @@ struct OtomatikGorunum: View {
     }
 
     private func nabizAt() {
-        withAnimation(.easeOut(duration: 0.07)) { nabiz = 1.03 }
-        withAnimation(.easeOut(duration: 0.16).delay(0.07)) { nabiz = 1 }
+        withAnimation(.easeOut(duration: 0.07)) { nabiz = 1.05 }
+        withAnimation(.easeOut(duration: 0.18).delay(0.07)) { nabiz = 1 }
     }
 }
 

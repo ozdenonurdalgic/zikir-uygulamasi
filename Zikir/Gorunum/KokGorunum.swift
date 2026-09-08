@@ -24,8 +24,8 @@ struct KokGorunum: View {
                 .tabItem { Label("Zikirler", systemImage: "list.bullet") }
                 .tag(Sekme.zikirler)
 
-            GunGorunum()
-                .tabItem { Label("Günün Virdi", systemImage: "calendar") }
+            VirdlerGorunum()
+                .tabItem { Label("Vird", systemImage: "list.number") }
                 .tag(Sekme.gun)
 
             EbcedGorunum()

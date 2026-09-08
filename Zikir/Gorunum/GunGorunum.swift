@@ -16,8 +16,9 @@ struct GunGorunum: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
+        // Bu ekran artık vird listesinden itiliyor; NavigationStack'i üstteki
+        // görünüm sağlıyor.
+        List {
                 Group {
                     virdKarti
 
@@ -104,7 +105,6 @@ struct GunGorunum: View {
                 }
             }
             .onAppear { secilenGun = GunZikirleri.bugun() }
-        }
     }
 
     /// Kaynağı âyet/hadise dayanan günler farklı simgeyle işaretlenir.
