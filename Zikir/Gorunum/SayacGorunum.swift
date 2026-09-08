@@ -7,6 +7,7 @@ struct SayacGorunum: View {
 
     @State private var seciciAcik = false
     @State private var sifirlaSorusu = false
+    @State private var zenAcik = false
 
     // Sürükleme durumu
     @State private var suruklemeTabani: CGFloat = 0
@@ -54,10 +55,24 @@ struct SayacGorunum: View {
                     .tint(depo.favoriler.contains(zikir.id) ? .yellow : tema.vurgu)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        zenAcik = true
+                        Haptik.paylasilan.secim()
+                    } label: {
+                        Image(systemName: "water.waves")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { AyarlarGorunum() } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
                 }
+            }
+            .fullScreenCover(isPresented: $zenAcik) {
+                ZenGorunum()
+                    .environmentObject(depo)
+                    .environment(\.tema, depo.ayarlar.tema)
+                    .preferredColorScheme(depo.ayarlar.tema.renkSemasi)
             }
             .sheet(isPresented: $seciciAcik) {
                 ZikirSeciciGorunum { secilen in
