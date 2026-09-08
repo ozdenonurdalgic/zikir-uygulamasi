@@ -53,6 +53,12 @@ struct KokGorunum: View {
                 // Motor arka planda durur; öne gelince yeniden kurulmazsa
                 // titreşim sessizce kaybolur.
                 Haptik.paylasilan.hazirla()
+                // Hatırlatmalar da burada tazelenir: kullanıcı iOS ayarlarından
+                // izni değiştirmiş olabilir ve bekleyen bildirimler eskimiş olabilir.
+                Task {
+                    await Hatirlatmalar.paylasilan.izniOku()
+                    Hatirlatmalar.paylasilan.yenidenKur(depo.hatirlaticilar) { depo.zikir($0)?.okunus }
+                }
             } else {
                 depo.acikOturumlariKapat()
                 depo.kaydetHemen()

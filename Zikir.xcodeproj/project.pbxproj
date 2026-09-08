@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		4F8B0A456DE3164388E8C210 /* HedeflerGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */; };
+		606C30190F4A1C70840EE8C0 /* HatirlaticilarGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49737E3BD4BF4AA3C6A156D8 /* HatirlaticilarGorunum.swift */; };
+		943A702B98584C5E9A3559BD /* Hatirlatmalar.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFFB54FC23C59E66DDB5FD69 /* Hatirlatmalar.swift */; };
+		0A3D8B95D4C8AF455C6352FC /* Hatirlatici.swift in Sources */ = {isa = PBXBuildFile; fileRef = 083F0AC2694E2C8C108C2631 /* Hatirlatici.swift */; };
 		F7098F608F9C8D4E57A4872D /* EsmaBilgi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5457F46D53092FDD647ABFE2 /* EsmaBilgi.swift */; };
 		C2D0031FFF300E6986EA00F5 /* Hedef.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F4147E4C5846E211FF5BAC /* Hedef.swift */; };
 		537F785CBBFF0D1C900FEB0A /* VirdlerGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 909903AC51E79FA1FA6ADB9B /* VirdlerGorunum.swift */; };
@@ -44,6 +47,9 @@
 
 /* Begin PBXFileReference section */
 		2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HedeflerGorunum.swift; sourceTree = "<group>"; };
+		49737E3BD4BF4AA3C6A156D8 /* HatirlaticilarGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HatirlaticilarGorunum.swift; sourceTree = "<group>"; };
+		DFFB54FC23C59E66DDB5FD69 /* Hatirlatmalar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hatirlatmalar.swift; sourceTree = "<group>"; };
+		083F0AC2694E2C8C108C2631 /* Hatirlatici.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hatirlatici.swift; sourceTree = "<group>"; };
 		5457F46D53092FDD647ABFE2 /* EsmaBilgi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EsmaBilgi.swift; sourceTree = "<group>"; };
 		E9F4147E4C5846E211FF5BAC /* Hedef.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hedef.swift; sourceTree = "<group>"; };
 		909903AC51E79FA1FA6ADB9B /* VirdlerGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirdlerGorunum.swift; sourceTree = "<group>"; };
@@ -111,6 +117,7 @@
 				12957E46CCD5DAD081435EC1 /* Vird.swift */,
 				5C28D27F4AD76E7E146B8E1E /* Tema.swift */,
 				31DBB76EBB78E7908F911787 /* Zikir.swift */,
+				083F0AC2694E2C8C108C2631 /* Hatirlatici.swift */,
 			);
 			path = Model;
 			sourceTree = "<group>";
@@ -147,6 +154,7 @@
 				532B93CF87A5C8E691808C78 /* ZenGorunum.swift */,
 				3E746210495D8DBAF3BE80C7 /* YeniZikirGorunum.swift */,
 				5300FF5D51201AE85FB460D8 /* ZikirListesiGorunum.swift */,
+				49737E3BD4BF4AA3C6A156D8 /* HatirlaticilarGorunum.swift */,
 			);
 			path = Gorunum;
 			sourceTree = "<group>";
@@ -158,6 +166,7 @@
 				12ED0574E3F31B6E4513D6E3 /* Ritim.swift */,
 				47BC15C09AD180D2ED9BFE31 /* Haptik.swift */,
 				1EB089C3731AC1DD81E18687 /* ZikirDepo.swift */,
+				DFFB54FC23C59E66DDB5FD69 /* Hatirlatmalar.swift */,
 			);
 			path = Depo;
 			sourceTree = "<group>";
@@ -248,6 +257,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				606C30190F4A1C70840EE8C0 /* HatirlaticilarGorunum.swift in Sources */,
+				943A702B98584C5E9A3559BD /* Hatirlatmalar.swift in Sources */,
+				0A3D8B95D4C8AF455C6352FC /* Hatirlatici.swift in Sources */,
 				F7098F608F9C8D4E57A4872D /* EsmaBilgi.swift in Sources */,
 				39BA6EC0D5076DD4813330E0 /* ZikirApp.swift in Sources */,
 				C014C45DC0B3BE968296BEB9 /* Haptik.swift in Sources */,

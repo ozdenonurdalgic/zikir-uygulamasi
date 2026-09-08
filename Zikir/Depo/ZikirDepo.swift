@@ -32,6 +32,7 @@ private struct DiskVerisi: Codable {
     /// "bu yedek ne zaman alınmış" diye gösterilir.
     var yedekTarihi: Date? = nil
     var hedefKlasorleri: [HedefKlasoru] = []
+    var hatirlaticilar: [Hatirlatici] = []
 }
 
 extension DiskVerisi {
@@ -60,6 +61,7 @@ extension DiskVerisi {
         virdTamamlananGunler = try kap.decodeIfPresent([String].self, forKey: .virdTamamlananGunler) ?? v.virdTamamlananGunler
         yedekTarihi = try kap.decodeIfPresent(Date.self, forKey: .yedekTarihi) ?? v.yedekTarihi
         hedefKlasorleri = try kap.decodeIfPresent([HedefKlasoru].self, forKey: .hedefKlasorleri) ?? v.hedefKlasorleri
+        hatirlaticilar = try kap.decodeIfPresent([Hatirlatici].self, forKey: .hatirlaticilar) ?? v.hatirlaticilar
     }
 }
 
@@ -79,6 +81,7 @@ final class ZikirDepo: ObservableObject {
     @Published private(set) var virdDurumu: VirdDurumu = .bos
     @Published private(set) var virdTamamlananGunler: Set<String> = []
     @Published private(set) var hedefKlasorleri: [HedefKlasoru] = []
+    @Published private(set) var hatirlaticilar: [Hatirlatici] = []
 
     @Published var ayarlar: Ayarlar = .varsayilan {
         didSet { if !yukleniyor, ayarlar != oldValue { kaydetGecikmeli() } }
@@ -608,6 +611,7 @@ final class ZikirDepo: ObservableObject {
         virdDurumu = disk.virdDurumu
         virdTamamlananGunler = Set(disk.virdTamamlananGunler.map(Self.virdAnahtari))
         hedefKlasorleri = disk.hedefKlasorleri
+        hatirlaticilar = disk.hatirlaticilar
     }
 
     /// Eski sürümde anahtar sade "yyyy-MM-dd" idi (tek vird vardı); artık
@@ -629,7 +633,8 @@ final class ZikirDepo: ObservableObject {
             ozelHedefler: ozelHedefler,
             virdDurumu: virdDurumu,
             virdTamamlananGunler: Array(virdTamamlananGunler),
-            hedefKlasorleri: hedefKlasorleri
+            hedefKlasorleri: hedefKlasorleri,
+            hatirlaticilar: hatirlaticilar
         )
     }
 
@@ -685,6 +690,28 @@ final class ZikirDepo: ObservableObject {
         guard let indeks = hedefKlasorleri.firstIndex(where: { $0.id == klasorID }) else { return }
         hedefKlasorleri[indeks].hedefler.remove(atOffsets: indeksler)
         kaydetGecikmeli()
+    }
+
+    // MARK: - Hatırlatıcılar
+
+    /// Bildirimlerin kendisini `Hatirlatmalar` servisi kurar; depo yalnızca
+    /// listeyi tutar ve diske yazar.
+    func hatirlaticiEkle(_ hatirlatici: Hatirlatici) {
+        hatirlaticilar.append(hatirlatici)
+        hatirlaticilar.sort { ($0.saat, $0.dakika) < ($1.saat, $1.dakika) }
+        kaydetHemen()
+    }
+
+    func hatirlaticiGuncelle(_ hatirlatici: Hatirlatici) {
+        guard let indeks = hatirlaticilar.firstIndex(where: { $0.id == hatirlatici.id }) else { return }
+        hatirlaticilar[indeks] = hatirlatici
+        hatirlaticilar.sort { ($0.saat, $0.dakika) < ($1.saat, $1.dakika) }
+        kaydetHemen()
+    }
+
+    func hatirlaticiSil(_ indeksler: IndexSet) {
+        hatirlaticilar.remove(atOffsets: indeksler)
+        kaydetHemen()
     }
 
     // MARK: - Yedekleme
@@ -794,6 +821,11 @@ final class ZikirDepo: ObservableObject {
                 hedefKlasorleri.append(gelen)
             }
         }
+
+        // Hatırlatıcılar: kimliğe göre eksik olanlar eklenir. Bu cihazdaki
+        // hatırlatmalar olduğu gibi kalır; bildirimler ekran açılınca yeniden kurulur.
+        let mevcutHatirlaticilar = Set(hatirlaticilar.map(\.id))
+        hatirlaticilar += disk.hatirlaticilar.filter { !mevcutHatirlaticilar.contains($0.id) }
 
         // Ayarlar, seçili zikir, günün virdleri ve bugünkü vird ilerlemesi bu
         // cihazınki kalır: birleştirme geçmişi kurtarmak içindir, tercihleri

@@ -24,6 +24,7 @@ struct AyarlarGorunum: View {
                 titresimBolumu
                 sesBolumu
                 gorunumBolumu
+                hatirlatmaBolumu
                 veriBolumu
                 hakkindaBolumu
         
@@ -399,6 +400,28 @@ struct AyarlarGorunum: View {
             Text("Görünüm")
         } footer: {
             Text(depo.ayarlar.tema.aciklama)
+        }
+    }
+
+    // MARK: - Hatırlatmalar
+
+    private var hatirlatmaBolumu: some View {
+        Section {
+            NavigationLink {
+                HatirlaticilarGorunum()
+            } label: {
+                HStack {
+                    Label("Hatırlatmalar", systemImage: "bell")
+                    Spacer()
+                    if !depo.hatirlaticilar.isEmpty {
+                        Text("\(depo.hatirlaticilar.filter(\.acik).count)")
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(tema.ikincilMetin)
+                    }
+                }
+            }
+        } footer: {
+            Text("Kendi seçtiğin saatlerde vird ya da zikir hatırlatması. Uygulamanın istediği tek izin budur; kurmazsan hiç sorulmaz.")
         }
     }
 

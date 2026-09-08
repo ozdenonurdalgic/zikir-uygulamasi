@@ -23,6 +23,7 @@ Beş sekme: Zikirmatik, Zikirler, Günün Virdi, Ebced, İstatistik.
 | Titreşim motoru | `Depo/Haptik.swift` | Bitti |
 | Kalıcılık | `Depo/ZikirDepo.swift` | Bitti (yedekleme yok) |
 | Esmâ detayları (âyet + gün) | `Veri/EsmaBilgi.swift` | Bitti |
+| Hatırlatmalar | `Depo/Hatirlatmalar.swift` | Bitti |
 
 Son turda eklenenler: zen modu ve su dalgaları, dalgalara bağlı sürekli
 titreşim, sürüklemede tekne izi, ses motorunda kip kümeleri + stereo + sekme,
@@ -190,11 +191,34 @@ veri hazır, yalnızca dosyaya eklenip ekrana konması gerekir.
 
 ---
 
-### 7. Kilit ekranı sayacı ve hatırlatıcılar
+### 7. Hatırlatıcılar — bitti (8 Eylül 2026) · kilit ekranı sayacı — açık
 
-- ActivityKit ile Live Activity: kilit ekranından sayaç ve vird ilerlemesi.
-- `UNUserNotificationCenter` ile kullanıcının kendi seçtiği saatlerde
-  hatırlatma (konum gerekmez, izin yükü hafif).
+**Hatırlatıcılar bitti.** Ayarlar → Hatırlatmalar. Her hatırlatma bir saat,
+gün kümesi (boş küme = her gün), tür (vird / hedefler / belirli bir zikir /
+serbest) ve isteğe bağlı kendi metnidir. `Model/Hatirlatici.swift`,
+`Depo/Hatirlatmalar.swift`, `Gorunum/HatirlaticilarGorunum.swift`.
+
+Bilerek böyle olan üç şey:
+
+1. **Metin sabittir.** iOS ileri tarihli bir bildirimin metnini
+   *zamanlanırken* alır, çalarken hesaplatmaz. "Günlük hedefine 40 kaldı"
+   yazılamaz — yazılsaydı bildirim çaldığında çoktan yanlış olurdu. Doğru
+   yolu ayrı bir bildirim servis uzantısı hedefi açmaktır, o da ayrı iş.
+2. **Vird bitince susmaz.** Tekrarlayan takvim tetikleyicisinin tek bir günü
+   atlanamıyor; "bugün bitirdiysen sus" için her gün yeniden kurmak gerekir,
+   uygulama o gün hiç açılmazsa o da yapılamaz.
+3. **64 sınırı.** iOS aynı anda en fazla 64 bekleyen bildirim tutar; her
+   hatırlatıcı seçili her gün için bir kayıt açar (her gün seçiliyse tek
+   kayıt). 60'ta duruluyor ve kurulamayan varsa ekranda söyleniyor.
+
+İzin yalnızca ilk hatırlatma kurulurken isteniyor; kurmayan hiç sorulmuyor.
+Bildirimler uygulama öne geldiğinde yeniden kuruluyor (izin iOS ayarlarından
+değişmiş olabilir).
+
+**Kilit ekranı sayacı (Live Activity) hâlâ açık.** ActivityKit ayrı bir
+widget uzantısı hedefi ister; bu proje `project.pbxproj`'u elle yazdığı için
+yeni bir hedefi elle eklemek riskli. Bunu Xcode'da "File → New → Target →
+Widget Extension" ile açmak, sonra kodu yazmak daha doğru.
 
 ---
 
@@ -272,5 +296,5 @@ Sekme sayısı beşi geçmesin diye **Ebced hesabı sekmeden alındı**, Zikirle
 ekranının araç çubuğuna kondu (iPhone'da altıncı sekme "Daha fazla"
 listesine düşüyor ve gömülü kalıyordu).
 
-Sırada: hedeflere bağlı hatırlatıcı ("günlük hedefin 40 kaldı" bildirimi),
-esmâ detay sayfaları, kilit ekranı sayacı, Apple Watch.
+Sırada: kilit ekranı sayacı, Apple Watch. (Hatırlatıcı ve esmâ detayları
+bitti; hedef bildiriminde sayı yazılamıyor — gerekçesi 7. maddede.)
