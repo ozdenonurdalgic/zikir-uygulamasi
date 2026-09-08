@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BDAD8F0AB7336FA4FAFC05F4 /* HakkindaGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11DE12494C45C156A1049547 /* HakkindaGorunum.swift */; };
 		89B05F455ABBFBA77048BE24 /* OtomatikGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 521F89E7335A931609C9F6BC /* OtomatikGorunum.swift */; };
 		70FB43B61FE5ECB05B4458CA /* Ritim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12ED0574E3F31B6E4513D6E3 /* Ritim.swift */; };
 		5D9FFDD4474F302B5535FB0F /* ZenGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 532B93CF87A5C8E691808C78 /* ZenGorunum.swift */; };
@@ -37,6 +38,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		11DE12494C45C156A1049547 /* HakkindaGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HakkindaGorunum.swift; sourceTree = "<group>"; };
 		521F89E7335A931609C9F6BC /* OtomatikGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OtomatikGorunum.swift; sourceTree = "<group>"; };
 		12ED0574E3F31B6E4513D6E3 /* Ritim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ritim.swift; sourceTree = "<group>"; };
 		532B93CF87A5C8E691808C78 /* ZenGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZenGorunum.swift; sourceTree = "<group>"; };
@@ -120,6 +122,7 @@
 				5AD8C46F5D57B16787275C49 /* AyarlarGorunum.swift */,
 				A94CEE9194855F6225FD5F35 /* Bilesenler.swift */,
 				F7BBF50E0B09CCD65AD93FD2 /* EbcedGorunum.swift */,
+				11DE12494C45C156A1049547 /* HakkindaGorunum.swift */,
 				96280051097434BC351F54A4 /* GunGorunum.swift */,
 				9C18F430EAA7020CF3AC742E /* IstatistikGorunum.swift */,
 				7B96E0E7A949E41CF2777108 /* KokGorunum.swift */,
@@ -239,6 +242,7 @@
 				765EA50620DC1E7AF0B2BBE9 /* Bilesenler.swift in Sources */,
 				897CA1DB7DF979F836AF96AD /* EbcedGorunum.swift in Sources */,
 				C517BF144252A5A29FB5766B /* GunGorunum.swift in Sources */,
+				BDAD8F0AB7336FA4FAFC05F4 /* HakkindaGorunum.swift in Sources */,
 				DCD535EB1FFE1AC0710DDB0D /* IstatistikGorunum.swift in Sources */,
 				AE0E92F7A40EC1A1C94466D9 /* KokGorunum.swift in Sources */,
 				B7A484CC189CDFFC683F28AD /* SayacGorunum.swift in Sources */,
@@ -330,7 +334,7 @@
 				DEVELOPMENT_TEAM = VS255B42JB;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Zikir;
+				INFOPLIST_KEY_CFBundleDisplayName = Tesbih;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -361,7 +365,7 @@
 				DEVELOPMENT_TEAM = VS255B42JB;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Zikir;
+				INFOPLIST_KEY_CFBundleDisplayName = Tesbih;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

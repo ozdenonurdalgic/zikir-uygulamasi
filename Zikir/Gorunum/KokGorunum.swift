@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sekmeler arası yönlendirme. Liste ekranından "Zikirmatikte aç" denince
+/// Sekmeler arası yönlendirme. Liste ekranından "Tesbihte aç" denince
 /// sekmenin değişebilmesi için paylaşılan küçük bir durum nesnesi.
 @MainActor
 final class Yonlendirme: ObservableObject {
@@ -17,7 +17,7 @@ struct KokGorunum: View {
     var body: some View {
         TabView(selection: $yonlendirme.sekme) {
             SayacGorunum()
-                .tabItem { Label("Zikirmatik", systemImage: "circle.circle") }
+                .tabItem { Label("Tesbih", systemImage: "circle.circle") }
                 .tag(Sekme.sayac)
 
             ZikirListesiGorunum()

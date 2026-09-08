@@ -118,7 +118,7 @@ struct ZikirListesiGorunum: View {
             Button {
                 depo.seciliZikirID = zikir.id
                 yonlendirme.sekme = .sayac
-            } label: { Label("Zikirmatikte aç", systemImage: "circle.circle") }
+            } label: { Label("Tesbihte aç", systemImage: "circle.circle") }
 
             Button {
                 depo.favoriDegistir(zikir)
@@ -266,7 +266,7 @@ struct ZikirDetayGorunum: View {
                             yonlendirme.sekme = .sayac
                             Haptik.paylasilan.secim()
                         } label: {
-                            Label("Zikirmatikte aç", systemImage: "circle.circle")
+                            Label("Tesbihte aç", systemImage: "circle.circle")
                         }
 
                         Button {

@@ -137,27 +137,34 @@ struct VirdGorunum: View {
             .animation(.easeOut(duration: 0.25), value: depo.virdIlerlemeOrani)
 
             if let adim {
-                if depo.ayarlar.arapcaGoster, !adim.arapca.isEmpty {
-                    ScrollView(.vertical, showsIndicators: false) {
-                        ArapcaMetin(metin: adim.arapca, boyut: arapcaBoyutu(adim.arapca))
+                // Arapça, okunuş ve anlam birlikte kayar: uzun adımlarda metin
+                // sayfadan taşıp halkayı aşağı itmesin.
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 8) {
+                        if depo.ayarlar.arapcaGoster, !adim.arapca.isEmpty {
+                            ArapcaMetin(metin: adim.arapca, boyut: arapcaBoyutu(adim.arapca))
+                                .padding(.horizontal, 20)
+                        }
+
+                        Text(adim.okunus)
+                            .font(.headline)
+                            .foregroundStyle(tema.metin)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 20)
+
+                        if depo.ayarlar.anlamGoster, !adim.anlam.isEmpty {
+                            Text(adim.anlam)
+                                .font(.footnote)
+                                .foregroundStyle(tema.ikincilMetin)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 28)
+                        }
                     }
-                    .frame(maxHeight: 120)
+                    .padding(.vertical, 2)
                 }
-
-                Text(adim.okunus)
-                    .font(.headline)
-                    .foregroundStyle(tema.metin)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 20)
-
-                if depo.ayarlar.anlamGoster, !adim.anlam.isEmpty {
-                    Text(adim.anlam)
-                        .font(.footnote)
-                        .foregroundStyle(tema.ikincilMetin)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 28)
-                }
+                .frame(maxHeight: 200)
 
                 KaynakEtiketi(kaynak: adim.kaynak)
             }

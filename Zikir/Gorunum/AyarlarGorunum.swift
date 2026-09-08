@@ -524,6 +524,12 @@ struct AyarlarGorunum: View {
 
     private var hakkindaBolumu: some View {
         Section {
+            NavigationLink {
+                HakkindaGorunum()
+            } label: {
+                Label("Tesbih hakkında", systemImage: "info.circle")
+            }
+
             LabeledContent("Zikir sayısı", value: "\(depo.tumZikirler.count)")
             LabeledContent("Esmâü'l-Hüsnâ", value: "\(EsmaulHusna.hepsi.count)")
             LabeledContent("Kendi zikirlerin", value: "\(depo.zikirler(kategori: .kendi).count)")

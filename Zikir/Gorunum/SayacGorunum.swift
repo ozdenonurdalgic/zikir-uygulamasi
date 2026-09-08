@@ -43,18 +43,9 @@ struct SayacGorunum: View {
                 altCubuk
             }
             .background(tema.zemin)
-            .navigationTitle("Zikirmatik")
+            .navigationTitle("Tesbih")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        depo.favoriDegistir(zikir)
-                        Haptik.paylasilan.secim()
-                    } label: {
-                        Image(systemName: depo.favoriler.contains(zikir.id) ? "star.fill" : "star")
-                    }
-                    .tint(depo.favoriler.contains(zikir.id) ? .yellow : tema.vurgu)
-                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         otomatikAcik = true
@@ -130,39 +121,68 @@ struct SayacGorunum: View {
 
     private var baslik: some View {
         VStack(spacing: 10) {
-            Button {
-                seciciAcik = true
-            } label: {
-                HStack(spacing: 5) {
-                    Text(zikir.baslik)
-                        .font(.headline)
-                        .lineLimit(1)
-                    Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.semibold))
+            HStack(spacing: 8) {
+                Button {
+                    depo.favoriDegistir(zikir)
+                    Haptik.paylasilan.secim()
+                } label: {
+                    Image(systemName: favoriMi ? "star.fill" : "star")
+                        .font(.subheadline)
+                        .foregroundStyle(favoriMi ? .yellow : tema.ucuncuMetin)
+                        .frame(width: 34, height: 34)
+                        .background(tema.kart, in: Circle())
                 }
-                .foregroundStyle(tema.metin)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .background(tema.kart, in: Capsule())
-            }
-            .buttonStyle(.plain)
+                .buttonStyle(.plain)
 
-            if depo.ayarlar.arapcaGoster, !zikir.arapca.isEmpty {
-                ScrollView(.vertical, showsIndicators: false) {
-                    ArapcaMetin(metin: zikir.arapca, boyut: arapcaBoyutu)
-                        .padding(.horizontal, 20)
+                Button {
+                    seciciAcik = true
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(zikir.baslik)
+                            .font(.headline)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.75)
+                            .multilineTextAlignment(.center)
+                        Image(systemName: "chevron.down")
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .foregroundStyle(tema.metin)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(tema.kart, in: Capsule())
                 }
-                .frame(maxHeight: 130)
+                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 14)
 
-            if depo.ayarlar.anlamGoster, !zikir.anlam.isEmpty {
-                Text(zikir.anlam)
-                    .font(.footnote)
-                    .foregroundStyle(tema.ikincilMetin)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .padding(.horizontal, 28)
+            // Arapça, okunuş ve anlam birlikte kayar: uzun zikirlerde metin
+            // sayfadan taşmak yerine kendi içinde kaydırılır, halka yerinde kalır.
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 8) {
+                    if depo.ayarlar.arapcaGoster, !zikir.arapca.isEmpty {
+                        ArapcaMetin(metin: zikir.arapca, boyut: arapcaBoyutu)
+                            .padding(.horizontal, 20)
+                    }
+
+                    Text(zikir.okunus)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(tema.metin)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 24)
+
+                    if depo.ayarlar.anlamGoster, !zikir.anlam.isEmpty {
+                        Text(zikir.anlam)
+                            .font(.footnote)
+                            .foregroundStyle(tema.ikincilMetin)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 28)
+                    }
+                }
+                .padding(.vertical, 2)
             }
+            .frame(maxHeight: 190)
 
             if !zikir.kaynak.isEmpty || !zikir.etiket.isEmpty {
                 HStack(spacing: 10) {
@@ -269,6 +289,8 @@ struct SayacGorunum: View {
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: hedefTamam)
     }
+
+    private var favoriMi: Bool { depo.favoriler.contains(zikir.id) }
 
     private var hedefTamam: Bool { zikir.hedef > 0 && sayi >= zikir.hedef }
 
