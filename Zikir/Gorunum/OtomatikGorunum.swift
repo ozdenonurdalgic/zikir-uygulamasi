@@ -7,6 +7,11 @@ import UIKit
 /// Zen ekranıyla aynı havayı taşır: sade zemin, her vuruşta ortadan yayılan su
 /// halkaları, görünürde düğme yok. Kontroller ekrana dokununca açılan bir
 /// panelde durur, çıkmak için basılı tutulur.
+///
+/// **İki kaynaktan biriyle çalışır** (zen ekranıyla aynı `ZenKaynagi`):
+/// `.zikir` seçili zikri kendi hedefine kadar sürer; `.vird` aktif virdin
+/// bulunulan adımını sürer, adım dolunca kendiliğinden bir sonrakine geçer ve
+/// yalnızca vird bitince durur.
 struct OtomatikGorunum: View {
     @Environment(\.tema) private var tema
     @Environment(\.dismiss) private var kapat
@@ -14,6 +19,12 @@ struct OtomatikGorunum: View {
     @EnvironmentObject private var depo: ZikirDepo
     @StateObject private var ritim = Ritim()
     @StateObject private var dalgalar = DalgaMotoru()
+
+    let kaynak: ZenKaynagi
+
+    init(kaynak: ZenKaynagi = .zikir) {
+        self.kaynak = kaynak
+    }
 
     private static let cikisSuresi: Double = 0.9
 
@@ -26,7 +37,29 @@ struct OtomatikGorunum: View {
     @State private var ipucuGoster = true
 
     private var zikir: Zikir { depo.seciliZikir }
-    private var sayi: Int { depo.sayac(zikir.id) }
+    private var adim: VirdAdimi? { depo.virdAdimi }
+
+    private var arapca: String {
+        kaynak == .vird ? (adim?.arapca ?? "") : zikir.arapca
+    }
+
+    private var okunus: String {
+        kaynak == .vird ? (adim?.okunus ?? "") : zikir.okunus
+    }
+
+    private var sayi: Int {
+        kaynak == .vird ? depo.virdDurumu.adimSayaci : depo.sayac(zikir.id)
+    }
+
+    private var hedef: Int {
+        kaynak == .vird ? (adim?.adet ?? 0) : zikir.hedef
+    }
+
+    /// Vird kaynağında hangi adımdayız — ekranda küçük bir sıra göstergesi.
+    private var adimSirasi: String? {
+        guard kaynak == .vird else { return nil }
+        return "adım \(depo.virdDurumu.adimIndeksi + 1)/\(depo.aktifVird.adimSayisi)"
+    }
 
     var body: some View {
         ZStack {
@@ -63,12 +96,13 @@ struct OtomatikGorunum: View {
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .onAppear {
+            if kaynak == .vird { depo.virdiHazirla() }
             Haptik.paylasilan.hazirla()
             TespihSesi.gerekirseHazirla(depo.ayarlar, zorla: depo.ayarlar.otomatikSes)
             UIApplication.shared.isIdleTimerDisabled = true
             // Kapanış yalnızca sınıfları yakalar; görünüm yakalansaydı ritim
             // ile görünüm birbirini tutar ve ikisi de serbest kalmazdı.
-            ritim.vurus = { [depo, dalgalar] in Self.vurusIsle(depo, dalgalar) }
+            ritim.vurus = { [depo, dalgalar, kaynak] in Self.vurusIsle(depo, dalgalar, kaynak) }
         }
         .onDisappear {
             ritim.durdur()
@@ -98,12 +132,12 @@ struct OtomatikGorunum: View {
             Spacer(minLength: 12)
 
             VStack(spacing: 16) {
-                if depo.ayarlar.arapcaGoster, !zikir.arapca.isEmpty {
-                    ArapcaMetin(metin: zikir.arapca, boyut: arapcaBoyutu)
+                if depo.ayarlar.arapcaGoster, !arapca.isEmpty {
+                    ArapcaMetin(metin: arapca, boyut: arapcaBoyutu)
                         .padding(.horizontal, 26)
                 }
 
-                Text(zikir.okunus)
+                Text(okunus)
                     .font(.title3)
                     .foregroundStyle(tema.metin.opacity(0.9))
                     .multilineTextAlignment(.center)
@@ -124,10 +158,16 @@ struct OtomatikGorunum: View {
                     .lineLimit(1)
                     .scaleEffect(nabiz)
 
-                if zikir.hedef > 0 {
-                    Text("hedef \(zikir.hedef)")
+                if hedef > 0 {
+                    Text("hedef \(hedef)")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(tema.ikincilMetin)
+                }
+
+                if let adimSirasi {
+                    Text(adimSirasi)
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(tema.ucuncuMetin)
                 }
 
                 if ritim.calisiyor {
@@ -145,7 +185,7 @@ struct OtomatikGorunum: View {
     }
 
     private var arapcaBoyutu: CGFloat {
-        switch zikir.arapca.count {
+        switch arapca.count {
         case 0...18:   return 40
         case 19...45:  return 30
         case 46...110: return 23
@@ -309,8 +349,25 @@ struct OtomatikGorunum: View {
     ///
     /// `static` olması bilerek: ritmin tuttuğu kapanış görünümü yakalamasın.
     @MainActor
-    private static func vurusIsle(_ depo: ZikirDepo, _ dalgalar: DalgaMotoru) -> Bool {
-        let sonuc = depo.artir(depo.seciliZikir)
+    /// Ritim motorunun her vuruşta çağırdığı işleyici. `false` dönerse ritim
+    /// durur.
+    ///
+    /// Vird kaynağında adım dolunca **durmaz**: bir sonraki adıma geçip devam
+    /// eder. Yalnızca virdin tamamı bitince durur. Zikir kaynağında ise hedefe
+    /// varınca durur — orada devam edecek bir sonraki adım yok.
+    private static func vurusIsle(_ depo: ZikirDepo, _ dalgalar: DalgaMotoru,
+                                  _ kaynak: ZenKaynagi) -> Bool {
+        let sonuc: VurusSonucu
+        switch kaynak {
+        case .zikir:
+            sonuc = depo.artir(depo.seciliZikir)
+        case .vird:
+            guard !depo.virdDurumu.tamamlandi,
+                  let adim = depo.virdAdimi,
+                  depo.virdDurumu.adimSayaci < adim.adet
+            else { return false }
+            sonuc = depo.virdArtir()
+        }
 
         if depo.ayarlar.otomatikSes {
             TespihSesi.paylasilan.cal()
@@ -330,7 +387,18 @@ struct OtomatikGorunum: View {
         case .hedef:  dalgalar.merkezdenEkle(guc: 2.3)
         }
 
-        return sonuc != .hedef
+        guard sonuc == .hedef else { return true }
+
+        switch kaynak {
+        case .zikir:
+            // Hedefe varıldı; sürecek başka adım yok.
+            return false
+        case .vird:
+            // Adım doldu: sonrakine geç ve sürmeye devam et. Son adımdıysa
+            // virdSonraki() virdi tamamlar, o zaman da dururuz.
+            depo.virdSonraki()
+            return !depo.virdDurumu.tamamlandi
+        }
     }
 
     private func baslatDurdur() {

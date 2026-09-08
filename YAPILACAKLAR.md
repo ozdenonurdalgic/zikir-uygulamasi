@@ -85,8 +85,13 @@ Yapılanlar:
 - Zamanlama `Timer` ile değil, her vuruşun vaktini bir öncekine ekleyen
   `DispatchSourceTimer` ile: kayma birikmiyor.
 
+Vird ekranıyla bütünleşme — bitti (8 Eylül 2026). Vird ekranının araç
+çubuğundaki metronom düğmesi `OtomatikGorunum(kaynak: .vird)` açar; zen
+ekranıyla aynı `ZenKaynagi` kullanılır. Adım dolunca ritim **durmaz**, bir
+sonraki adıma geçip sürer; yalnızca virdin tamamı bitince durur. Ekranda
+okunan adımın metni ve "adım 3/18" göstergesi durur.
+
 Kalanlar (isteğe bağlı):
-- Vird ekranıyla bütünleşme: adım bitince bir sonrakine geçip devam etmek.
 - Arka planda ses ile sürmek: `INFOPLIST_KEY_UIBackgroundModes = audio` ve
   `AVAudioSession` kategorisinin `.playback`e alınması gerekir. O zaman ses
   kilit ekranında sürer ama titreşim yine durur (CoreHaptics arka planda
@@ -278,8 +283,8 @@ Bitenler:
 - Uygulama adı **Tesbih**, Hakkında sayfası, metin taşmaları ve favori
   yıldızının yeri (bkz. önceki commitler).
 
-Sırada kalanlar: esmâ detay sayfaları, kilit ekranı sayacı ve hatırlatıcılar,
-Apple Watch. Otomatik zikrin virdlerle çalışması da hâlâ açık.
+Sırada kalanlar: kilit ekranı sayacı (Live Activity) ve Apple Watch.
+Esmâ detayları, hatırlatıcılar ve otomatik zikrin virdlerle çalışması bitti.
 
 ### Hedeflerim sekmesi — bitti (8 Eylül 2026)
 
