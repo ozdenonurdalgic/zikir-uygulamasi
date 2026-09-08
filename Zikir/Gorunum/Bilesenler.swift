@@ -183,3 +183,88 @@ struct IstatistikKutusu: View {
         .background(tema.kart, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
+
+// MARK: - İki eksenli pad (XY)
+
+/// Tek dokunuşla iki değeri aynı anda ayarlayan kare bir sürükleme alanı.
+/// `x` yatayda, `y` dikeyde 0…1 aralığında tutulur (yukarısı 1). Ses tasarımı
+/// ekranında perde × tokluk gibi iki eksenli parametreler için kullanılır;
+/// başka bir yerde de aynı amaçla kullanılabilir.
+struct XYPed: View {
+    @Environment(\.tema) private var tema
+
+    @Binding var x: Double
+    @Binding var y: Double
+
+    /// (sol, sağ) — x ekseni uçlarında gösterilecek kısa etiketler.
+    var xEtiketleri: (String, String) = ("", "")
+    /// (alt, üst) — y ekseni uçlarında gösterilecek kısa etiketler.
+    var yEtiketleri: (String, String) = ("", "")
+    var renk: Color? = nil
+    /// Sürükleme her güncellendiğinde çağrılır (önizleme sesi çalmak için).
+    var degisti: (() -> Void)? = nil
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack {
+                Text(yEtiketleri.1).font(.caption2).foregroundStyle(tema.ucuncuMetin)
+                Spacer()
+            }
+
+            GeometryReader { olcu in
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(tema.dolgu)
+
+                    Path { yol in
+                        yol.move(to: CGPoint(x: olcu.size.width / 2, y: 0))
+                        yol.addLine(to: CGPoint(x: olcu.size.width / 2, y: olcu.size.height))
+                        yol.move(to: CGPoint(x: 0, y: olcu.size.height / 2))
+                        yol.addLine(to: CGPoint(x: olcu.size.width, y: olcu.size.height / 2))
+                    }
+                    .stroke(tema.ucuncuMetin.opacity(0.3), lineWidth: 1)
+
+                    Circle()
+                        .fill(renk ?? tema.vurgu)
+                        .frame(width: 26, height: 26)
+                        .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
+                        .position(
+                            x: konum(x, olcu.size.width),
+                            y: olcu.size.height - konum(y, olcu.size.height)
+                        )
+                        .allowsHitTesting(false)
+                }
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { deger in
+                            x = oran(deger.location.x, olcu.size.width)
+                            y = 1 - oran(deger.location.y, olcu.size.height)
+                            degisti?()
+                        }
+                )
+            }
+            .frame(height: 170)
+
+            HStack {
+                Text(yEtiketleri.0).font(.caption2).foregroundStyle(tema.ucuncuMetin)
+                Spacer()
+            }
+
+            HStack {
+                Text(xEtiketleri.0).font(.caption2).foregroundStyle(tema.ucuncuMetin)
+                Spacer()
+                Text(xEtiketleri.1).font(.caption2).foregroundStyle(tema.ucuncuMetin)
+            }
+        }
+    }
+
+    private func oran(_ konum: CGFloat, _ boyut: CGFloat) -> Double {
+        guard boyut > 0 else { return 0 }
+        return min(1, max(0, Double(konum / boyut)))
+    }
+
+    private func konum(_ oran: Double, _ boyut: CGFloat) -> CGFloat {
+        CGFloat(min(1, max(0, oran))) * boyut
+    }
+}

@@ -172,6 +172,19 @@ struct Ayarlar: Codable, Equatable {
     /// Kapalıyken her dokunuş+kaydırma yalnızca bir sayar — varsayılan davranış.
     var suruklemeCoklu: Bool = false
 
+    // Ses (tespih tıklaması)
+    /// Her vuruşta sentezlenmiş bir "tık" sesi çalınsın mı. Titreşimden bağımsızdır,
+    /// ikisi aynı anda açık olabilir.
+    var sesAcik: Bool = false
+    /// Genel ses seviyesi (0…1).
+    var sesSeviyesi: Double = 0.75
+    /// Perde: 0 pes, 1 tiz.
+    var sesPerde: Double = 0.55
+    /// Tokluk: 0 kuru/tık, 1 dolgun/çınlayan.
+    var sesTokluk: Double = 0.40
+    /// Uzunluk: 0 çok kısa, 1 uzun çınlama.
+    var sesUzunluk: Double = 0.18
+
     // Titreşim
     var vurusTitresimi: TitresimSiddeti = .orta
     var dorukDeseni: DorukDeseni = .ciftVurus

@@ -77,6 +77,8 @@ struct SayacGorunum: View {
             }
             .onAppear {
                 Haptik.paylasilan.hazirla()
+                TespihSesi.paylasilan.hazirla()
+                TespihSesi.paylasilan.guncelle(SesParametreleri(ayarlar: depo.ayarlar))
                 UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
             }
             .onDisappear {
@@ -88,6 +90,9 @@ struct SayacGorunum: View {
             }
             .onChange(of: depo.ayarlar.dorukDeseni) { _, _ in
                 Haptik.paylasilan.hazirla()
+            }
+            .onChange(of: depo.ayarlar) { _, yeni in
+                TespihSesi.paylasilan.guncelle(SesParametreleri(ayarlar: yeni))
             }
         }
     }
@@ -401,6 +406,7 @@ struct SayacGorunum: View {
     private func ileri() {
         let sonuc = depo.artir(zikir)
         nabizAt()
+        if depo.ayarlar.sesAcik { TespihSesi.paylasilan.cal() }
 
         switch sonuc {
         case .normal:
@@ -421,6 +427,7 @@ struct SayacGorunum: View {
     private func geri() {
         guard depo.azalt(zikir) else { return }
         nabizAt(kucult: true)
+        if depo.ayarlar.sesAcik { TespihSesi.paylasilan.cal() }
         if depo.ayarlar.geriSayimTitresimi {
             Haptik.paylasilan.geriVurus(depo.ayarlar.vurusTitresimi)
         }

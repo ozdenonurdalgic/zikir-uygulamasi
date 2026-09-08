@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CE1867383ABEC8603471FF5F /* TespihSesi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 323B5A7FBF078B43CBA24CFD /* TespihSesi.swift */; };
 		DF74E6777A8B285CAE42D7AD /* VirdGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4CF9F7319CC317E410BAB36 /* VirdGorunum.swift */; };
 		CB72FA7B1FFFF6268CB9F271 /* Virdler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C43B27F52E7B6B92BD1477DD /* Virdler.swift */; };
 		093AA4789B1B0643261DD80E /* Vird.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12957E46CCD5DAD081435EC1 /* Vird.swift */; };
@@ -33,6 +34,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		323B5A7FBF078B43CBA24CFD /* TespihSesi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TespihSesi.swift; sourceTree = "<group>"; };
 		E4CF9F7319CC317E410BAB36 /* VirdGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirdGorunum.swift; sourceTree = "<group>"; };
 		C43B27F52E7B6B92BD1477DD /* Virdler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Virdler.swift; sourceTree = "<group>"; };
 		12957E46CCD5DAD081435EC1 /* Vird.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vird.swift; sourceTree = "<group>"; };
@@ -126,6 +128,7 @@
 		9EC7081D9A311825B9F2ABB0 /* Depo */ = {
 			isa = PBXGroup;
 			children = (
+				323B5A7FBF078B43CBA24CFD /* TespihSesi.swift */,
 				47BC15C09AD180D2ED9BFE31 /* Haptik.swift */,
 				1EB089C3731AC1DD81E18687 /* ZikirDepo.swift */,
 			);
@@ -220,6 +223,7 @@
 			files = (
 				39BA6EC0D5076DD4813330E0 /* ZikirApp.swift in Sources */,
 				C014C45DC0B3BE968296BEB9 /* Haptik.swift in Sources */,
+				CE1867383ABEC8603471FF5F /* TespihSesi.swift in Sources */,
 				FEC7FBBAADC950E9DFCB9990 /* ZikirDepo.swift in Sources */,
 				AD9F6A9AAA55EEBE8E9A4CC6 /* AyarlarGorunum.swift in Sources */,
 				765EA50620DC1E7AF0B2BBE9 /* Bilesenler.swift in Sources */,

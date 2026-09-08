@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 
 struct AyarlarGorunum: View {
     @Environment(\.tema) private var tema
@@ -6,12 +7,14 @@ struct AyarlarGorunum: View {
     @ObservedObject private var haptik = Haptik.paylasilan
     @State private var sifirlaSorusu = false
     @State private var istatistikSilSorusu = false
+    @State private var sonSesOnizleme = Date.distantPast
 
     var body: some View {
         Form {
             Group {
                 saymaBolumu
                 titresimBolumu
+                sesBolumu
                 gorunumBolumu
                 veriBolumu
                 hakkindaBolumu
@@ -93,6 +96,109 @@ struct AyarlarGorunum: View {
         } header: {
             Text("Zikir Çekme")
         }
+    }
+
+    // MARK: - Ses
+
+    private var sesBolumu: some View {
+        Section {
+            Toggle("Sesli tespih", isOn: $depo.ayarlar.sesAcik)
+                .onChange(of: depo.ayarlar.sesAcik) { _, acik in
+                    if acik {
+                        TespihSesi.paylasilan.hazirla()
+                        sesOnizlemesiTetikle(zorla: true)
+                    }
+                }
+
+            if depo.ayarlar.sesAcik {
+                XYPed(
+                    x: $depo.ayarlar.sesPerde,
+                    y: $depo.ayarlar.sesTokluk,
+                    xEtiketleri: ("pes", "tiz"),
+                    yEtiketleri: ("kuru / tık", "dolgun / çınlayan"),
+                    degisti: { sesOnizlemesiTetikle() }
+                )
+                .padding(.vertical, 4)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Ses seviyesi")
+                        Spacer()
+                        Text("%\(Int(depo.ayarlar.sesSeviyesi * 100))")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(tema.ikincilMetin)
+                    }
+                    Slider(value: $depo.ayarlar.sesSeviyesi, in: 0...1) { editing in
+                        if !editing { sesOnizlemesiTetikle(zorla: true) }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Uzunluk")
+                        Spacer()
+                        Text("%\(Int(depo.ayarlar.sesUzunluk * 100))")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(tema.ikincilMetin)
+                    }
+                    Slider(value: $depo.ayarlar.sesUzunluk, in: 0...1) { editing in
+                        if !editing { sesOnizlemesiTetikle(zorla: true) }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Hazır sesler")
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(SesOnAyari.hepsi) { onAyar in
+                                Button {
+                                    depo.ayarlar.sesPerde = onAyar.perde
+                                    depo.ayarlar.sesTokluk = onAyar.tokluk
+                                    depo.ayarlar.sesUzunluk = onAyar.uzunluk
+                                    sesOnizlemesiTetikle(zorla: true)
+                                    Haptik.paylasilan.secim()
+                                } label: {
+                                    VStack(spacing: 6) {
+                                        Image(systemName: onAyar.simge)
+                                            .font(.title3)
+                                            .foregroundStyle(tema.vurgu)
+                                            .frame(width: 44, height: 44)
+                                            .background(tema.dolgu, in: Circle())
+                                        Text(onAyar.isim)
+                                            .font(.caption2)
+                                            .foregroundStyle(tema.ikincilMetin)
+                                            .lineLimit(1)
+                                            .frame(width: 64)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+
+                Button {
+                    sesOnizlemesiTetikle(zorla: true)
+                } label: {
+                    Label("Sesi dene", systemImage: "speaker.wave.2")
+                }
+            }
+        } header: {
+            Text("Ses")
+        } footer: {
+            Text("Titreşimden bağımsızdır; ikisi birlikte açık kalabilir. Sessiz moddayken (kenar anahtarı) bu ses de kısılır.")
+        }
+    }
+
+    /// Pad sürüklenirken veya kaydırıcı bırakıldığında anlık önizleme çalar.
+    /// `zorla` verilmezse art arda gelen çağrılar kısılır (aksi hâlde pad
+    /// sürüklenirken saniyede onlarca ses üst üste biner).
+    private func sesOnizlemesiTetikle(zorla: Bool = false) {
+        let simdi = Date()
+        guard zorla || simdi.timeIntervalSince(sonSesOnizleme) > 0.09 else { return }
+        sonSesOnizleme = simdi
+        TespihSesi.paylasilan.onizle(SesParametreleri(ayarlar: depo.ayarlar))
     }
 
     // MARK: - Titreşim

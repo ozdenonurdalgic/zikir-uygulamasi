@@ -88,11 +88,16 @@ struct VirdGorunum: View {
         .onAppear {
             depo.virdiHazirla()
             Haptik.paylasilan.hazirla()
+            TespihSesi.paylasilan.hazirla()
+            TespihSesi.paylasilan.guncelle(SesParametreleri(ayarlar: depo.ayarlar))
             UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             depo.kaydetHemen()
+        }
+        .onChange(of: depo.ayarlar) { _, yeni in
+            TespihSesi.paylasilan.guncelle(SesParametreleri(ayarlar: yeni))
         }
     }
 
@@ -252,6 +257,14 @@ struct VirdGorunum: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(depo.virdDurumu.adimIndeksi == 0)
+
+                Picker("Sayma modu", selection: modBaglantisi) {
+                    ForEach(SaymaModu.allCases) { mod in
+                        Image(systemName: mod.simge).tag(mod)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 96)
 
                 Button {
                     depo.virdSonraki()
@@ -428,6 +441,13 @@ struct VirdGorunum: View {
         }
     }
 
+    private var modBaglantisi: Binding<SaymaModu> {
+        Binding(
+            get: { depo.ayarlar.saymaModu },
+            set: { depo.ayarlar.saymaModu = $0; Haptik.paylasilan.secim() }
+        )
+    }
+
     // MARK: - Hareketler
 
     private var suruklemeHareketi: some Gesture {
@@ -470,6 +490,7 @@ struct VirdGorunum: View {
         guard let adim, sayi < adim.adet else { return }
         let sonuc = depo.virdArtir()
         nabizAt()
+        if depo.ayarlar.sesAcik { TespihSesi.paylasilan.cal() }
         switch sonuc {
         case .normal:
             Haptik.paylasilan.vurus(depo.ayarlar.vurusTitresimi)
@@ -487,6 +508,7 @@ struct VirdGorunum: View {
     private func geri() {
         guard depo.virdAzalt() else { return }
         nabizAt(kucult: true)
+        if depo.ayarlar.sesAcik { TespihSesi.paylasilan.cal() }
         if depo.ayarlar.geriSayimTitresimi {
             Haptik.paylasilan.geriVurus(depo.ayarlar.vurusTitresimi)
         }
