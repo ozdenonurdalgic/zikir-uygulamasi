@@ -140,12 +140,20 @@ struct AyarlarGorunum: View {
             if depo.ayarlar.sesAcik {
                 // Hazır kayıtlar önce; sentez motoru en sonda ayrı bir seçenek
                 // olarak durur ve ayarları ancak o seçilince açılır.
+                // Gerçek kayıtlar önce — sentezler ve "kendi sesini kur"
+                // altlarında ayrı bölümlerde durur.
                 Picker("Ses", selection: $depo.ayarlar.vurusSesi) {
-                    ForEach(VurusSesi.hazirlar) { ses in
-                        Text(ses.baslik).tag(ses)
+                    Section("Kayıtlar") {
+                        ForEach(VurusSesi.kayitlar) { ses in
+                            Text(ses.baslik).tag(ses)
+                        }
                     }
-                    Divider()
-                    Text(VurusSesi.motor.baslik).tag(VurusSesi.motor)
+                    Section("Sentez") {
+                        ForEach(VurusSesi.sentezler) { ses in
+                            Text(ses.baslik).tag(ses)
+                        }
+                        Text(VurusSesi.motor.baslik).tag(VurusSesi.motor)
+                    }
                 }
                 .onChange(of: depo.ayarlar.vurusSesi) { _, _ in
                     StokSesCalar.gerekirseHazirla(depo.ayarlar, zorla: true)

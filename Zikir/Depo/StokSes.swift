@@ -12,6 +12,19 @@ import AVFoundation
 /// tanesinde kip sentezi + tanenin sekip ikinci kez değmesi).
 enum VurusSesi: String, Codable, CaseIterable, Identifiable {
     case kapali
+    // Gerçek kayıtlardan ayrılmış vuruşlar
+    case kayitTespih
+    case kayitTespih2
+    case kayitZippo
+    case kayitZippo2
+    case kayitCakmak
+    case kayitTas
+    case kayitTasKayma
+    case kayitDisli
+    case kayitDisli2
+    case kayitPop
+    case kayitPop2
+    // Sentezlenenler
     case tespih
     case oltu
     case zippo
@@ -28,8 +41,19 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
 
     var baslik: String {
         switch self {
-        case .kapali:     return "Kapalı"
-        case .tespih:     return "Tespih tanesi"
+        case .kapali:        return "Kapalı"
+        case .kayitTespih:   return "Tespih (kayıt)"
+        case .kayitTespih2:  return "Tespih (kayıt 2)"
+        case .kayitZippo:    return "Zippo (kayıt)"
+        case .kayitZippo2:   return "Zippo kapak (kayıt)"
+        case .kayitCakmak:   return "Çakmak (kayıt)"
+        case .kayitTas:      return "Taş (kayıt)"
+        case .kayitTasKayma: return "Taş kayması (kayıt)"
+        case .kayitDisli:    return "Dişli (kayıt)"
+        case .kayitDisli2:   return "Dişli 2 (kayıt)"
+        case .kayitPop:      return "Pop (kayıt)"
+        case .kayitPop2:     return "Pop 2 (kayıt)"
+        case .tespih:     return "Tespih tanesi (sentez)"
         case .oltu:       return "Oltu taşı"
         case .zippo:      return "Zippo"
         case .darbukaTek: return "Darbuka (tek)"
@@ -44,7 +68,18 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
 
     var aciklama: String {
         switch self {
-        case .kapali:     return "Vuruşlarda ses yok."
+        case .kapali:        return "Vuruşlarda ses yok."
+        case .kayitTespih,
+             .kayitTespih2:  return "Gerçek tespih kaydından ayrılmış tek tane."
+        case .kayitZippo:    return "Gerçek zippo kaydından; çelik kapak."
+        case .kayitZippo2:   return "Zippo kapağının kapanışı."
+        case .kayitCakmak:   return "Çakmak taşı; kısa ve kuru."
+        case .kayitTas:      return "Taş düşmesi kaydından tek darbe."
+        case .kayitTasKayma: return "Taşın taşa sürtmesi; biraz daha uzun."
+        case .kayitDisli,
+             .kayitDisli2:   return "Mekanik dişli tıkı; net ve kısa."
+        case .kayitPop,
+             .kayitPop2:     return "Yuvarlak, yumuşak pop."
         case .tespih:     return "Sıkıştırılmış tane; kısa, orta tiz."
         case .oltu:       return "Siyah kehribar; daha tok ve biraz uzun."
         case .zippo:      return "İnce çelik kapak; parlak ve çınlayan."
@@ -61,6 +96,17 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
     /// `Zikir/Sesler/` içindeki dosya adı. `motor` ve `kapali` için yok.
     var dosya: String? {
         switch self {
+        case .kayitTespih:   return "kayit_tespih"
+        case .kayitTespih2:  return "kayit_tespih2"
+        case .kayitZippo:    return "kayit_zippo"
+        case .kayitZippo2:   return "kayit_zippo2"
+        case .kayitCakmak:   return "kayit_cakmak"
+        case .kayitTas:      return "kayit_tas"
+        case .kayitTasKayma: return "kayit_tas_kayma"
+        case .kayitDisli:    return "kayit_disli"
+        case .kayitDisli2:   return "kayit_disli2"
+        case .kayitPop:      return "kayit_pop"
+        case .kayitPop2:     return "kayit_pop2"
         case .tespih:     return "tespih_tanesi"
         case .oltu:       return "oltu_tasi"
         case .zippo:      return "zippo"
@@ -74,8 +120,13 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// Ayarlarda hazır kayıtlar bir arada, motor en sonda görünsün.
-    static let hazirlar: [VurusSesi] = allCases.filter { $0.dosya != nil }
+    /// Gerçek kayıttan ayrılmış sesler mi, sentez mi.
+    var kayitMi: Bool { rawValue.hasPrefix("kayit") }
+
+    /// Ayarlarda önce kayıtlar, sonra sentezler; motor en sonda ayrı durur.
+    static let kayitlar: [VurusSesi] = allCases.filter { $0.dosya != nil && $0.kayitMi }
+    static let sentezler: [VurusSesi] = allCases.filter { $0.dosya != nil && !$0.kayitMi }
+    static let hazirlar: [VurusSesi] = kayitlar + sentezler
 }
 
 // MARK: - Arka plan sesi
@@ -84,6 +135,7 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
 enum ArkaSes: String, Codable, CaseIterable, Identifiable {
     case kapali
     case yagmur
+    case kus
 
     var id: String { rawValue }
 
@@ -91,6 +143,7 @@ enum ArkaSes: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .kapali: return "Kapalı"
         case .yagmur: return "Yağmur"
+        case .kus:    return "Kuş sesi"
         }
     }
 
@@ -98,6 +151,7 @@ enum ArkaSes: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .kapali: return nil
         case .yagmur: return "yagmur"
+        case .kus:    return "kus"
         }
     }
 }
