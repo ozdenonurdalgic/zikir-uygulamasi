@@ -303,3 +303,43 @@ listesine düşüyor ve gömülü kalıyordu).
 
 Sırada: kilit ekranı sayacı, Apple Watch. (Hatırlatıcı ve esmâ detayları
 bitti; hedef bildiriminde sayı yazılamıyor — gerekçesi 7. maddede.)
+
+---
+
+## 14 Eylül 2026 · ses ve metin turu
+
+Bitenler:
+
+**Kısa sureler.** Murattal okunuşu iki dakikanın altında kalan 27 sûre
+(`Veri/Sureler.swift`, yeni `.sure` kategorisi). Seçim elle yapılmadı: harf
+sayısı kullanıcının kendi `kuran_arapca.rds` dosyasından sayılıp Kur'ân'ın
+tamamı ~27 saat kabul edilerek süreye çevrildi (~3,35 harf/sn). Üretici:
+`arac/sure_uret.py`.
+
+**Tam okunuş ve meal.** `Zikir` modeline `okunusTam` ve `meal` alanları
+eklendi; üçü de kullanıcının kendi `tr.transliteration.txt` ve
+`tr.diyanet.txt` dosyalarından üretildi. Âyetü'l-Kürsî'nin eksik olan
+okunuşu böyle geldi.
+
+**ZikirMetni bileşeni** (`Gorunum/Bilesenler.swift`). Arapça + okunuş + meal
+tek `ScrollView` içinde, birlikte kayıyor. Sığmazsa önce punto üç metnin
+toplam uzunluğuna göre küçülüyor, yetmezse blok kaydırılıyor. Sayaç, vird,
+zen ve otomatik ekranların dördü de buna geçti.
+
+**Stok sesler** (`Depo/StokSes.swift`, `Zikir/Sesler/`). Dokuz vuruş sesi +
+yağmur. Sentez motoru artık listenin en altında "Kendi sesini kur" seçeneği;
+ayarları ancak o seçilince açılıyor. Sesler `arac/ses_uret.py` ile çevrimdışı
+üretildi: davullarda gerçek Bessel kip oranları + vuruş anındaki perde
+düşüşü, tel çalgılarda Karplus-Strong (kanunda üç telin akort farkı),
+tespihte kip sentezi + tanenin sekmesi.
+
+**Zen fon sesi.** Sol üstteki düğmeden seçilir, seviyesi oradan ayarlanır,
+ekrandan çıkınca susar.
+
+Sırada:
+- Bu turun tamamının **Android'e taşınması** (iOS'ta yapıldı, Android'de
+  henüz yok).
+- Ses dosyaları sentetiktir. Kullanıcı kendi tespihini kaydederse
+  `Zikir/Sesler/` içindeki dosyayı aynı adla değiştirmek yeterli — klasör
+  referansı olduğu için proje dosyasına dokunmak gerekmiyor.
+- Kilit ekranı sayacı ve Apple Watch: kullanıcı "gerek yok" dedi, kapandı.
