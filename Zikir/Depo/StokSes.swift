@@ -274,9 +274,22 @@ final class StokSesCalar {
 
     /// Sesler pakete **klasör referansı** olarak konuldu; böylece yeni bir ses
     /// eklemek için Xcode proje dosyasına dokunmak gerekmiyor.
+    ///
+    /// Kısa vuruşlar sıkıştırılmamış `.wav`: çözme gecikmesi olmasın, ilk
+    /// vuruş bile anında duyulsun. Uzun fon döngüleri `.m4a`: 5 MB yerine
+    /// 320 KB yer kaplıyorlar ve fonda birkaç milisaniyelik gecikme sorun değil.
+    private static let uzantilar = ["wav", "m4a"]
+
     private static func url(_ ad: String) -> URL? {
-        Bundle.main.url(forResource: ad, withExtension: "wav", subdirectory: "Sesler")
-            ?? Bundle.main.url(forResource: ad, withExtension: "wav")
+        for uzanti in uzantilar {
+            if let u = Bundle.main.url(forResource: ad, withExtension: uzanti, subdirectory: "Sesler") {
+                return u
+            }
+            if let u = Bundle.main.url(forResource: ad, withExtension: uzanti) {
+                return u
+            }
+        }
+        return nil
     }
 
     /// Ses dosyası pakette gerçekten var mı — ayarlarda uyarı göstermek için.
