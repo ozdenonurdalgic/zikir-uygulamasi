@@ -155,34 +155,15 @@ struct SayacGorunum: View {
             }
             .padding(.horizontal, 14)
 
-            // Arapça, okunuş ve anlam birlikte kayar: uzun zikirlerde metin
-            // sayfadan taşmak yerine kendi içinde kaydırılır, halka yerinde kalır.
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 8) {
-                    if depo.ayarlar.arapcaGoster, !zikir.arapca.isEmpty {
-                        ArapcaMetin(metin: zikir.arapca, boyut: arapcaBoyutu)
-                            .padding(.horizontal, 20)
-                    }
-
-                    Text(zikir.okunus)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(tema.metin)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 24)
-
-                    if depo.ayarlar.anlamGoster, !zikir.anlam.isEmpty {
-                        Text(zikir.anlam)
-                            .font(.footnote)
-                            .foregroundStyle(tema.ikincilMetin)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 28)
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-            .frame(maxHeight: 190)
+            // Arapça, okunuş ve meal tek blok hâlinde birlikte kayar.
+            ZikirMetni(
+                arapca: zikir.arapca,
+                okunus: zikir.gosterilecekOkunus,
+                meal: zikir.gosterilecekAnlam,
+                arapcaGoster: depo.ayarlar.arapcaGoster,
+                mealGoster: depo.ayarlar.anlamGoster,
+                enFazlaYukseklik: 200
+            )
 
             if !zikir.kaynak.isEmpty || !zikir.etiket.isEmpty {
                 HStack(spacing: 10) {

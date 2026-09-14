@@ -201,7 +201,9 @@ enum HazirZikirler {
             hedef: 1,
             kategori: .vakit,
             kaynak: "Bakara 2/255; Nesâî, Amelü'l-yevm 100",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            okunusTam: "allâhü lâ ilâhe illâ hû. elḥayyü-lḳayyûm. lâ te'ḫuẕühû sinetüv velâ nevm. lehû mâ fi-ssemâvâti vemâ fi-l'arḍ. men ẕe-lleẕî yeşfe`u `indehû illâ biiẕnih. ya`lemü mâ beyne eydîhim vemâ ḫalfehüm. velâ yüḥîṭûne bişey'im min `ilmihî illâ bimâ şâ'. vesi`a kürsiyyühü-ssemâvâti vel'arḍ. velâ yeûdühû ḥifżuhümâ. vehüve-l`aliyyü-l`ażîm.",
+            meal: "Allah, O'ndan başka tanrı olmayan, kendisini uyuklama ve uyku tutmayan, diri, her an yaratıklarını gözetip durandır. Göklerde olan ve yerde olan ancak O'nundur. O'nun izni olmadan katında şefaat edecek kimdir? Onların işlediklerini ve işleyeceklerini bilir, dilediğinden başka ilminden hiçbir şeyi kavrayamazlar. Hükümranlığı gökleri ve yeri kaplamıştır, onların gözetilmesi O'na ağır gelmez. O yücedir, büyüktür."
         ),
         Zikir(
             id: "vakit-ihlas",
@@ -211,7 +213,9 @@ enum HazirZikirler {
             hedef: 3,
             kategori: .vakit,
             kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            okunusTam: "ḳul hüve-llâhü eḥad. allâhu-ṣṣamed. lem yelid velem yûled. velem yekül lehû küfüven eḥad.",
+            meal: "De ki: O Allah bir tektir. Allah her şeyden müstağni ve her şey O'na muhtaçtır. O doğurmamış ve doğmamıştır. Hiçbir şey O'na denk değildir."
         ),
         Zikir(
             id: "vakit-felak",
@@ -221,7 +225,9 @@ enum HazirZikirler {
             hedef: 3,
             kategori: .vakit,
             kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            okunusTam: "ḳul e`ûẕü birabbi-lfeleḳ. min şerri mâ ḫaleḳ. vemin şerri gâsiḳin iẕâ veḳab. vemin şerri-nneffâŝâti fi-l`uḳad. vemin şerri ḥâsidin iẕâ ḥased.",
+            meal: "De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\""
         ),
         Zikir(
             id: "vakit-nas",
@@ -231,7 +237,9 @@ enum HazirZikirler {
             hedef: 3,
             kategori: .vakit,
             kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            okunusTam: "ḳul e`ûẕü birabbi-nnâs. meliki-nnâs. ilâhi-nnâs. min şerri-lvesvâsi-lḫannâs. elleẕî yüvesvisü fî ṣudûri-nnâs. mine-lcinneti vennâs.",
+            meal: "De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\""
         ),
         Zikir(
             id: "vakit-seyyidul-istigfar",
@@ -301,7 +309,9 @@ enum HazirZikirler {
             hedef: 1,
             kategori: .vakit,
             kaynak: "Bakara 2/285-286; Buhârî, Fedâilü'l-Kur'ân 10",
-            etiket: "Akşam"
+            etiket: "Akşam",
+            okunusTam: "âmene-rrasûlü bimâ ünzile ileyhi mir rabbihî velmü'minûn. küllün âmene billâhi vemelâiketihî vekütübihî verusülih. lâ nüferriḳu beyne eḥadim mir rusülih. veḳâlû semi`nâ veeṭa`nâ gufrâneke rabbenâ veileyke-lmeṣîr. lâ yükellifü-llâhü nefsen illâ vus`ahâ. lehâ mâ kesebet ve`aleyhâ me-ktesebet. rabbenâ lâ tüâḫiẕnâ in nesînâ ev aḫṭa'nâ. rabbenâ velâ taḥmil `aleynâ iṣran kemâ ḥameltehû `ale-lleẕîne min ḳablinâ. rabbenâ velâ tüḥammilnâ mâ lâ ṭâḳate lenâ bih. va`fü `annâ. vagfir lenâ. verḥamnâ. ente mevlânâ fenṣurnâ `ale-lḳavmi-lkâfirîn.",
+            meal: "Peygamber ve inananlar, ona Rabb'inden indirilene inandı. Hepsi Allah'a, meleklerine, kitaplarına, peygamberlerine inandı. \"Peygamberleri arasından hiçbirini ayırdetmeyiz, işittik, itaat ettik, Rabbimiz! Affını dileriz, dönüş Sanadır\" dediler. Allah kişiye ancak gücünün yeteceği kadar yükler; kazandığı iyilik lehine, ettiği kötülük de aleyhinedir. Rabbimiz! Eğer unutacak veya yanılacak olursak bizi sorumlu tutma. Rabbimiz bizden öncekilere yüklediğin gibi, bize de ağır yük yükleme. Rabbimiz! Bize gücümüzün yetmeyeceği şeyi taşıtma, bizi affet, bizi bağışla, bize acı. Sen Mevlamızsın, kafirlere karşı bize yardım et."
         ),
         Zikir(
             id: "vakit-asbahna",
@@ -346,7 +356,7 @@ enum HazirZikirler {
     ]
 
     /// Yerleşik (silinemeyen) zikirlerin tamamı.
-    static let hepsi: [Zikir] = temel + EsmaulHusna.hepsi + vakit + Virdler.zikirler
+    static let hepsi: [Zikir] = temel + EsmaulHusna.hepsi + vakit + Sureler.hepsi + Virdler.zikirler
 
     static func bul(_ id: String) -> Zikir? { hepsi.first { $0.id == id } }
 }

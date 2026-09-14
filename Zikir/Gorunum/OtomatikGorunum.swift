@@ -43,8 +43,12 @@ struct OtomatikGorunum: View {
         kaynak == .vird ? (adim?.arapca ?? "") : zikir.arapca
     }
 
+    private var adimZikri: Zikir? { adim?.zikirID.flatMap { depo.zikir($0) } }
+
     private var okunus: String {
-        kaynak == .vird ? (adim?.okunus ?? "") : zikir.okunus
+        guard kaynak == .vird else { return zikir.gosterilecekOkunus }
+        if let tam = adimZikri?.okunusTam, !tam.isEmpty { return tam }
+        return adim?.okunus ?? ""
     }
 
     private var sayi: Int {
@@ -131,19 +135,15 @@ struct OtomatikGorunum: View {
         VStack(spacing: 0) {
             Spacer(minLength: 12)
 
-            VStack(spacing: 16) {
-                if depo.ayarlar.arapcaGoster, !arapca.isEmpty {
-                    ArapcaMetin(metin: arapca, boyut: arapcaBoyutu)
-                        .padding(.horizontal, 26)
-                }
-
-                Text(okunus)
-                    .font(.title3)
-                    .foregroundStyle(tema.metin.opacity(0.9))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 30)
-            }
+            ZikirMetni(
+                arapca: arapca,
+                okunus: okunus,
+                meal: kaynak == .vird ? (adimZikri?.meal ?? "") : zikir.gosterilecekAnlam,
+                arapcaGoster: depo.ayarlar.arapcaGoster,
+                mealGoster: depo.ayarlar.anlamGoster,
+                enFazlaYukseklik: 260,
+                iriOkunus: true
+            )
 
             Spacer(minLength: 20)
 

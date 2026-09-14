@@ -6,6 +6,7 @@ enum ZikirKategori: String, Codable, CaseIterable, Identifiable, Hashable {
     case temel
     case esma
     case vakit
+    case sure
     case kendi
 
     var id: String { rawValue }
@@ -15,6 +16,7 @@ enum ZikirKategori: String, Codable, CaseIterable, Identifiable, Hashable {
         case .temel: return "Temel Zikirler"
         case .esma:  return "Esmâü'l-Hüsnâ"
         case .vakit: return "Sabah – Akşam"
+        case .sure:  return "Kısa Sureler"
         case .kendi: return "Kendi Zikirlerim"
         }
     }
@@ -24,6 +26,7 @@ enum ZikirKategori: String, Codable, CaseIterable, Identifiable, Hashable {
         case .temel: return "Temel"
         case .esma:  return "Esmâ"
         case .vakit: return "Vakit"
+        case .sure:  return "Sure"
         case .kendi: return "Kendim"
         }
     }
@@ -33,6 +36,7 @@ enum ZikirKategori: String, Codable, CaseIterable, Identifiable, Hashable {
         case .temel: return "circle.hexagongrid"
         case .esma:  return "sparkles"
         case .vakit: return "sun.horizon"
+        case .sure:  return "book"
         case .kendi: return "square.and.pencil"
         }
     }
@@ -59,6 +63,12 @@ struct Zikir: Identifiable, Codable, Hashable {
     var kullaniciZikri: Bool
     /// Kısa serbest etiket: "Sabah & Akşam", "Namaz tesbihatı", "Secde tesbihi" gibi.
     var etiket: String
+    /// Metnin tamamının Türkçe okunuşu. `okunus` listelerde görünen kısa addır
+    /// ("Âyetü'l-Kürsî"); bu ise baştan sona okunuştur. Boşsa gösterilmez.
+    var okunusTam: String = ""
+    /// Metnin tam meali. `anlam` kısa açıklamadır; bu meâlin kendisidir.
+    var meal: String = ""
+
 
     init(
         id: String,
@@ -70,7 +80,9 @@ struct Zikir: Identifiable, Codable, Hashable {
         kaynak: String = "",
         etiket: String = "",
         esmaSirasi: Int? = nil,
-        kullaniciZikri: Bool = false
+        kullaniciZikri: Bool = false,
+        okunusTam: String = "",
+        meal: String = ""
     ) {
         self.id = id
         self.arapca = arapca
@@ -82,6 +94,8 @@ struct Zikir: Identifiable, Codable, Hashable {
         self.etiket = etiket
         self.esmaSirasi = esmaSirasi
         self.kullaniciZikri = kullaniciZikri
+        self.okunusTam = okunusTam
+        self.meal = meal
     }
 
     /// Harf-i tarifsiz kök üzerinden ebced-i kebîr değeri.
@@ -143,4 +157,43 @@ struct GunVirdi: Identifiable, Codable, Hashable {
                             5: "Perşembe", 6: "Cuma", 7: "Cumartesi"]
 
     var gunAdi: String { GunVirdi.gunAdlari[gun] ?? "" }
+}
+
+// MARK: - Eski kayıtlarla uyum
+
+extension Zikir {
+
+    /// Hoşgörülü çözümleme — bkz. `Ayarlar.init(from:)`, aynı gerekçe.
+    ///
+    /// `Zikir` kullanıcının kendi zikirleriyle birlikte diske yazılıyor. Swift'in
+    /// ürettiği çözümleyici, JSON'da bulunmayan bir alan için varsayılanı
+    /// kullanmaz; hata fırlatır. Modele yeni bir alan eklendiği anda (`okunusTam`,
+    /// `meal` gibi) eski kayıttaki zikirler çözümlenemez, `[Zikir]` çözümlemesi
+    /// patlar, onunla birlikte bütün kayıt okunamaz hâle gelir ve kullanıcının
+    /// sayaçları, istatistikleri, kendi zikirleri varsayılanlara döner.
+    ///
+    /// **Zikir'e yeni bir alan eklerken buraya da bir satır ekle.**
+    init(from decoder: Decoder) throws {
+        let kap = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try kap.decode(String.self, forKey: .id),
+            arapca: try kap.decodeIfPresent(String.self, forKey: .arapca) ?? "",
+            okunus: try kap.decodeIfPresent(String.self, forKey: .okunus) ?? "",
+            anlam: try kap.decodeIfPresent(String.self, forKey: .anlam) ?? "",
+            hedef: try kap.decodeIfPresent(Int.self, forKey: .hedef) ?? 0,
+            kategori: try kap.decodeIfPresent(ZikirKategori.self, forKey: .kategori) ?? .kendi,
+            kaynak: try kap.decodeIfPresent(String.self, forKey: .kaynak) ?? "",
+            etiket: try kap.decodeIfPresent(String.self, forKey: .etiket) ?? "",
+            esmaSirasi: try kap.decodeIfPresent(Int.self, forKey: .esmaSirasi),
+            kullaniciZikri: try kap.decodeIfPresent(Bool.self, forKey: .kullaniciZikri) ?? false,
+            okunusTam: try kap.decodeIfPresent(String.self, forKey: .okunusTam) ?? "",
+            meal: try kap.decodeIfPresent(String.self, forKey: .meal) ?? ""
+        )
+    }
+
+    /// Ekranda gösterilecek okunuş: tam okunuş varsa o, yoksa kısa ad.
+    var gosterilecekOkunus: String { okunusTam.isEmpty ? okunus : okunusTam }
+
+    /// Ekranda gösterilecek anlam: meal varsa o, yoksa kısa anlam.
+    var gosterilecekAnlam: String { meal.isEmpty ? anlam : meal }
 }

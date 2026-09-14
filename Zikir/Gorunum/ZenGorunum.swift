@@ -55,12 +55,20 @@ struct ZenGorunum: View {
         kaynak == .vird ? (adim?.arapca ?? "") : zikir.arapca
     }
 
+    /// Vird adımının bağlı olduğu zikir: sûre adımlarında tam okunuş ve meal
+    /// oradan gelir, adımın kendi metni kısa addır.
+    private var adimZikri: Zikir? { adim?.zikirID.flatMap { depo.zikir($0) } }
+
     private var okunus: String {
-        kaynak == .vird ? (adim?.okunus ?? "") : zikir.okunus
+        guard kaynak == .vird else { return zikir.gosterilecekOkunus }
+        if let tam = adimZikri?.okunusTam, !tam.isEmpty { return tam }
+        return adim?.okunus ?? ""
     }
 
     private var anlam: String {
-        kaynak == .vird ? (adim?.anlam ?? "") : zikir.anlam
+        guard kaynak == .vird else { return zikir.gosterilecekAnlam }
+        if let m = adimZikri?.meal, !m.isEmpty { return m }
+        return adim?.anlam ?? ""
     }
 
     private var sayi: Int {
@@ -132,30 +140,15 @@ struct ZenGorunum: View {
 
             Spacer(minLength: 12)
 
-            VStack(spacing: 18) {
-                if !arapca.isEmpty {
-                    ArapcaMetin(metin: arapca, boyut: arapcaBoyutu)
-                        .padding(.horizontal, 26)
-                }
-
-                if !okunus.isEmpty {
-                    Text(okunus)
-                        .font(.title3)
-                        .foregroundStyle(tema.metin.opacity(0.9))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 30)
-                }
-
-                if !anlam.isEmpty {
-                    Text(anlam)
-                        .font(.footnote)
-                        .foregroundStyle(tema.ikincilMetin)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 36)
-                }
-            }
+            ZikirMetni(
+                arapca: arapca,
+                okunus: okunus,
+                meal: anlam,
+                arapcaGoster: depo.ayarlar.arapcaGoster,
+                mealGoster: depo.ayarlar.anlamGoster,
+                enFazlaYukseklik: 320,
+                iriOkunus: true
+            )
 
             Spacer(minLength: 24)
 

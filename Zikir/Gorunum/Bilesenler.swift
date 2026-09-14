@@ -289,3 +289,99 @@ struct PaylasimSayfasi: UIViewControllerRepresentable {
 
     func updateUIViewController(_ denetleyici: UIActivityViewController, context: Context) {}
 }
+
+// MARK: - Zikir metni (Arapça + okunuş + meal)
+
+/// Bir zikrin üç metnini **tek blok** hâlinde gösterir: Arapça, Türkçe okunuş
+/// ve meal birlikte kayar, ayrı ayrı değil.
+///
+/// ## Neden tek kaydırma alanı
+///
+/// Üçü ayrı kaydırılsaydı okunan âyetin Arapçası ile meâli birbirinden
+/// kopardı. Burada hepsi aynı `ScrollView` içinde durur; parmak nereye
+/// değerse değsin üçü birden hareket eder.
+///
+/// ## Sığmayınca ne olur
+///
+/// Önce **yazı küçülür**: punto, üç metnin toplam uzunluğuna göre kademeli
+/// olarak düşer (kısa bir esmâ iri, uzun bir sûre küçük görünür). Bu da
+/// yetmezse blok kendi içinde kaydırılır — dışarıdaki sayaç halkası, düğmeler
+/// ve ilerleme çubuğu yerinde kalır.
+struct ZikirMetni: View {
+    @Environment(\.tema) private var tema
+
+    let arapca: String
+    let okunus: String
+    let meal: String
+
+    var arapcaGoster: Bool = true
+    var mealGoster: Bool = true
+    /// Bloğun kaplayabileceği en fazla yükseklik. Aşarsa kaydırılır.
+    var enFazlaYukseklik: CGFloat = 190
+    /// Zen ekranı gibi sade yerlerde okunuş daha iri durur.
+    var iriOkunus: Bool = false
+
+    /// Punto hesabında kullanılan toplam uzunluk.
+    private var uzunluk: Int {
+        (arapcaGoster ? arapca.count : 0) + okunus.count + (mealGoster ? meal.count : 0)
+    }
+
+    private var arapcaBoyutu: CGFloat {
+        switch arapca.count {
+        case 0...18:    return iriOkunus ? 40 : 34
+        case 19...45:   return iriOkunus ? 30 : 27
+        case 46...110:  return 22
+        case 111...260: return 19
+        default:        return 17
+        }
+    }
+
+    private var okunusFontu: Font {
+        switch uzunluk {
+        case 0...120:   return iriOkunus ? .title3 : .subheadline.weight(.medium)
+        case 121...400: return iriOkunus ? .body : .subheadline
+        case 401...900: return .footnote
+        default:        return .caption
+        }
+    }
+
+    private var mealFontu: Font {
+        switch uzunluk {
+        case 0...400:   return .footnote
+        case 401...900: return .caption
+        default:        return .caption2
+        }
+    }
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: iriOkunus ? 16 : 8) {
+                if arapcaGoster, !arapca.isEmpty {
+                    ArapcaMetin(metin: arapca, boyut: arapcaBoyutu)
+                        .padding(.horizontal, 20)
+                }
+
+                if !okunus.isEmpty {
+                    Text(okunus)
+                        .font(okunusFontu)
+                        .foregroundStyle(tema.metin)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 24)
+                }
+
+                if mealGoster, !meal.isEmpty {
+                    Text(meal)
+                        .font(mealFontu)
+                        .foregroundStyle(tema.ikincilMetin)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 28)
+                }
+            }
+            .padding(.vertical, 2)
+            .frame(maxWidth: .infinity)
+        }
+        .frame(maxHeight: enFazlaYukseklik)
+    }
+}

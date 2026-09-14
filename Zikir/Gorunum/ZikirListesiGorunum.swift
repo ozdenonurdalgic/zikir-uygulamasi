@@ -242,6 +242,24 @@ struct ZikirDetayGorunum: View {
                         .padding(.vertical, 10)
                     }
 
+                    if !zikir.okunusTam.isEmpty {
+                        Section("Okunuş") {
+                            Text(zikir.okunusTam)
+                                .font(.callout)
+                                .foregroundStyle(tema.metin)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
+                    if !zikir.meal.isEmpty {
+                        Section("Meal") {
+                            Text(zikir.meal)
+                                .font(.callout)
+                                .foregroundStyle(tema.metin)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
                     Section("Ebced") {
                         LabeledContent("Ebced-i kebîr", value: "\(zikir.ebced)")
                         LabeledContent("Ebced-i sagîr", value: "\(zikir.ebcedSagir)")

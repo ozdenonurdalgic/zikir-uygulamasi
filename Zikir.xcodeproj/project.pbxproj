@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4F8B0A456DE3164388E8C210 /* HedeflerGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */; };
+		51E97D456FDC6FBCB51831E7 /* Sureler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CFC06618425A94ADB73C523 /* Sureler.swift */; };
 		606C30190F4A1C70840EE8C0 /* HatirlaticilarGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49737E3BD4BF4AA3C6A156D8 /* HatirlaticilarGorunum.swift */; };
 		943A702B98584C5E9A3559BD /* Hatirlatmalar.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFFB54FC23C59E66DDB5FD69 /* Hatirlatmalar.swift */; };
 		0A3D8B95D4C8AF455C6352FC /* Hatirlatici.swift in Sources */ = {isa = PBXBuildFile; fileRef = 083F0AC2694E2C8C108C2631 /* Hatirlatici.swift */; };
@@ -47,6 +48,7 @@
 
 /* Begin PBXFileReference section */
 		2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HedeflerGorunum.swift; sourceTree = "<group>"; };
+		9CFC06618425A94ADB73C523 /* Sureler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sureler.swift; sourceTree = "<group>"; };
 		49737E3BD4BF4AA3C6A156D8 /* HatirlaticilarGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HatirlaticilarGorunum.swift; sourceTree = "<group>"; };
 		DFFB54FC23C59E66DDB5FD69 /* Hatirlatmalar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hatirlatmalar.swift; sourceTree = "<group>"; };
 		083F0AC2694E2C8C108C2631 /* Hatirlatici.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hatirlatici.swift; sourceTree = "<group>"; };
@@ -104,6 +106,7 @@
 				C43B27F52E7B6B92BD1477DD /* Virdler.swift */,
 				8CCF6429A7B0091DBF569D4A /* HazirZikirler.swift */,
 				5457F46D53092FDD647ABFE2 /* EsmaBilgi.swift */,
+				9CFC06618425A94ADB73C523 /* Sureler.swift */,
 			);
 			path = Veri;
 			sourceTree = "<group>";
@@ -257,6 +260,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				51E97D456FDC6FBCB51831E7 /* Sureler.swift in Sources */,
 				606C30190F4A1C70840EE8C0 /* HatirlaticilarGorunum.swift in Sources */,
 				943A702B98584C5E9A3559BD /* Hatirlatmalar.swift in Sources */,
 				0A3D8B95D4C8AF455C6352FC /* Hatirlatici.swift in Sources */,

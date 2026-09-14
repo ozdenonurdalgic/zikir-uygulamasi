@@ -25,6 +25,25 @@ struct VirdGorunum: View {
     private var sayi: Int { depo.virdDurumu.adimSayaci }
     private var bolum: VirdBolumu? { vird.bolum(adimIndeksi: depo.virdDurumu.adimIndeksi) }
 
+    /// Adımın bağlı olduğu zikir (varsa). Sûre adımlarında tam okunuş ve meal
+    /// oradan gelir; vird adımının kendi metni kısa addır.
+    private var adimZikri: Zikir? { adim?.zikirID.flatMap { depo.zikir($0) } }
+
+    private var adimOkunus: String {
+        if let tam = adimZikri?.okunusTam, !tam.isEmpty { return tam }
+        return adim?.okunus ?? ""
+    }
+
+    private var adimMeal: String {
+        if let m = adimZikri?.meal, !m.isEmpty { return m }
+        return adim?.anlam ?? ""
+    }
+
+    /// Virde başlanmış mı — ilk adımın ilk zikri çekildiği andan itibaren.
+    private var basladi: Bool {
+        depo.virdDurumu.adimIndeksi > 0 || depo.virdDurumu.adimSayaci > 0
+    }
+
     private var adimTamam: Bool { sayi >= (adim?.adet ?? 0) }
     private var sonAdimMi: Bool { depo.virdDurumu.adimIndeksi >= vird.adimSayisi - 1 }
 
@@ -149,6 +168,21 @@ struct VirdGorunum: View {
                 Text("adım \(depo.virdDurumu.adimIndeksi + 1)/\(vird.adimSayisi)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(tema.ucuncuMetin)
+
+                // Vird başlar başlamaz görünür: menüyü açmadan baştan alınabilsin.
+                // İlerleme yokken gizli durur, çünkü başta basacak bir şey yok.
+                if basladi {
+                    Button {
+                        sifirlaSorusu = true
+                    } label: {
+                        Label("Baştan", systemImage: "arrow.counterclockwise")
+                            .font(.caption2.weight(.medium))
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .tint(tema.ikincilMetin)
+                }
             }
 
             // genel ilerleme
@@ -164,34 +198,15 @@ struct VirdGorunum: View {
             .animation(.easeOut(duration: 0.25), value: depo.virdIlerlemeOrani)
 
             if let adim {
-                // Arapça, okunuş ve anlam birlikte kayar: uzun adımlarda metin
-                // sayfadan taşıp halkayı aşağı itmesin.
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(spacing: 8) {
-                        if depo.ayarlar.arapcaGoster, !adim.arapca.isEmpty {
-                            ArapcaMetin(metin: adim.arapca, boyut: arapcaBoyutu(adim.arapca))
-                                .padding(.horizontal, 20)
-                        }
-
-                        Text(adim.okunus)
-                            .font(.headline)
-                            .foregroundStyle(tema.metin)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 20)
-
-                        if depo.ayarlar.anlamGoster, !adim.anlam.isEmpty {
-                            Text(adim.anlam)
-                                .font(.footnote)
-                                .foregroundStyle(tema.ikincilMetin)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.horizontal, 28)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-                .frame(maxHeight: 200)
+                // Arapça, okunuş ve meal tek blok hâlinde birlikte kayar.
+                ZikirMetni(
+                    arapca: adim.arapca,
+                    okunus: adimOkunus,
+                    meal: adimMeal,
+                    arapcaGoster: depo.ayarlar.arapcaGoster,
+                    mealGoster: depo.ayarlar.anlamGoster,
+                    enFazlaYukseklik: 210
+                )
 
                 KaynakEtiketi(kaynak: adim.kaynak)
             }
