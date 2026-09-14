@@ -1,0 +1,272 @@
+import AVFoundation
+
+// MARK: - Vuruş sesi
+
+/// Zikir çekerken duyulan ses.
+///
+/// Sekizi hazır kayıt, sonuncusu (`motor`) uygulamanın kendi sentezlediği tık.
+/// Kayıtlar `arac/ses_uret.py` ile çevrimdışı üretildi: gerçek zamanlı motorun
+/// aksine orada hesap bütçesi yok, her ses fizikî modeline göre ayrıntılı
+/// hesaplanabiliyor (davullarda dairesel membranın Bessel kip oranları ve
+/// vuruş anındaki perde düşüşü, tel çalgılarda Karplus-Strong, tespih
+/// tanesinde kip sentezi + tanenin sekip ikinci kez değmesi).
+enum VurusSesi: String, Codable, CaseIterable, Identifiable {
+    case kapali
+    case tespih
+    case oltu
+    case zippo
+    case darbukaTek
+    case darbukaDum
+    case bendir
+    case davul
+    case ud
+    case kanun
+    /// Uygulamanın kendi ürettiği, ayarlanabilir tık.
+    case motor
+
+    var id: String { rawValue }
+
+    var baslik: String {
+        switch self {
+        case .kapali:     return "Kapalı"
+        case .tespih:     return "Tespih tanesi"
+        case .oltu:       return "Oltu taşı"
+        case .zippo:      return "Zippo"
+        case .darbukaTek: return "Darbuka (tek)"
+        case .darbukaDum: return "Darbuka (düm)"
+        case .bendir:     return "Bendir"
+        case .davul:      return "Ramazan davulu"
+        case .ud:         return "Ud"
+        case .kanun:      return "Kanun"
+        case .motor:      return "Kendi sesini kur"
+        }
+    }
+
+    var aciklama: String {
+        switch self {
+        case .kapali:     return "Vuruşlarda ses yok."
+        case .tespih:     return "Sıkıştırılmış tane; kısa, orta tiz."
+        case .oltu:       return "Siyah kehribar; daha tok ve biraz uzun."
+        case .zippo:      return "İnce çelik kapak; parlak ve çınlayan."
+        case .darbukaTek: return "Kenara vuruş; keskin ve kısa."
+        case .darbukaDum: return "Ortaya vuruş; derin ve tok."
+        case .bendir:     return "Çerçeve davul; altındaki telin vızıltısıyla."
+        case .davul:      return "Büyük davul, keçe tokmak; derin."
+        case .ud:         return "Naylon tel, geniş ahşap gövde; sıcak."
+        case .kanun:      return "Üç telli koro; metalik parıltılı."
+        case .motor:      return "Perde, tokluk, ton, doku ve uzunluğu kendin ayarla."
+        }
+    }
+
+    /// `Zikir/Sesler/` içindeki dosya adı. `motor` ve `kapali` için yok.
+    var dosya: String? {
+        switch self {
+        case .tespih:     return "tespih_tanesi"
+        case .oltu:       return "oltu_tasi"
+        case .zippo:      return "zippo"
+        case .darbukaTek: return "darbuka_tek"
+        case .darbukaDum: return "darbuka_dum"
+        case .bendir:     return "bendir"
+        case .davul:      return "ramazan_davulu"
+        case .ud:         return "ud"
+        case .kanun:      return "kanun"
+        case .kapali, .motor: return nil
+        }
+    }
+
+    /// Ayarlarda hazır kayıtlar bir arada, motor en sonda görünsün.
+    static let hazirlar: [VurusSesi] = allCases.filter { $0.dosya != nil }
+}
+
+// MARK: - Arka plan sesi
+
+/// Zen ekranında fonda dönen ses.
+enum ArkaSes: String, Codable, CaseIterable, Identifiable {
+    case kapali
+    case yagmur
+
+    var id: String { rawValue }
+
+    var baslik: String {
+        switch self {
+        case .kapali: return "Kapalı"
+        case .yagmur: return "Yağmur"
+        }
+    }
+
+    var dosya: String? {
+        switch self {
+        case .kapali: return nil
+        case .yagmur: return "yagmur"
+        }
+    }
+}
+
+// MARK: - Çalar
+
+/// Hazır ses kayıtlarını çalar.
+///
+/// ## Neden çalıcı havuzu
+///
+/// Hızlı çekilirken bir vuruşun sesi bitmeden diğeri gelir. Tek bir çalıcı
+/// olsaydı her yeni vuruş öncekini keserdi ve ses "kekelerdi". Burada her ses
+/// için birkaç çalıcı tutulur, sırayla kullanılır; kuyruklar üst üste biner.
+///
+/// ## Neden dosyalar önceden açılıyor
+///
+/// `AVAudioPlayer` kurulumu diskten okuma yapar; ilk vuruşta yapılırsa o vuruş
+/// gecikmeli duyulur. Ses seçilir seçilmez çalıcılar hazırlanır ve
+/// `prepareToPlay()` ile tampon doldurulur.
+@MainActor
+final class StokSesCalar {
+
+    static let paylasilan = StokSesCalar()
+
+    private var havuz: [String: [AVAudioPlayer]] = [:]
+    private var siradaki: [String: Int] = [:]
+    private var arkaCalar: AVAudioPlayer?
+    private var oturumAcik = false
+
+    private static let havuzBoyu = 6
+
+    private init() {}
+
+    // MARK: Oturum
+
+    /// `.ambient`: sessiz moddayken susar (klavye tıkı gibi davranır) ve başka
+    /// uygulamanın sesini kesmez. Zikir çekerken müzik dinleyen biri için önemli.
+    private func oturumuAc() {
+        guard !oturumAcik else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        oturumAcik = true
+    }
+
+    // MARK: Vuruş sesi
+
+    /// Seçili sesi belleğe alır. Ayarlar değiştiğinde ve ekran açılırken çağrılır.
+    func hazirla(_ ses: VurusSesi, sesSeviyesi: Double = 1.0) {
+        guard let dosya = ses.dosya else { return }
+        oturumuAc()
+        guard havuz[dosya] == nil else {
+            havuz[dosya]?.forEach { $0.volume = Float(sesSeviyesi) }
+            return
+        }
+        guard let url = Self.url(dosya) else { return }
+
+        var calicilar: [AVAudioPlayer] = []
+        for _ in 0..<Self.havuzBoyu {
+            guard let c = try? AVAudioPlayer(contentsOf: url) else { continue }
+            c.volume = Float(sesSeviyesi)
+            c.prepareToPlay()
+            calicilar.append(c)
+        }
+        havuz[dosya] = calicilar
+        siradaki[dosya] = 0
+    }
+
+    /// Bir vuruş çalar.
+    func cal(_ ses: VurusSesi, sesSeviyesi: Double = 1.0) {
+        guard let dosya = ses.dosya else { return }
+        if havuz[dosya] == nil { hazirla(ses, sesSeviyesi: sesSeviyesi) }
+        guard let calicilar = havuz[dosya], !calicilar.isEmpty else { return }
+
+        let indeks = (siradaki[dosya] ?? 0) % calicilar.count
+        siradaki[dosya] = indeks + 1
+        let calici = calicilar[indeks]
+        calici.volume = Float(sesSeviyesi)
+        calici.currentTime = 0
+        calici.play()
+    }
+
+    /// Ayarlar ekranındaki önizleme.
+    func onizle(_ ses: VurusSesi, sesSeviyesi: Double = 1.0) {
+        hazirla(ses, sesSeviyesi: sesSeviyesi)
+        cal(ses, sesSeviyesi: sesSeviyesi)
+    }
+
+    // MARK: Arka plan
+
+    /// Zen ekranının fon sesini başlatır. Kayıt dikişsiz döngü olacak şekilde
+    /// üretildi (son saniye başla çapraz geçiştirildi), bu yüzden sonsuz
+    /// tekrarda ek bir işlem gerekmiyor.
+    func arkaBaslat(_ ses: ArkaSes, seviye: Double) {
+        guard let dosya = ses.dosya, let url = Self.url(dosya) else {
+            arkaDurdur()
+            return
+        }
+        oturumuAc()
+
+        if arkaCalar == nil || arkaCalar?.url != url {
+            arkaDurdur()
+            arkaCalar = try? AVAudioPlayer(contentsOf: url)
+            arkaCalar?.numberOfLoops = -1
+            arkaCalar?.prepareToPlay()
+        }
+        arkaCalar?.volume = Float(seviye)
+        if arkaCalar?.isPlaying == false { arkaCalar?.play() }
+    }
+
+    func arkaSeviye(_ seviye: Double) {
+        arkaCalar?.volume = Float(seviye)
+    }
+
+    func arkaDurdur() {
+        arkaCalar?.stop()
+        arkaCalar = nil
+    }
+
+    // MARK: Yardımcı
+
+    /// Sesler pakete **klasör referansı** olarak konuldu; böylece yeni bir ses
+    /// eklemek için Xcode proje dosyasına dokunmak gerekmiyor.
+    private static func url(_ ad: String) -> URL? {
+        Bundle.main.url(forResource: ad, withExtension: "wav", subdirectory: "Sesler")
+            ?? Bundle.main.url(forResource: ad, withExtension: "wav")
+    }
+
+    /// Ses dosyası pakette gerçekten var mı — ayarlarda uyarı göstermek için.
+    static func dosyaVar(_ ses: VurusSesi) -> Bool {
+        guard let d = ses.dosya else { return true }
+        return url(d) != nil
+    }
+}
+
+// MARK: - Ortak giriş
+
+extension StokSesCalar {
+
+    /// **Vuruş sesinin tek kapısı.** Ayara bakıp ya hazır kaydı çalar ya da
+    /// sentez motorunu. Ekranlar hangisinin seçili olduğunu bilmek zorunda
+    /// kalmasın diye bütün çağrılar buradan geçer.
+    static func vurusCal(_ ayarlar: Ayarlar) {
+        guard ayarlar.sesAcik, ayarlar.vurusSesi != .kapali else { return }
+        if ayarlar.vurusSesi == .motor {
+            TespihSesi.paylasilan.cal()
+        } else {
+            paylasilan.cal(ayarlar.vurusSesi, sesSeviyesi: ayarlar.sesSeviyesi)
+        }
+    }
+
+    /// Ekran açılırken çağrılır. Ses kapalıysa hiçbir şeye dokunulmaz: ne
+    /// motor kurulur ne dosya açılır. Sesi kullanmayan biri bu bedeli ödemesin.
+    static func gerekirseHazirla(_ ayarlar: Ayarlar, zorla: Bool = false) {
+        guard zorla || ayarlar.sesAcik else { return }
+        if ayarlar.vurusSesi == .motor {
+            TespihSesi.gerekirseHazirla(ayarlar, zorla: true)
+        } else if ayarlar.vurusSesi != .kapali {
+            Task { @MainActor in
+                paylasilan.hazirla(ayarlar.vurusSesi, sesSeviyesi: ayarlar.sesSeviyesi)
+            }
+        }
+    }
+
+    /// Ayarlar ekranındaki önizleme — ses kapalıyken de duyulur.
+    static func onizle(_ ayarlar: Ayarlar) {
+        if ayarlar.vurusSesi == .motor {
+            TespihSesi.paylasilan.onizle(SesParametreleri(ayarlar: ayarlar))
+        } else if ayarlar.vurusSesi != .kapali {
+            paylasilan.onizle(ayarlar.vurusSesi, sesSeviyesi: ayarlar.sesSeviyesi)
+        }
+    }
+}

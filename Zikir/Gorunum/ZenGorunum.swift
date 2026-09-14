@@ -45,6 +45,7 @@ struct ZenGorunum: View {
     @State private var flickSayildi = false
     @State private var cikiliyor = false
     @State private var ipucuGoster = true
+    @State private var arkaSesAcik = false
 
     // MARK: - İçerik kaynağı
 
@@ -88,6 +89,18 @@ struct ZenGorunum: View {
             metinKatmani.allowsHitTesting(false)
             cikisHalkasi.allowsHitTesting(false)
             ipucuKatmani.allowsHitTesting(false)
+
+            // Fon sesi düğmesi: dokunulabilir olması gerektiği için ipucu
+            // katmanının dışında, kendi hizasında durur.
+            VStack {
+                HStack {
+                    arkaSesDugmesi
+                    Spacer()
+                }
+                Spacer()
+            }
+            .padding(.top, 6)
+            .padding(.leading, 4)
         }
         // Tuval ile dokunma aynı koordinat uzayında olsun diye güvenli alan
         // burada, tek yerde yok sayılıyor; metin kendi payıyla içeride durur.
@@ -108,14 +121,19 @@ struct ZenGorunum: View {
         )
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
+        .sheet(isPresented: $arkaSesAcik) { arkaSesSayfasi }
         .onAppear {
             if kaynak == .vird { depo.virdiHazirla() }
             Haptik.paylasilan.hazirla()
-            TespihSesi.gerekirseHazirla(depo.ayarlar)
+            StokSesCalar.gerekirseHazirla(depo.ayarlar)
+            StokSesCalar.paylasilan.arkaBaslat(depo.ayarlar.zenArkaSes,
+                                               seviye: depo.ayarlar.zenArkaSeviye)
             UIApplication.shared.isIdleTimerDisabled = true
         }
         .onDisappear {
             haptikGorevi?.cancel()
+            // Fon sesi zen ekranına aittir; çıkınca susar.
+            StokSesCalar.paylasilan.arkaDurdur()
             Haptik.paylasilan.dalgaBitir()
             dalgalar.bosalt()
             UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
@@ -194,6 +212,76 @@ struct ZenGorunum: View {
         case 46...110: return 25
         default:       return 20
         }
+    }
+
+    /// Fon sesi düğmesi: sol üstte, ipucu gibi sönümlenmez — zen sırasında
+    /// sesi kısmak isteyen ekrandan çıkmak zorunda kalmasın.
+    private var arkaSesDugmesi: some View {
+        Button {
+            arkaSesAcik = true
+        } label: {
+            Image(systemName: depo.ayarlar.zenArkaSes == .kapali
+                  ? "speaker.slash" : "speaker.wave.2")
+                .font(.system(size: 15))
+                .foregroundStyle(tema.ucuncuMetin)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+    }
+
+    /// Fon sesi seçimi. Ayarlar ekranına gitmeye gerek kalmasın diye burada.
+    private var arkaSesSayfasi: some View {
+        NavigationStack {
+            List {
+                Group {
+                    Section {
+                        ForEach(ArkaSes.allCases) { ses in
+                            Button {
+                                depo.ayarlar.zenArkaSes = ses
+                                StokSesCalar.paylasilan.arkaBaslat(ses, seviye: depo.ayarlar.zenArkaSeviye)
+                                Haptik.paylasilan.secim()
+                            } label: {
+                                HStack {
+                                    Text(ses.baslik).foregroundStyle(tema.metin)
+                                    Spacer()
+                                    if depo.ayarlar.zenArkaSes == ses {
+                                        Image(systemName: "checkmark").foregroundStyle(tema.vurgu)
+                                    }
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    } header: {
+                        Text("Fon sesi")
+                    } footer: {
+                        Text("Kayıt dikişsiz döngü olacak şekilde üretildi; sonu başına bağlanır, kesinti duyulmaz.")
+                    }
+
+                    if depo.ayarlar.zenArkaSes != .kapali {
+                        Section("Seviye") {
+                            Slider(value: $depo.ayarlar.zenArkaSeviye, in: 0...1) { editing in
+                                if !editing {
+                                    StokSesCalar.paylasilan.arkaSeviye(depo.ayarlar.zenArkaSeviye)
+                                }
+                            }
+                            .onChange(of: depo.ayarlar.zenArkaSeviye) { _, yeni in
+                                StokSesCalar.paylasilan.arkaSeviye(yeni)
+                            }
+                        }
+                    }
+                }
+                .temaliSatir(tema)
+            }
+            .temaliListe(tema)
+            .navigationTitle("Fon sesi")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Kapat") { arkaSesAcik = false }
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 
     private var ipucuKatmani: some View {
@@ -352,7 +440,7 @@ struct ZenGorunum: View {
         }
         guard oldu else { return }
 
-        if depo.ayarlar.sesAcik { TespihSesi.paylasilan.cal() }
+        StokSesCalar.vurusCal(depo.ayarlar)
         if depo.ayarlar.geriSayimTitresimi {
             Haptik.paylasilan.geriVurus(depo.ayarlar.vurusTitresimi)
         }
@@ -361,7 +449,7 @@ struct ZenGorunum: View {
     }
 
     private func sesVeTitresim(_ sonuc: VurusSonucu) {
-        if depo.ayarlar.sesAcik { TespihSesi.paylasilan.cal() }
+        StokSesCalar.vurusCal(depo.ayarlar)
 
         switch sonuc {
         case .normal:

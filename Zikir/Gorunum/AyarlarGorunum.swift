@@ -132,20 +132,35 @@ struct AyarlarGorunum: View {
             Toggle("Sesli tespih", isOn: $depo.ayarlar.sesAcik)
                 .onChange(of: depo.ayarlar.sesAcik) { _, acik in
                     if acik {
-                        TespihSesi.paylasilan.hazirla()
+                        StokSesCalar.gerekirseHazirla(depo.ayarlar, zorla: true)
                         sesOnizlemesiTetikle(zorla: true)
                     }
                 }
 
             if depo.ayarlar.sesAcik {
-                XYPed(
-                    x: $depo.ayarlar.sesPerde,
-                    y: $depo.ayarlar.sesTokluk,
-                    xEtiketleri: ("pes", "tiz"),
-                    yEtiketleri: ("kuru / tık", "dolgun / çınlayan"),
-                    degisti: { sesOnizlemesiTetikle() }
-                )
-                .padding(.vertical, 4)
+                // Hazır kayıtlar önce; sentez motoru en sonda ayrı bir seçenek
+                // olarak durur ve ayarları ancak o seçilince açılır.
+                Picker("Ses", selection: $depo.ayarlar.vurusSesi) {
+                    ForEach(VurusSesi.hazirlar) { ses in
+                        Text(ses.baslik).tag(ses)
+                    }
+                    Divider()
+                    Text(VurusSesi.motor.baslik).tag(VurusSesi.motor)
+                }
+                .onChange(of: depo.ayarlar.vurusSesi) { _, _ in
+                    StokSesCalar.gerekirseHazirla(depo.ayarlar, zorla: true)
+                    sesOnizlemesiTetikle(zorla: true)
+                }
+
+                Text(depo.ayarlar.vurusSesi.aciklama)
+                    .font(.caption)
+                    .foregroundStyle(tema.ikincilMetin)
+
+                Button {
+                    StokSesCalar.onizle(depo.ayarlar)
+                } label: {
+                    Label("Dinle", systemImage: "play.circle")
+                }
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -159,6 +174,17 @@ struct AyarlarGorunum: View {
                         if !editing { sesOnizlemesiTetikle(zorla: true) }
                     }
                 }
+            }
+
+            if depo.ayarlar.sesAcik, depo.ayarlar.vurusSesi == .motor {
+                XYPed(
+                    x: $depo.ayarlar.sesPerde,
+                    y: $depo.ayarlar.sesTokluk,
+                    xEtiketleri: ("pes", "tiz"),
+                    yEtiketleri: ("kuru / tık", "dolgun / çınlayan"),
+                    degisti: { sesOnizlemesiTetikle() }
+                )
+                .padding(.vertical, 4)
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -259,7 +285,7 @@ struct AyarlarGorunum: View {
         let simdi = Date()
         guard zorla || simdi.timeIntervalSince(sonSesOnizleme) > 0.13 else { return }
         sonSesOnizleme = simdi
-        TespihSesi.paylasilan.onizle(SesParametreleri(ayarlar: depo.ayarlar))
+        StokSesCalar.onizle(depo.ayarlar)
     }
 
     // MARK: - Titreşim

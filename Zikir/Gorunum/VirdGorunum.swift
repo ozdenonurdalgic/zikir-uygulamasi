@@ -134,7 +134,7 @@ struct VirdGorunum: View {
         .onAppear {
             depo.virdiHazirla()
             Haptik.paylasilan.hazirla()
-            TespihSesi.gerekirseHazirla(depo.ayarlar)
+            StokSesCalar.gerekirseHazirla(depo.ayarlar)
             UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
         }
         .onDisappear {
@@ -142,7 +142,7 @@ struct VirdGorunum: View {
             depo.kaydetHemen()
         }
         .onChange(of: depo.ayarlar) { _, yeni in
-            TespihSesi.gerekirseHazirla(yeni)
+            StokSesCalar.gerekirseHazirla(yeni)
         }
     }
 
@@ -538,7 +538,7 @@ struct VirdGorunum: View {
         guard let adim, sayi < adim.adet else { return }
         let sonuc = depo.virdArtir()
         nabizAt()
-        if depo.ayarlar.sesAcik { TespihSesi.paylasilan.cal() }
+        StokSesCalar.vurusCal(depo.ayarlar)
         switch sonuc {
         case .normal:
             Haptik.paylasilan.vurus(depo.ayarlar.vurusTitresimi)
@@ -556,7 +556,7 @@ struct VirdGorunum: View {
     private func geri() {
         guard depo.virdAzalt() else { return }
         nabizAt(kucult: true)
-        if depo.ayarlar.sesAcik { TespihSesi.paylasilan.cal() }
+        StokSesCalar.vurusCal(depo.ayarlar)
         if depo.ayarlar.geriSayimTitresimi {
             Haptik.paylasilan.geriVurus(depo.ayarlar.vurusTitresimi)
         }

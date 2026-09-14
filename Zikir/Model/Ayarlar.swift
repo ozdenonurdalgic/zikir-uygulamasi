@@ -218,9 +218,15 @@ struct Ayarlar: Codable, Equatable {
     var suruklemeCoklu: Bool = false
 
     // Ses (tespih tıklaması)
-    /// Her vuruşta sentezlenmiş bir "tık" sesi çalınsın mı. Titreşimden bağımsızdır,
-    /// ikisi aynı anda açık olabilir.
+    /// Her vuruşta ses çalınsın mı. Titreşimden bağımsızdır, ikisi aynı anda
+    /// açık olabilir.
     var sesAcik: Bool = false
+    /// Hangi ses. Hazır kayıtlardan biri ya da `.motor` (kendi sentezi).
+    var vurusSesi: VurusSesi = .tespih
+    /// Zen ekranının fon sesi.
+    var zenArkaSes: ArkaSes = .kapali
+    /// Fon sesinin seviyesi (0…1).
+    var zenArkaSeviye: Double = 0.35
     /// Genel ses seviyesi (0…1).
     var sesSeviyesi: Double = 0.75
     /// Perde: 0 pes, 1 tiz.
@@ -307,6 +313,9 @@ extension Ayarlar {
 
         // Ses
         sesAcik = try kap.decodeIfPresent(Bool.self, forKey: .sesAcik) ?? v.sesAcik
+        vurusSesi = try kap.decodeIfPresent(VurusSesi.self, forKey: .vurusSesi) ?? v.vurusSesi
+        zenArkaSes = try kap.decodeIfPresent(ArkaSes.self, forKey: .zenArkaSes) ?? v.zenArkaSes
+        zenArkaSeviye = try kap.decodeIfPresent(Double.self, forKey: .zenArkaSeviye) ?? v.zenArkaSeviye
         sesSeviyesi = try kap.decodeIfPresent(Double.self, forKey: .sesSeviyesi) ?? v.sesSeviyesi
         sesPerde = try kap.decodeIfPresent(Double.self, forKey: .sesPerde) ?? v.sesPerde
         sesTokluk = try kap.decodeIfPresent(Double.self, forKey: .sesTokluk) ?? v.sesTokluk

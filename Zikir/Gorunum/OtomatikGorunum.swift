@@ -102,7 +102,7 @@ struct OtomatikGorunum: View {
         .onAppear {
             if kaynak == .vird { depo.virdiHazirla() }
             Haptik.paylasilan.hazirla()
-            TespihSesi.gerekirseHazirla(depo.ayarlar, zorla: depo.ayarlar.otomatikSes)
+            StokSesCalar.gerekirseHazirla(depo.ayarlar, zorla: depo.ayarlar.otomatikSes)
             UIApplication.shared.isIdleTimerDisabled = true
             // Kapanış yalnızca sınıfları yakalar; görünüm yakalansaydı ritim
             // ile görünüm birbirini tutar ve ikisi de serbest kalmazdı.
@@ -121,7 +121,7 @@ struct OtomatikGorunum: View {
         }
         .onChange(of: ritim.vurusSayisi) { _, _ in nabizAt() }
         .onChange(of: depo.ayarlar.otomatikSes) { _, acik in
-            TespihSesi.gerekirseHazirla(depo.ayarlar, zorla: acik)
+            StokSesCalar.gerekirseHazirla(depo.ayarlar, zorla: acik)
         }
         .task {
             try? await Task.sleep(nanoseconds: 6_000_000_000)
@@ -370,7 +370,9 @@ struct OtomatikGorunum: View {
         }
 
         if depo.ayarlar.otomatikSes {
-            TespihSesi.paylasilan.cal()
+            var ses = depo.ayarlar
+            ses.sesAcik = true          // otomatik modun kendi anahtarı geçerli
+            StokSesCalar.vurusCal(ses)
         }
 
         if depo.ayarlar.otomatikTitresim {

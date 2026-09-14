@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4F8B0A456DE3164388E8C210 /* HedeflerGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */; };
+		32B41C1A677E12D450250991 /* StokSes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 882DABCFDEA14CE65CBC947D /* StokSes.swift */; };
 		51E97D456FDC6FBCB51831E7 /* Sureler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CFC06618425A94ADB73C523 /* Sureler.swift */; };
 		606C30190F4A1C70840EE8C0 /* HatirlaticilarGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49737E3BD4BF4AA3C6A156D8 /* HatirlaticilarGorunum.swift */; };
 		943A702B98584C5E9A3559BD /* Hatirlatmalar.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFFB54FC23C59E66DDB5FD69 /* Hatirlatmalar.swift */; };
@@ -34,6 +35,7 @@
 		853156B5D85C99703C0A0CFE /* HazirZikirler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CCF6429A7B0091DBF569D4A /* HazirZikirler.swift */; };
 		897CA1DB7DF979F836AF96AD /* EbcedGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7BBF50E0B09CCD65AD93FD2 /* EbcedGorunum.swift */; };
 		A8D6F36B967C0E29E1985E9D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 30E0C6A4FF23FA5DC5933B46 /* Assets.xcassets */; };
+		8418BEE6C833F4921102A563 /* Sesler in Resources */ = {isa = PBXBuildFile; fileRef = FB9B99F9CC934EE9ECC23526 /* Sesler */; };
 		AD9F6A9AAA55EEBE8E9A4CC6 /* AyarlarGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AD8C46F5D57B16787275C49 /* AyarlarGorunum.swift */; };
 		AE0E92F7A40EC1A1C94466D9 /* KokGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B96E0E7A949E41CF2777108 /* KokGorunum.swift */; };
 		B1ABEC6F30235EBCD9EB65A0 /* EsmaulHusna.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38A84104CF9E262CFCD2FA8 /* EsmaulHusna.swift */; };
@@ -48,6 +50,7 @@
 
 /* Begin PBXFileReference section */
 		2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HedeflerGorunum.swift; sourceTree = "<group>"; };
+		882DABCFDEA14CE65CBC947D /* StokSes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StokSes.swift; sourceTree = "<group>"; };
 		9CFC06618425A94ADB73C523 /* Sureler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sureler.swift; sourceTree = "<group>"; };
 		49737E3BD4BF4AA3C6A156D8 /* HatirlaticilarGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HatirlaticilarGorunum.swift; sourceTree = "<group>"; };
 		DFFB54FC23C59E66DDB5FD69 /* Hatirlatmalar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hatirlatmalar.swift; sourceTree = "<group>"; };
@@ -70,6 +73,7 @@
 		1FCD0E402CD5FE3787BAB0E4 /* Zikir.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Zikir.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		235749CE2DF3806582BC20A9 /* ZikirApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZikirApp.swift; sourceTree = "<group>"; };
 		30E0C6A4FF23FA5DC5933B46 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		FB9B99F9CC934EE9ECC23526 /* Sesler */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Sesler; sourceTree = "<group>"; };
 		31DBB76EBB78E7908F911787 /* Zikir.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Zikir.swift; sourceTree = "<group>"; };
 		3E746210495D8DBAF3BE80C7 /* YeniZikirGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YeniZikirGorunum.swift; sourceTree = "<group>"; };
 		47BC15C09AD180D2ED9BFE31 /* Haptik.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptik.swift; sourceTree = "<group>"; };
@@ -134,6 +138,7 @@
 				3CA18EFC86DA22AC1D625DBB /* Veri */,
 				235749CE2DF3806582BC20A9 /* ZikirApp.swift */,
 				30E0C6A4FF23FA5DC5933B46 /* Assets.xcassets */,
+				FB9B99F9CC934EE9ECC23526 /* Sesler */,
 			);
 			path = Zikir;
 			sourceTree = "<group>";
@@ -170,6 +175,7 @@
 				47BC15C09AD180D2ED9BFE31 /* Haptik.swift */,
 				1EB089C3731AC1DD81E18687 /* ZikirDepo.swift */,
 				DFFB54FC23C59E66DDB5FD69 /* Hatirlatmalar.swift */,
+				882DABCFDEA14CE65CBC947D /* StokSes.swift */,
 			);
 			path = Depo;
 			sourceTree = "<group>";
@@ -249,6 +255,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8418BEE6C833F4921102A563 /* Sesler in Resources */,
 				A8D6F36B967C0E29E1985E9D /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -260,6 +267,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				32B41C1A677E12D450250991 /* StokSes.swift in Sources */,
 				51E97D456FDC6FBCB51831E7 /* Sureler.swift in Sources */,
 				606C30190F4A1C70840EE8C0 /* HatirlaticilarGorunum.swift in Sources */,
 				943A702B98584C5E9A3559BD /* Hatirlatmalar.swift in Sources */,
