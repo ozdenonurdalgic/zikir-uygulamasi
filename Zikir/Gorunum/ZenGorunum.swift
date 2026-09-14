@@ -46,6 +46,7 @@ struct ZenGorunum: View {
     @State private var cikiliyor = false
     @State private var ipucuGoster = true
     @State private var arkaSesAcik = false
+    @State private var zikirSeciciAcik = false
 
     // MARK: - İçerik kaynağı
 
@@ -84,23 +85,25 @@ struct ZenGorunum: View {
 
     var body: some View {
         ZStack {
-            tema.zemin
-            DalgaAlani(motor: dalgalar, renk: tema.vurgu)
+            // **Sayma alanı.** Sayma ve çıkış hareketleri yalnızca bu katmana
+            // bağlı. Daha önce bütün yığına bağlıydı ve üstteki düğmelerin
+            // dokunuşlarını yutuyordu: fon sesi düğmesine basılamıyordu.
+            ZStack {
+                tema.zemin
+                DalgaAlani(motor: dalgalar, renk: tema.vurgu)
+            }
+            .contentShape(Rectangle())
+            .gesture(hareket)
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: Self.cikisSuresi, maximumDistance: 40)
+                    .onEnded { _ in zenCik() }
+            )
+
             metinKatmani.allowsHitTesting(false)
             cikisHalkasi.allowsHitTesting(false)
             ipucuKatmani.allowsHitTesting(false)
 
-            // Fon sesi düğmesi: dokunulabilir olması gerektiği için ipucu
-            // katmanının dışında, kendi hizasında durur.
-            VStack {
-                HStack {
-                    arkaSesDugmesi
-                    Spacer()
-                }
-                Spacer()
-            }
-            .padding(.top, 6)
-            .padding(.leading, 4)
+            ustCubuk
         }
         // Tuval ile dokunma aynı koordinat uzayında olsun diye güvenli alan
         // burada, tek yerde yok sayılıyor; metin kendi payıyla içeride durur.
@@ -113,15 +116,15 @@ struct ZenGorunum: View {
             }
             .ignoresSafeArea()
         }
-        .contentShape(Rectangle())
-        .gesture(hareket)
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: Self.cikisSuresi, maximumDistance: 40)
-                .onEnded { _ in zenCik() }
-        )
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .sheet(isPresented: $arkaSesAcik) { arkaSesSayfasi }
+        .sheet(isPresented: $zikirSeciciAcik) {
+            ZikirSeciciGorunum { secilen in
+                depo.seciliZikirID = secilen.id
+                Haptik.paylasilan.secim()
+            }
+        }
         .onAppear {
             if kaynak == .vird { depo.virdiHazirla() }
             Haptik.paylasilan.hazirla()
@@ -211,6 +214,36 @@ struct ZenGorunum: View {
         case 19...45:  return 33
         case 46...110: return 25
         default:       return 20
+        }
+    }
+
+    /// Ekranın üstündeki iki düğme.
+    ///
+    /// Zende sürükleme **saymak** için kullanılıyor; zikri kaydırarak
+    /// değiştirmek bu yüzden mümkün değil. Onun yerine sağ üstte bir liste
+    /// düğmesi var: zikri buradan seçersin, sayma hareketine dokunulmaz.
+    private var ustCubuk: some View {
+        VStack {
+            HStack {
+                arkaSesDugmesi
+                Spacer()
+                if kaynak == .zikir { zikirDugmesi }
+            }
+            Spacer()
+        }
+        .padding(.top, 6)
+        .padding(.horizontal, 4)
+    }
+
+    private var zikirDugmesi: some View {
+        Button {
+            zikirSeciciAcik = true
+        } label: {
+            Image(systemName: "list.bullet")
+                .font(.system(size: 15))
+                .foregroundStyle(tema.ucuncuMetin)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
     }
 

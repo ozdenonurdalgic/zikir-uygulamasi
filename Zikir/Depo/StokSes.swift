@@ -17,11 +17,21 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
     case kayitTespih2
     case kayitZippo
     case kayitZippo2
+    case kayitZippo3
+    case kayitZippo4
     case kayitCakmak
     case kayitTas
+    case kayitTas2
     case kayitTasKayma
+    case kayitTasKayma2
     case kayitDisli
     case kayitDisli2
+    case kayitDisli3
+    case kayitDisli4
+    case kayitCark
+    case kayitCark2
+    case kayitKanat
+    case kayitKanat2
     case kayitPop
     case kayitPop2
     // Sentezlenenler
@@ -46,11 +56,21 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
         case .kayitTespih2:  return "Tespih (kayıt 2)"
         case .kayitZippo:    return "Zippo (kayıt)"
         case .kayitZippo2:   return "Zippo kapak (kayıt)"
+        case .kayitZippo3:   return "Zippo 3 (kayıt)"
+        case .kayitZippo4:   return "Zippo 4 (kayıt)"
         case .kayitCakmak:   return "Çakmak (kayıt)"
         case .kayitTas:      return "Taş (kayıt)"
+        case .kayitTas2:     return "Taş 2 (kayıt)"
         case .kayitTasKayma: return "Taş kayması (kayıt)"
+        case .kayitTasKayma2: return "Taş kayması 2 (kayıt)"
         case .kayitDisli:    return "Dişli (kayıt)"
         case .kayitDisli2:   return "Dişli 2 (kayıt)"
+        case .kayitDisli3:   return "Dişli 3 (kayıt)"
+        case .kayitDisli4:   return "Dişli 4 (kayıt)"
+        case .kayitCark:     return "Çark (kayıt)"
+        case .kayitCark2:    return "Çark 2 (kayıt)"
+        case .kayitKanat:    return "Kanat (kayıt)"
+        case .kayitKanat2:   return "Kanat 2 (kayıt)"
         case .kayitPop:      return "Pop (kayıt)"
         case .kayitPop2:     return "Pop 2 (kayıt)"
         case .tespih:     return "Tespih tanesi (sentez)"
@@ -71,13 +91,23 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
         case .kapali:        return "Vuruşlarda ses yok."
         case .kayitTespih,
              .kayitTespih2:  return "Gerçek tespih kaydından ayrılmış tek tane."
-        case .kayitZippo:    return "Gerçek zippo kaydından; çelik kapak."
+        case .kayitZippo,
+             .kayitZippo3,
+             .kayitZippo4:   return "Gerçek zippo kaydından; çelik kapak."
         case .kayitZippo2:   return "Zippo kapağının kapanışı."
         case .kayitCakmak:   return "Çakmak taşı; kısa ve kuru."
-        case .kayitTas:      return "Taş düşmesi kaydından tek darbe."
-        case .kayitTasKayma: return "Taşın taşa sürtmesi; biraz daha uzun."
+        case .kayitTas,
+             .kayitTas2:     return "Taş düşmesi kaydından tek darbe."
+        case .kayitTasKayma,
+             .kayitTasKayma2: return "Taşın taşa sürtmesi; biraz daha uzun."
         case .kayitDisli,
-             .kayitDisli2:   return "Mekanik dişli tıkı; net ve kısa."
+             .kayitDisli2,
+             .kayitDisli3,
+             .kayitDisli4:   return "Mekanik dişli tıkı; net ve kısa."
+        case .kayitCark,
+             .kayitCark2:    return "Bisiklet çarkı; tırtıllı ve kuru."
+        case .kayitKanat,
+             .kayitKanat2:   return "Kanat çırpışı; yumuşak ve havalı."
         case .kayitPop,
              .kayitPop2:     return "Yuvarlak, yumuşak pop."
         case .tespih:     return "Sıkıştırılmış tane; kısa, orta tiz."
@@ -100,11 +130,21 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
         case .kayitTespih2:  return "kayit_tespih2"
         case .kayitZippo:    return "kayit_zippo"
         case .kayitZippo2:   return "kayit_zippo2"
+        case .kayitZippo3:   return "kayit_zippo3"
+        case .kayitZippo4:   return "kayit_zippo4"
         case .kayitCakmak:   return "kayit_cakmak"
         case .kayitTas:      return "kayit_tas"
+        case .kayitTas2:     return "kayit_tas2"
         case .kayitTasKayma: return "kayit_tas_kayma"
+        case .kayitTasKayma2: return "kayit_tas_kayma2"
         case .kayitDisli:    return "kayit_disli"
         case .kayitDisli2:   return "kayit_disli2"
+        case .kayitDisli3:   return "kayit_disli3"
+        case .kayitDisli4:   return "kayit_disli4"
+        case .kayitCark:     return "kayit_cark"
+        case .kayitCark2:    return "kayit_cark2"
+        case .kayitKanat:    return "kayit_kanat"
+        case .kayitKanat2:   return "kayit_kanat2"
         case .kayitPop:      return "kayit_pop"
         case .kayitPop2:     return "kayit_pop2"
         case .tespih:     return "tespih_tanesi"

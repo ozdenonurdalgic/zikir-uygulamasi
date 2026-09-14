@@ -9,6 +9,19 @@ enum HazirZikirler {
 
     /// Namaz tesbihatı ve günlük temel zikirler.
     static let temel: [Zikir] = [
+        // Metinsiz sayaç: ekranda yalnızca sayı durur. Aklındaki bir zikri
+        // uygulamaya tanıtmadan çekmek isteyene, ya da uygulamayı ilk açtığında
+        // boş bir ekranla başlamak isteyene.
+        Zikir(
+            id: "temel-serbest",
+            arapca: "",
+            okunus: "Serbest sayaç",
+            anlam: "Metinsiz; aklındaki zikri çekersin.",
+            hedef: 0,
+            kategori: .temel,
+            kaynak: "",
+            etiket: "Boş ekran"
+        ),
         Zikir(
             id: "temel-subhanallah",
             arapca: "سُبْحَانَ اللّٰهِ",
@@ -68,6 +81,16 @@ enum HazirZikirler {
             kategori: .temel,
             kaynak: "Müslim, Zikir 41",
             etiket: ""
+        ),
+        Zikir(
+            id: "temel-istigfar-azim",
+            arapca: "أَسْتَغْفِرُ اللّٰهَ الْعَظِيمَ",
+            okunus: "Estağfirullâhe'l-azîm",
+            anlam: "Yüce Allah'tan bağışlanma dilerim",
+            hedef: 100,
+            kategori: .temel,
+            kaynak: "Ebû Dâvûd, Salât 361",
+            etiket: "İstiğfar"
         ),
         Zikir(
             id: "temel-istigfar-uzun",
