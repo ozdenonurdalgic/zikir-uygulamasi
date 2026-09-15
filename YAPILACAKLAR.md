@@ -363,8 +363,17 @@ dururdu. Parlaklık ve kalınlık da `cos(açı)` ile söner.
 matematiksel olarak hiç durdurmaz; kuru (`0,9·sign(ω)`) hızdan bağımsız sabit
 frendir ve çarkı gerçekten durduran odur. Hafif savuruş ≈8 diş (1,4 sn), sert
 ≈38 diş (2,3 sn), var gücüyle ≈83 diş (2,9 sn). Hız 1 rad/sn altına inince
-çark en yakın dişin ortasına yay-sönüm çiftiyle oturur. Parmak değince hız
-%18'e düşer.
+Parmak değince hız %18'e düşer.
+
+**Diş kuyusu.** Çıtçıtın yayı her zaman iter: tork `-12·sin(33·açı)`, kuyu
+dipleri tam diş ortalarında, kaçış hızı `2·√(12/33)` ≈ 1,2 rad/sn. Çark
+hızlıyken tümsekleri atalet sayesinde aşar (ortalama etkisi sıfır, yalnızca
+dişten dişe hafif bir nabız verir), yavaşlayınca bir kuyuya düşer. Önceki
+sürümde "hız şu eşiğin altına inince yay devreye girsin" vardı; çark eşiği
+geçtiği anda ele geçirildiği için duruş yapay hissettiriyordu. Kuyuya
+düşerken hıza bağlı ek sönüm (gres) devreye girer — bu olmadan sönüm oranı
+0,03 çıkıyor ve çark kuyuda saniyelerce salınıyor; 9 birim eklenince 0,25
+oluyor, bir iki salınımda oturuyor.
 
 **Titreşim.** Kademe çarkın hızından gelir, kullanıcının seçtiği şiddetten
 değil: yavaşken en üst kademe (`sarsıcı`), hızlandıkça iner. Hem gerçekçi

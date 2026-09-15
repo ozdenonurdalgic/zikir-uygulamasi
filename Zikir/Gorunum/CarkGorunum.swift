@@ -35,10 +35,20 @@ final class CarkMotoru: ObservableObject {
     static let viskoz: Double = 1.1
     static let kuru: Double = 0.9
 
-    /// Bu hızın altında çark en yakın dişe oturmaya başlar (rad/sn).
-    static let oturmaEsigi: Double = 1.0
-    static let oturmaYayi: Double = 60
-    static let oturmaSonumu: Double = 7
+    /// Diş kuyusunun derinliği.
+    ///
+    /// Çıtçıtın yayı **her zaman** iter; çark hızlıyken tümsekleri atalet
+    /// sayesinde aşar, yavaşlayınca bir kuyuya düşüp kalır. Eskiden bunun
+    /// yerine "hız şu değerin altına inince yay devreye girsin" gibi bir eşik
+    /// vardı; çark eşiği geçtiği anda ele geçirildiği için duruş yapay
+    /// hissettiriyordu. Tork `-derinlik · sin(N·açı)` — kuyu dipleri tam diş
+    /// ortalarına denk gelir ve kaçış hızı `2·√(derinlik/N)` ≈ 1,2 rad/sn olur.
+    static let kuyuDerinligi: Double = 12
+    /// Kuyuya düşerken devreye giren ek sönüm (gres). Bu olmadan çark kuyuda
+    /// saniyelerce salınır; gerçek bir çıtçıt bir iki salınımda oturur.
+    static let oturmaSonumu: Double = 9
+    /// Ek sönümün hissedilmeye başladığı hız.
+    static let oturmaEsigi: Double = 3.0
     /// Parmak değince hızın kaçta kaçı kalır.
     static let kavramaOrani: Double = 0.18
     static let enYuksekHiz: Double = 20
@@ -116,14 +126,16 @@ final class CarkMotoru: ObservableObject {
             hiz -= kuruAzalma * (hiz > 0 ? 1 : -1)
         }
 
+        // Diş kuyusu: her zaman iter. Hızlıyken tümsek aşılır (ortalama etkisi
+        // sıfırdır, yalnızca dişten dişe hafif bir nabız verir), yavaşlayınca
+        // çark bir kuyuya düşer.
+        hiz -= Self.kuyuDerinligi * sin(Double(Self.disSayisi) * aci) * dt
+
+        // Kuyuya yaklaşırken gres: hız düştükçe sönüm artar. Sert bir eşik
+        // yerine yumuşak bir rampa — geçiş fark edilmesin.
         if abs(hiz) < Self.oturmaEsigi {
-            let enYakin = (aci / Self.adim).rounded() * Self.adim
-            let fark = enYakin - aci
-            hiz += (Self.oturmaYayi * fark - Self.oturmaSonumu * hiz) * dt
-            if abs(fark) < 0.0006, abs(hiz) < 0.05 {
-                aci = enYakin
-                hiz = 0
-            }
+            let oran = 1 - abs(hiz) / Self.oturmaEsigi
+            hiz -= Self.oturmaSonumu * oran * hiz * dt
         }
 
         guard hiz != 0 else { return }
@@ -169,6 +181,8 @@ struct BasincliAlan: UIViewRepresentable {
     /// (dikey hız punto/sn, basınç 0…1)
     var birakti: (CGFloat, CGFloat) -> Void
     var uzunBasti: () -> Void
+    /// Parmak basılı ve henüz kaymadı mı — çıkış halkasını doldurmak için.
+    var basmaDurumu: (Bool) -> Void
     var uzunBasmaSuresi: TimeInterval = 0.9
 
     func makeUIView(context: Context) -> Alan {
@@ -177,6 +191,7 @@ struct BasincliAlan: UIViewRepresentable {
         alan.hareket = hareket
         alan.birakti = birakti
         alan.uzunBasti = uzunBasti
+        alan.basmaDurumu = basmaDurumu
         alan.uzunBasmaSuresi = uzunBasmaSuresi
         alan.isMultipleTouchEnabled = false
         alan.backgroundColor = .clear
@@ -188,6 +203,7 @@ struct BasincliAlan: UIViewRepresentable {
         uiView.hareket = hareket
         uiView.birakti = birakti
         uiView.uzunBasti = uzunBasti
+        uiView.basmaDurumu = basmaDurumu
     }
 
     final class Alan: UIView {
@@ -195,6 +211,7 @@ struct BasincliAlan: UIViewRepresentable {
         var hareket: ((CGFloat, CGFloat, CGFloat) -> Void)?
         var birakti: ((CGFloat, CGFloat) -> Void)?
         var uzunBasti: (() -> Void)?
+        var basmaDurumu: ((Bool) -> Void)?
         var uzunBasmaSuresi: TimeInterval = 0.9
 
         private var baslangic: CGPoint = .zero
@@ -221,6 +238,7 @@ struct BasincliAlan: UIViewRepresentable {
             ornekler = [(baslangic.y, d.timestamp)]
             kaydi = false
             basti?(basinc(d))
+            basmaDurumu?(true)
 
             let gorev = DispatchWorkItem { [weak self] in
                 guard let self, !self.kaydi else { return }
@@ -239,7 +257,10 @@ struct BasincliAlan: UIViewRepresentable {
 
             ornekler.append((nokta.y, d.timestamp))
             if ornekler.count > 6 { ornekler.removeFirst() }
-            if abs(nokta.y - baslangic.y) > 18 || abs(nokta.x - baslangic.x) > 18 {
+            // Tolerans bilerek geniş: parmak basılı tutulurken azıcık oynar,
+            // 18 punto çok dardı ve çıkış hareketi çoğu zaman iptal oluyordu.
+            if abs(nokta.y - baslangic.y) > 30 || abs(nokta.x - baslangic.x) > 30 {
+                if !kaydi { basmaDurumu?(false) }
                 kaydi = true
                 uzunBasmaGorevi?.cancel()
             }
@@ -248,6 +269,7 @@ struct BasincliAlan: UIViewRepresentable {
 
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
             uzunBasmaGorevi?.cancel()
+            basmaDurumu?(false)
             guard let d = touches.first else { return }
             var hiz: CGFloat = 0
             if let ilk = ornekler.first, let son = ornekler.last {
@@ -260,6 +282,7 @@ struct BasincliAlan: UIViewRepresentable {
 
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
             uzunBasmaGorevi?.cancel()
+            basmaDurumu?(false)
             birakti?(0, 0.5)
             ornekler = []
         }
@@ -296,8 +319,11 @@ struct CarkGorunum: View {
 
     /// Ekrandaki sürüklemeyi açıya çeviren yarıçap (punto).
     private static let surukleYaricapi: Double = 150
+    /// Ekrandan çıkmak için basılı tutma süresi.
+    private static let cikisSuresi: TimeInterval = 0.9
 
     @State private var cikiliyor = false
+    @State private var basiliTutuluyor = false
     @State private var ipucuGoster = true
     @State private var zikirSeciciAcik = false
     @State private var hamleSayildi = false
@@ -333,11 +359,14 @@ struct CarkGorunum: View {
                 basti: { _ in cark.kavra(); hamleSayildi = false; suruklemeTabani = 0 },
                 hareket: { fark, toplam, basinc in surukleHareket(fark, toplam, basinc) },
                 birakti: { hiz, basinc in birak(hiz, basinc) },
-                uzunBasti: { cik() }
+                uzunBasti: { cik() },
+                basmaDurumu: { acik in basiliTutuluyor = acik },
+                uzunBasmaSuresi: Self.cikisSuresi
             )
             .ignoresSafeArea()
 
             metinKatmani.allowsHitTesting(false)
+            cikisHalkasi.allowsHitTesting(false)
             ustCubuk
             ipucuKatmani.allowsHitTesting(false)
         }
@@ -588,48 +617,90 @@ struct CarkGorunum: View {
                 )
             )
 
-            // 4) Kaburgalar. Çark hızlandıkça kontrast söner: gerçek bir
-            //    tekerlek hızlıyken bulanıklaşır, çizgileri seçilmez.
+            // 4) Dişler. Fotoğraftaki gibi: aralarındaki boşluk neredeyse
+            //    siyah, diş yüzeyi ise ışığı tutan kalın bir blok. Önce bütün
+            //    silindir karartılır (diş araları), sonra diş yüzeyleri
+            //    üstüne aydınlık olarak çizilir.
+            ctx.fill(Path(govde), with: .color(tema.zemin.opacity(0.62)))
+
+            // Çark hızlandıkça kontrast söner: dönen tekerlek bulanıklaşır.
             let bulanik = min(abs(cark.hiz) / 18, 1)
-            let netlik = 1 - 0.7 * bulanik
+            let netlik = 1 - 0.55 * bulanik
 
             let adimAci = CarkMotoru.adim
             let ilk = Int(floor((cark.aci - .pi / 2) / adimAci)) - 1
             let son = Int(ceil((cark.aci + .pi / 2) / adimAci)) + 1
+            // Dişin kapladığı pay: kalanı boşluktur. Gerçek bir dişlide diş
+            // ile boşluk kabaca yarı yarıyadır, diş biraz daha geniş görünür.
+            let disPayi = 0.56
 
             for i in ilk...son {
-                let aci = Double(i) * adimAci - cark.aci
-                guard abs(aci) < .pi / 2 else { continue }
-                let y = merkezY + R * CGFloat(sin(aci))
-                let egim = cos(aci)                       // 1 ortada, 0 kenarda
-                guard egim > 0.02 else { continue }
+                let orta = Double(i) * adimAci - cark.aci
+                guard abs(orta) < .pi / 2 else { continue }
+                let egim = cos(orta)                       // 1 ortada, 0 kenarda
+                guard egim > 0.015 else { continue }
 
-                // Parlama şeridine yaklaşan kaburga daha keskin görünür.
-                let uzaklik = abs(y - parlakY) / max(R, 1)
-                let parlama = exp(-Double(uzaklik * uzaklik) * 7)
+                let yariAcik = adimAci * 0.5 * disPayi
+                let a1 = max(orta - yariAcik, -Double.pi / 2 + 0.0005)
+                let a2 = min(orta + yariAcik,  Double.pi / 2 - 0.0005)
+                let y1 = merkezY + R * CGFloat(sin(a1))
+                let y2 = merkezY + R * CGFloat(sin(a2))
+                let yukseklik = max(y2 - y1, 0.6)
 
-                // Oluk: koyu çizgi; kalınlığı ve koyuluğu kenara doğru söner.
-                let kalinlik = max(0.7, 4.6 * CGFloat(egim))
+                // Parlama şeridine yakın diş daha aydınlık.
+                let uzaklik = abs((y1 + y2) / 2 - parlakY) / max(R, 1)
+                let parlama = exp(-Double(uzaklik * uzaklik) * 6)
+                let aydinlik = (0.30 + 0.55 * parlama) * egim * netlik
+
+                // Diş yüzeyi: üstü aydınlık (ışığa dönük), altı gölgeli. Tek
+                // renk olsaydı düz bir şerit gibi dururdu; dişe hacmini veren
+                // bu kendi içindeki geçiş.
+                let yuz = CGRect(x: 0, y: y1, width: W, height: yukseklik)
                 ctx.fill(
-                    Path(CGRect(x: 0, y: y - kalinlik / 2, width: W, height: kalinlik)),
-                    with: .color(tema.zemin.opacity((0.30 + 0.34 * parlama) * egim * netlik))
+                    Path(yuz),
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: tema.metin.opacity(aydinlik * 0.30), location: 0.00),
+                            .init(color: tema.metin.opacity(aydinlik * 0.16), location: 0.45),
+                            .init(color: tema.zemin.opacity(0.22 * egim), location: 1.00),
+                        ]),
+                        startPoint: CGPoint(x: 0, y: yuz.minY),
+                        endPoint: CGPoint(x: 0, y: yuz.maxY)
+                    )
                 )
 
-                // Oluğun üstündeki tümseğin sırtı: ince bir ışık çizgisi.
-                // Gerçek tırtılda ışığı tutan yer burasıdır.
-                let sirtKalinlik = max(0.5, kalinlik * 0.42)
+                // Üst pah: dişin kenarındaki ince keskin ışık. Fotoğrafta
+                // dişleri birbirinden ayıran en belirgin ayrıntı bu.
+                let pah = max(0.6, min(2.2, yukseklik * 0.16))
                 ctx.fill(
-                    Path(CGRect(x: 0, y: y - kalinlik / 2 - sirtKalinlik,
-                                width: W, height: sirtKalinlik)),
-                    with: .color(.white.opacity((0.05 + 0.13 * parlama) * egim * netlik))
+                    Path(CGRect(x: 0, y: y1, width: W, height: pah)),
+                    with: .color(.white.opacity((0.10 + 0.30 * parlama) * egim * netlik))
                 )
 
-                // Oluğun altındaki gölge: tümseğin arka yüzü.
+                // Dişin dibindeki gölge: boşluğa düşen karanlık.
                 ctx.fill(
-                    Path(CGRect(x: 0, y: y + kalinlik / 2,
-                                width: W, height: max(0.5, kalinlik * 0.30))),
-                    with: .color(tema.zemin.opacity(0.14 * egim * netlik))
+                    Path(CGRect(x: 0, y: y2 - pah * 0.7, width: W, height: pah * 0.7)),
+                    with: .color(tema.zemin.opacity(0.45 * egim))
                 )
+
+                // Yıpranma izleri: yüzeydeki çizikler. Kaynakları dişin
+                // kendi indeksinden türetildiği için çarkla birlikte dönerler,
+                // ekranda sabit durmazlar.
+                if yukseklik > 6, netlik > 0.5 {
+                    let tohum = abs(i &* 2654435761)
+                    for c in 0..<3 {
+                        let k = (tohum >> (c * 5)) & 0xFF
+                        let oran = CGFloat(k) / 255
+                        let cx = W * oran
+                        let genislik = W * (0.06 + 0.12 * CGFloat((k % 7)) / 7)
+                        let cy = y1 + yukseklik * (0.25 + 0.5 * CGFloat((k % 5)) / 5)
+                        ctx.fill(
+                            Path(CGRect(x: cx - genislik / 2, y: cy,
+                                        width: genislik, height: max(0.5, pah * 0.35))),
+                            with: .color(.white.opacity(0.05 * egim * netlik))
+                        )
+                    }
+                }
             }
 
             // 5) Kenarlar: silindirin ufka kaçtığı yer iyice kararsın.
@@ -725,6 +796,20 @@ struct CarkGorunum: View {
         }
         .padding(.top, 6)
         .padding(.horizontal, 4)
+    }
+
+    /// Basılı tutarken dolan halka. Geri bildirim olmadan çıkış hareketi
+    /// "çalışmıyor" gibi duruyordu; halka dolunca ekran kapanır.
+    private var cikisHalkasi: some View {
+        Circle()
+            .trim(from: 0, to: basiliTutuluyor ? 1 : 0)
+            .stroke(tema.vurgu.opacity(0.85), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            .rotationEffect(.degrees(-90))
+            .frame(width: 84, height: 84)
+            .opacity(basiliTutuluyor ? 1 : 0)
+            .animation(basiliTutuluyor
+                       ? .linear(duration: Self.cikisSuresi)
+                       : .easeOut(duration: 0.18), value: basiliTutuluyor)
     }
 
     private var ipucuKatmani: some View {
