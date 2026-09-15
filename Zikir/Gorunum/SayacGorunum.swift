@@ -72,6 +72,20 @@ struct SayacGorunum: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    // Boş (metinsiz) sayaç. Listede "Serbest sayaç" olarak da
+                    // duruyor ama orada aranması gerekiyordu; tek dokunuşla
+                    // geçilebilsin diye buraya da kondu.
+                    Button {
+                        depo.acikOturumlariKapat()
+                        depo.seciliZikirID = depo.seciliZikirID == "temel-serbest"
+                            ? "temel-subhanallah" : "temel-serbest"
+                        Haptik.paylasilan.secim()
+                    } label: {
+                        Image(systemName: depo.seciliZikirID == "temel-serbest"
+                              ? "circle.inset.filled" : "circle.dashed")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { AyarlarGorunum() } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
