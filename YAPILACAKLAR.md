@@ -348,32 +348,34 @@ Sırada:
 
 ## 15 Eylül 2026 · çark modu
 
-`Gorunum/CarkGorunum.swift`. Üstten bakılan bir dişli; yukarı savurmak ileri
-döndürüp sayar, aşağı savurmak durdurup geri çevirir. Serbest dönen fare
-tekerleği gibi: parmak kalkınca çark dönmeye devam eder, geçen her diş bir
-zikirdir (33 diş = bir tam tur).
+`Gorunum/CarkGorunum.swift`. Fare tekerleğine **çok yakından** bakılıyor:
+silindir ekranı boydan boya kaplar, kaburgalar yatay çizgiler hâlinde görünür
+ve çark döndükçe yukarı-aşağı akar.
 
-**Fizik.** İki ayrı sürtünme var, çünkü tek başına ikisi de yanlış hissettirir:
-viskoz (`3,0·ω`) hızlıyken çok frenler ama matematiksel olarak çarkı hiç
-durdurmaz; kuru sürtünme (`3,5·sign(ω)`) hızdan bağımsız sabit frendir ve
-çarkı gerçekten durduran odur, ama tek başına yavaşlama düz ve cansız olur.
-Bu katsayılarla hafif savuruş ≈3 diş, sert savuruş ≈13 diş, var gücüyle
-savuruş ≈29 diş döndürür ve çark bir saniyede durur. Daha az istenirse
-ikisini birden büyütmek yeter.
+**Neden kaburgalar üstte ve altta sıklaşıyor.** Kaburgalar silindirin çevresine
+eşit açılarla dizilidir; yandan bakınca her biri ekranda `y = R·sin(açı)`
+noktasına düşer. Ortada sinüsün eğimi en büyüktür, aralar açılır; kenara doğru
+eğim sıfıra iner ve çizgiler birbirine yaklaşıp kaybolur. Silindiri silindir
+gibi gösteren şey bu sıkışmadır — eşit aralıklı çizilseydi düz bir tarak gibi
+dururdu. Parlaklık ve kalınlık da `cos(açı)` ile söner.
 
-**Diş oturması.** Hız 1 rad/sn altına inince çark en yakın dişin ortasına bir
-yay-sönüm çiftiyle çekilir. Gerçek çıtçıtlı çark iki dişin arasında durmaz;
-bu olmadan çark rastgele bir açıda kalıyor ve oyuncak gibi hissettiriyor.
+**Fizik.** İki ayrı sürtünme: viskoz (`3,0·ω`) hızlıyken çok frenler ama çarkı
+matematiksel olarak hiç durdurmaz; kuru (`3,5·sign(ω)`) hızdan bağımsız sabit
+frendir ve çarkı gerçekten durduran odur. Hafif savuruş ≈3 diş, sert ≈13, var
+gücüyle ≈29 ve bir saniyede durur. Hız 1 rad/sn altına inince çark en yakın
+dişin ortasına yay-sönüm çiftiyle oturur. Parmak değince hız %18'e düşer.
 
-**Kavrama.** Parmak değdiği anda hız %18'e düşer — dönen çarkı elle tutmak
-gibi. Kullanıcının istediği davranış buydu: el kazara değerse çark yavaşlamalı.
+**Basınç.** SwiftUI'nin `DragGesture`'ı basınç vermediği için dokunma UIKit'e
+indi (`BasincliAlan`). Basınç iki yoldan ölçülür: 3D Touch varsa
+`UITouch.force` (yalnızca iPhone 6s–XS'te gerçek kuvvet sensörü vardı),
+yoksa `majorRadius` — parmak bastırıldıkça yayılır, temas elipsi büyür.
+İkisi de yoksa 0,5 kabul edilir ve hızı yalnızca savuruş belirler.
 
-**Geri bildirim.** Hızlandıkça titreşim ve ses seyrekleşir ve hafifler (gerçek
-çıtçıtın hızlanınca uğultuya dönüşmesi gibi), ama **sayı hiçbir zaman
-atlanmaz**: bir karede birden çok diş geçerse döngü hepsini tek tek sayar.
-Doğruluk akıcılıktan önce gelir.
-
-**Ayar.** "Çark serbest dönsün" kapatılırsa momentum verilmez; çark yalnızca
-parmak hareket ettikçe sayar, savurup bırakınca kendi kendine zikir eklemez.
+**Sayım.** Ayrı bir anahtar yok; sayaç ve zen ekranlarıyla aynı
+`suruklemeCoklu` ayarı yönetiyor. Kapalıyken (varsayılan) her hamle bir zikir:
+parmak kalkmadan ne kadar sürüklenirse sürüklensin sayı bir artar, savuruşun
+hızı ve gücü yalnızca çarkın ne kadar döneceğini belirler. Açıkken geçen her
+diş sayılır. Sayılmayan dişler yine de hafifçe hissettirilir — çarkın dokusu
+odur — ama sayılan zikrin vuruşuyla karışmasın diye kısık.
 
 Giriş: sayaç ve vird ekranlarının araç çubuğundaki dişli düğmesi.

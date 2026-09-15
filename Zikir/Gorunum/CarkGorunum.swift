@@ -9,58 +9,45 @@ import UIKit
 /// yavaşlar. İki ayrı sürtünme var, çünkü tek başına ikisi de yanlış hissettirir:
 ///
 /// * **Viskoz** (`viskoz · ω`) hıza orantılıdır; hızlıyken çok, yavaşken az
-///   frenler. Tek başına bırakılırsa çark matematiksel olarak hiç durmaz,
-///   sonsuza kadar sürünür.
+///   frenler. Tek başına bırakılırsa çark matematiksel olarak hiç durmaz.
 /// * **Kuru sürtünme** (`kuru · sign(ω)`) hızdan bağımsız sabit bir frendir;
-///   çarkı gerçekten durduran budur. Tek başına bırakılırsa da hızlı dönüş
-///   doğal olmayan biçimde, düz bir yavaşlamayla söner.
+///   çarkı gerçekten durduran budur. Tek başına ise yavaşlama düz ve cansız olur.
 ///
 /// Yavaşlayınca **diş oturması** devreye girer: çark en yakın dişin ortasına bir
 /// yay gibi çekilir ve orada durur. Gerçek bir çıtçıtlı çark iki dişin arasında
-/// durmaz; bu olmadan çark rastgele bir açıda kalır ve oyuncak gibi hissettirir.
+/// durmaz; bu olmadan çark rastgele bir açıda kalır.
 ///
-/// Parmak değdiği anda çark **kavranır**: hız bir anda kırılır. Kullanıcının
-/// istediği davranış buydu — elin kazara değerse dönen çark yavaşlamalı.
+/// Parmak değdiği anda çark **kavranır**: hız bir anda kırılır — dönen bir
+/// çarkı avuçla tutmak gibi.
 @MainActor
 final class CarkMotoru: ObservableObject {
 
-    // MARK: Ayarlanabilir fizik
-
-    /// Çevredeki diş sayısı. Bir tam tur = bu kadar zikir.
+    /// Çevredeki diş (kaburga) sayısı.
     static let disSayisi = 33
     static var adim: Double { 2 * .pi / Double(disSayisi) }
 
-    /// Hıza orantılı sürtünme (1/sn).
+    /// Hıza orantılı sürtünme (1/sn) ve hızdan bağımsız kuru sürtünme (rad/sn²).
     ///
-    /// Bu iki katsayı savuruşun kaç zikir ekleyeceğini belirler. Sert bir
-    /// savuruş (≈10 rad/sn) yaklaşık 13 diş, var gücüyle atılan bir savuruş
-    /// 35-40 diş döndürür. Daha az isteniyorsa ikisini birden büyütmek yeter.
+    /// Bu ikisi savuruşun çarkı ne kadar döndüreceğini belirler: hafif savuruş
+    /// ≈3 diş, sert ≈13, var gücüyle ≈29 ve bir saniyede durur. Çark daha uzun
+    /// dönsün isteniyorsa ikisini birden küçültmek yeter.
     static let viskoz: Double = 3.0
-    /// Hızdan bağımsız kuru sürtünme (rad/sn²).
     static let kuru: Double = 3.5
+
     /// Bu hızın altında çark en yakın dişe oturmaya başlar (rad/sn).
     static let oturmaEsigi: Double = 1.0
-    /// Oturma yayının sertliği ve sönümü.
     static let oturmaYayi: Double = 60
     static let oturmaSonumu: Double = 7
-    /// Parmak değince hızın kaçta kaçı kalır (kavrama).
+    /// Parmak değince hızın kaçta kaçı kalır.
     static let kavramaOrani: Double = 0.18
-    /// En yüksek hız — bir çırpıda çarkı fırlatıp saymayı kaçırmamak için.
     static let enYuksekHiz: Double = 20
-
-    // MARK: Durum
 
     @Published private(set) var aci: Double = 0        // radyan
     @Published private(set) var hiz: Double = 0        // rad/sn
     @Published private(set) var parmakta = false
 
     /// Bir diş geçtiğinde çağrılır: `+1` ileri, `-1` geri.
-    /// Sayım burada değil, ekranda yapılır; motor yalnızca dişi haber verir.
     var disGecti: ((Int) -> Void)?
-
-    /// Serbest dönüş açık mı — kapalıyken çark yalnızca hareket ettiği sürece
-    /// sayar, salınıp kendi kendine saymaz.
-    var serbestDonus = true
 
     private var kaynak: DispatchSourceTimer?
     private var sonAn = Date()
@@ -89,30 +76,24 @@ final class CarkMotoru: ObservableObject {
 
     // MARK: Parmak
 
-    /// Parmak değdi: dönen çark kavranır.
     func kavra() {
         parmakta = true
         hiz *= Self.kavramaOrani
         if abs(hiz) < 0.35 { hiz = 0 }
     }
 
-    /// Parmak sürüklendi. `deltaAci` radyan cinsinden, ileri yönü pozitif.
+    /// Parmak sürüklendi. `deltaAci` radyan, ileri yönü pozitif.
     func surukle(_ deltaAci: Double) {
         aci += deltaAci
         disleriIsle()
     }
 
     /// Parmak kalktı; çark bu hızla serbest kalır.
-    ///
-    /// Serbest dönüş kapalıysa momentum verilmez: çark parmakla nereye
-    /// getirildiyse orada, en yakın dişe oturarak kalır.
     func birak(hiz yeni: Double) {
         parmakta = false
-        guard serbestDonus else { hiz = 0; return }
         hiz = min(max(yeni, -Self.enYuksekHiz), Self.enYuksekHiz)
     }
 
-    /// Çarkı olduğu yerde durdurur (ekrandan çıkarken).
     func sifirla() {
         hiz = 0
         parmakta = false
@@ -122,12 +103,10 @@ final class CarkMotoru: ObservableObject {
 
     private func ilerle() {
         let simdi = Date()
-        let dt = min(simdi.timeIntervalSince(sonAn), 1.0 / 20.0)   // takılmada sıçramasın
+        let dt = min(simdi.timeIntervalSince(sonAn), 1.0 / 20.0)
         sonAn = simdi
-        guard dt > 0 else { return }
-        guard !parmakta else { return }        // parmaktayken açıyı parmak sürüyor
+        guard dt > 0, !parmakta else { return }
 
-        // Sürtünmeler
         hiz -= Self.viskoz * hiz * dt
         let kuruAzalma = Self.kuru * dt
         if abs(hiz) <= kuruAzalma {
@@ -136,8 +115,6 @@ final class CarkMotoru: ObservableObject {
             hiz -= kuruAzalma * (hiz > 0 ? 1 : -1)
         }
 
-        // Diş oturması: yavaşlayınca en yakın dişin ortasına çekilir. Serbest
-        // dönüş kapalıyken de çalışır — çark iki dişin arasında kalmasın.
         if abs(hiz) < Self.oturmaEsigi {
             let enYakin = (aci / Self.adim).rounded() * Self.adim
             let fark = enYakin - aci
@@ -153,9 +130,8 @@ final class CarkMotoru: ObservableObject {
         disleriIsle()
     }
 
-    /// Geçilen her dişi tek tek haber verir. Hızlı dönüşte birden çok diş bir
-    /// karede geçebilir; döngü hepsini sayar, hiçbiri atlanmaz — sayının
-    /// doğruluğu titreşimin akıcılığından önce gelir.
+    /// Geçilen her dişi tek tek haber verir. Hızlı dönüşte bir karede birden
+    /// çok diş geçebilir; döngü hepsini sayar, hiçbiri atlanmaz.
     private func disleriIsle() {
         let yeniDis = Int(floor(aci / Self.adim))
         guard yeniDis != sonDis else { return }
@@ -167,10 +143,143 @@ final class CarkMotoru: ObservableObject {
     }
 }
 
+// MARK: - Basınca duyarlı sürükleme
+
+/// Parmağın **bastırma gücünü** de bildiren sürükleme alanı.
+///
+/// SwiftUI'nin `DragGesture`'ı basınç vermez; bunun için UIKit'e inmek gerekiyor.
+///
+/// ## Basınç iki yoldan ölçülür
+///
+/// 1. **3D Touch** (`UITouch.force`) — yalnızca iPhone 6s … XS'te gerçek bir
+///    kuvvet sensörü vardı. Sonraki modellerde donanım kaldırıldı.
+/// 2. **Temas alanı** (`UITouch.majorRadius`) — parmak bastırıldıkça yayılır,
+///    değdiği elips büyür. Kuvvet sensörü olmayan cihazlarda kullanılan
+///    yöntem budur; sensör kadar kesin değil ama hafif dokunuşla bastırmayı
+///    ayırt etmeye yeter.
+///
+/// Cihazda hangisi varsa o kullanılır; ikisi de yoksa basınç 0,5 kabul edilir
+/// ve hızı yalnızca savuruş belirler.
+struct BasincliAlan: UIViewRepresentable {
+
+    var basti: (CGFloat) -> Void
+    /// (bu karedeki dikey fark, toplam dikey yer değiştirme, basınç 0…1)
+    var hareket: (CGFloat, CGFloat, CGFloat) -> Void
+    /// (dikey hız punto/sn, basınç 0…1)
+    var birakti: (CGFloat, CGFloat) -> Void
+    var uzunBasti: () -> Void
+    var uzunBasmaSuresi: TimeInterval = 0.9
+
+    func makeUIView(context: Context) -> Alan {
+        let alan = Alan()
+        alan.basti = basti
+        alan.hareket = hareket
+        alan.birakti = birakti
+        alan.uzunBasti = uzunBasti
+        alan.uzunBasmaSuresi = uzunBasmaSuresi
+        alan.isMultipleTouchEnabled = false
+        alan.backgroundColor = .clear
+        return alan
+    }
+
+    func updateUIView(_ uiView: Alan, context: Context) {
+        uiView.basti = basti
+        uiView.hareket = hareket
+        uiView.birakti = birakti
+        uiView.uzunBasti = uzunBasti
+    }
+
+    final class Alan: UIView {
+        var basti: ((CGFloat) -> Void)?
+        var hareket: ((CGFloat, CGFloat, CGFloat) -> Void)?
+        var birakti: ((CGFloat, CGFloat) -> Void)?
+        var uzunBasti: (() -> Void)?
+        var uzunBasmaSuresi: TimeInterval = 0.9
+
+        private var baslangic: CGPoint = .zero
+        private var sonNokta: CGPoint = .zero
+        /// Hız için son birkaç örnek; tek fark üzerinden hesaplamak gürültülü olur.
+        private var ornekler: [(y: CGFloat, an: TimeInterval)] = []
+        private var uzunBasmaGorevi: DispatchWorkItem?
+        private var kaydi = false
+
+        private func basinc(_ dokunus: UITouch) -> CGFloat {
+            if dokunus.maximumPossibleForce > 0 {
+                return min(max(dokunus.force / dokunus.maximumPossibleForce, 0), 1)
+            }
+            let r = dokunus.majorRadius
+            guard r > 0 else { return 0.5 }
+            // Tipik dokunuş 8–30 punto arasında bir elips bırakır.
+            return min(max((r - 8) / 22, 0), 1)
+        }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let d = touches.first else { return }
+            baslangic = d.location(in: self)
+            sonNokta = baslangic
+            ornekler = [(baslangic.y, d.timestamp)]
+            kaydi = false
+            basti?(basinc(d))
+
+            let gorev = DispatchWorkItem { [weak self] in
+                guard let self, !self.kaydi else { return }
+                self.uzunBasti?()
+            }
+            uzunBasmaGorevi?.cancel()
+            uzunBasmaGorevi = gorev
+            DispatchQueue.main.asyncAfter(deadline: .now() + uzunBasmaSuresi, execute: gorev)
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let d = touches.first else { return }
+            let nokta = d.location(in: self)
+            let fark = nokta.y - sonNokta.y
+            sonNokta = nokta
+
+            ornekler.append((nokta.y, d.timestamp))
+            if ornekler.count > 6 { ornekler.removeFirst() }
+            if abs(nokta.y - baslangic.y) > 18 || abs(nokta.x - baslangic.x) > 18 {
+                kaydi = true
+                uzunBasmaGorevi?.cancel()
+            }
+            hareket?(fark, nokta.y - baslangic.y, basinc(d))
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+            uzunBasmaGorevi?.cancel()
+            guard let d = touches.first else { return }
+            var hiz: CGFloat = 0
+            if let ilk = ornekler.first, let son = ornekler.last {
+                let sure = son.an - ilk.an
+                if sure > 0.004 { hiz = (son.y - ilk.y) / CGFloat(sure) }
+            }
+            birakti?(hiz, basinc(d))
+            ornekler = []
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+            uzunBasmaGorevi?.cancel()
+            birakti?(0, 0.5)
+            ornekler = []
+        }
+    }
+}
+
 // MARK: - Çark ekranı
 
-/// Çark zen modu: üstten bakılan bir dişli. Yukarı savurmak çarkı ileri
-/// döndürüp zikri artırır, aşağı savurmak durdurup geri çevirir.
+/// Çark modu: fare tekerleğine **çok yakından** bakılıyor. Silindir ekranı
+/// boydan boya kaplar; kaburgalar yatay çizgiler hâlinde görünür ve çark
+/// döndükçe yukarı-aşağı akar.
+///
+/// ## Neden kaburgalar üstte ve altta sıklaşıyor
+///
+/// Yüzeydeki kaburgalar silindirin çevresine **eşit açılarla** dizilidir. Yandan
+/// bakınca her biri ekranda `y = R · sin(açı)` noktasına düşer. Ortada (açı ≈ 0)
+/// sinüsün eğimi en büyüktür, aralar açılır; kenara doğru (açı → ±90°) eğim
+/// sıfıra iner ve çizgiler birbirine yaklaşıp kaybolur. Silindiri silindir gibi
+/// gösteren şey bu sıkışmadır — eşit aralıklı çizgilerle çizilseydi düz bir
+/// tarak gibi görünürdü. Kaburganın parlaklığı ve kalınlığı da `cos(açı)` ile
+/// söner: dik bakılan yüzey aydınlık, kenara kaçan yüzey karanlık ve incedir.
 struct CarkGorunum: View {
     @Environment(\.tema) private var tema
     @Environment(\.dismiss) private var kapat
@@ -184,16 +293,14 @@ struct CarkGorunum: View {
         self.kaynak = kaynak
     }
 
-    private static let cikisSuresi: Double = 0.9
-    /// Ekrandaki sürüklemeyi açıya çeviren yarıçap (punto). Küçültmek çarkı
-    /// daha hassas, büyütmek daha ağır hissettirir.
+    /// Ekrandaki sürüklemeyi açıya çeviren yarıçap (punto).
     private static let surukleYaricapi: Double = 150
 
-    @State private var sonNokta: CGFloat?
-    @State private var basmaBaslangici: Date?
     @State private var cikiliyor = false
     @State private var ipucuGoster = true
     @State private var zikirSeciciAcik = false
+    @State private var hamleSayildi = false
+    @State private var suruklemeTabani: CGFloat = 0
     @State private var sonTitresim = Date.distantPast
     @State private var sonSes = Date.distantPast
 
@@ -213,20 +320,23 @@ struct CarkGorunum: View {
         return adim?.okunus ?? ""
     }
 
+    /// Çarkın her dişi mi sayılsın, yoksa her hamle bir mi? Sayaç ve zen
+    /// ekranlarıyla aynı ayar; ayrı bir anahtar eklenmedi.
+    private var herDisSayar: Bool { depo.ayarlar.suruklemeCoklu }
+
     var body: some View {
         ZStack {
-            tema.zemin.ignoresSafeArea()
+            carkKatmani.ignoresSafeArea()
 
-            carkKatmani
-                .contentShape(Rectangle())
-                .gesture(hareket)
-                .simultaneousGesture(
-                    LongPressGesture(minimumDuration: Self.cikisSuresi, maximumDistance: 40)
-                        .onEnded { _ in cik() }
-                )
+            BasincliAlan(
+                basti: { _ in cark.kavra(); hamleSayildi = false; suruklemeTabani = 0 },
+                hareket: { fark, toplam, basinc in surukleHareket(fark, toplam, basinc) },
+                birakti: { hiz, basinc in birak(hiz, basinc) },
+                uzunBasti: { cik() }
+            )
+            .ignoresSafeArea()
 
             metinKatmani.allowsHitTesting(false)
-            cikisHalkasi.allowsHitTesting(false)
             ustCubuk
             ipucuKatmani.allowsHitTesting(false)
         }
@@ -242,7 +352,6 @@ struct CarkGorunum: View {
             if kaynak == .vird { depo.virdiHazirla() }
             Haptik.paylasilan.hazirla()
             StokSesCalar.gerekirseHazirla(depo.ayarlar)
-            cark.serbestDonus = depo.ayarlar.carkSerbestDonus
             cark.disGecti = { yon in disGecti(yon) }
             cark.baslat()
             UIApplication.shared.isIdleTimerDisabled = true
@@ -253,11 +362,7 @@ struct CarkGorunum: View {
             depo.kaydetHemen()
         }
         .onChange(of: asama) { _, yeni in
-            // Arka plandayken çark dönmeye devam edip sessizce saymasın.
             if yeni != .active { cark.sifirla() }
-        }
-        .onChange(of: depo.ayarlar.carkSerbestDonus) { _, yeni in
-            cark.serbestDonus = yeni
         }
         .task {
             try? await Task.sleep(nanoseconds: 5_000_000_000)
@@ -265,11 +370,48 @@ struct CarkGorunum: View {
         }
     }
 
+    // MARK: - Hareket
+
+    /// Parmak ekranda: çark parmağı birebir takip eder. Sayım ayara bağlı —
+    /// her diş ya da hamle başına bir.
+    private func surukleHareket(_ fark: CGFloat, _ toplam: CGFloat, _ basinc: CGFloat) {
+        cark.surukle(-Double(fark) / Self.surukleYaricapi)
+
+        guard !herDisSayar else { return }      // sayımı dişler yapıyor
+        guard !hamleSayildi else { return }
+        let esik = max(12, depo.ayarlar.suruklemeEsigi)
+        if toplam <= -esik {
+            hamleSayildi = true
+            say(+1)
+        } else if toplam >= esik {
+            hamleSayildi = true
+            say(-1)
+        }
+    }
+
+    /// Parmak kalktı. Hızı savuruşun hızı **ve gücü** birlikte belirler:
+    /// aynı hızda ama daha bastırarak atılan savuruş çarkı daha çok döndürür.
+    private func birak(_ hizPt: CGFloat, _ basinc: CGFloat) {
+        let temel = -Double(hizPt) / Self.surukleYaricapi
+        let guc = 0.65 + 0.85 * Double(basinc)
+        cark.birak(hiz: temel * guc)
+        hamleSayildi = false
+        suruklemeTabani = 0
+    }
+
     // MARK: - Sayım
 
-    /// Bir diş geçti. Sayım burada yapılır; titreşim ve ses hız arttıkça
-    /// seyrekleşir ama **sayı hiçbir zaman atlanmaz**.
+    /// Çarkın dişi geçti. Diş her zaman **hisset**tirilir (çarkın dokusu budur)
+    /// ama sayıya ancak "her hamlede çoklu sayım" açıkken işlenir.
     private func disGecti(_ yon: Int) {
+        if herDisSayar {
+            say(yon)
+        } else {
+            disTitresimi()
+        }
+    }
+
+    private func say(_ yon: Int) {
         let sonuc: VurusSonucu?
         if yon > 0 {
             switch kaynak {
@@ -289,14 +431,20 @@ struct CarkGorunum: View {
         }
 
         if kaynak == .vird, sonuc == .hedef { depo.virdSonraki() }
-
         geriBildirim(sonuc: sonuc, ileri: yon > 0)
     }
 
-    /// Titreşim ve ses. Çark hızlıyken saniyede onlarca diş geçer; hepsine
-    /// tam güç titreşim vermek hem motoru boğar hem de elde matkap hissi
-    /// yaratır. Hızlandıkça aralık açılır ve vuruş hafifler — gerçek bir
-    /// çıtçıtın hızlanınca uğultuya dönüşmesi gibi.
+    /// Sayılmayan dişin tıkı: hafif, kısık. Çarkın yüzeyini hissettirir ama
+    /// sayılan zikrin vuruşuyla karışmaz.
+    private func disTitresimi() {
+        let simdi = Date()
+        guard simdi.timeIntervalSince(sonTitresim) > 0.030 else { return }
+        sonTitresim = simdi
+        Haptik.paylasilan.vurus(.cokHafif)
+    }
+
+    /// Hızlandıkça titreşim ve ses seyrekleşir ve hafifler — gerçek bir
+    /// çıtçıtın hızlanınca uğultuya dönüşmesi gibi. Ama **sayı atlanmaz**.
     private func geriBildirim(sonuc: VurusSonucu?, ileri: Bool) {
         let simdi = Date()
         let hizli = abs(cark.hiz) > 6
@@ -322,29 +470,6 @@ struct CarkGorunum: View {
         }
     }
 
-    // MARK: - Hareket
-
-    private var hareket: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { deger in
-                if sonNokta == nil {
-                    // İlk temas: dönen çark kavranır.
-                    cark.kavra()
-                    sonNokta = deger.translation.height
-                    return
-                }
-                let fark = deger.translation.height - (sonNokta ?? 0)
-                sonNokta = deger.translation.height
-                // Ekranda yukarı = negatif; çarkın ileri yönü pozitif olsun.
-                cark.surukle(-Double(fark) / Self.surukleYaricapi)
-            }
-            .onEnded { deger in
-                sonNokta = nil
-                let hiz = -Double(deger.velocity.height) / Self.surukleYaricapi
-                cark.birak(hiz: hiz)
-            }
-    }
-
     private func cik() {
         guard !cikiliyor else { return }
         cikiliyor = true
@@ -357,90 +482,88 @@ struct CarkGorunum: View {
     // MARK: - Çizim
 
     private var carkKatmani: some View {
-        GeometryReader { olcu in
-            Canvas { ctx, boyut in
-                let merkez = CGPoint(x: boyut.width / 2, y: boyut.height / 2)
-                let R = min(boyut.width, boyut.height) * 0.36
+        Canvas { ctx, boyut in
+            let W = boyut.width
+            let H = boyut.height
+            let merkezY = H / 2
+            // Silindirin görünen yarı yüksekliği: ekranın çoğunu kaplasın.
+            let R = H * 0.46
 
-                // Hızlıyken arkada iki soluk kopya: gözün hareket bulanıklığı.
-                let bulanik = min(abs(cark.hiz) / 14, 1)
-                if bulanik > 0.05 {
-                    for (gecikme, saydam) in [(0.020, 0.22), (0.040, 0.10)] {
-                        cizCark(ctx, merkez: merkez, R: R,
-                                aci: cark.aci - cark.hiz * gecikme,
-                                saydamlik: saydam * bulanik, sade: true)
-                    }
-                }
-                cizCark(ctx, merkez: merkez, R: R, aci: cark.aci, saydamlik: 1, sade: false)
-            }
-            .frame(width: olcu.size.width, height: olcu.size.height)
-        }
-        .ignoresSafeArea()
-    }
+            // Gövde: üstü ve altı karanlık, ortası aydınlık — silindirin
+            // yüzeyine düşen ışık. Düz bir renk kullanılsaydı yassı dururdu.
+            let govde = CGRect(x: 0, y: merkezY - R, width: W, height: R * 2)
+            ctx.fill(
+                Path(govde),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: tema.zemin, location: 0.0),
+                        .init(color: tema.dolgu, location: 0.18),
+                        .init(color: tema.kart, location: 0.5),
+                        .init(color: tema.dolgu, location: 0.82),
+                        .init(color: tema.zemin, location: 1.0),
+                    ]),
+                    startPoint: CGPoint(x: 0, y: merkezY - R),
+                    endPoint: CGPoint(x: 0, y: merkezY + R)
+                )
+            )
 
-    /// Üstten görünen dişli: dış dişler, gövde, göbek, kollar ve bir işaret.
-    private func cizCark(_ ctx: GraphicsContext, merkez: CGPoint, R: CGFloat,
-                         aci: Double, saydamlik: Double, sade: Bool) {
-        var k = ctx
-        k.translateBy(x: merkez.x, y: merkez.y)
-        k.rotate(by: .radians(aci))
-        k.opacity = saydamlik
+            // Kaburgalar. Çark hızlandıkça kontrast söner: gerçek bir tekerlek
+            // hızlıyken bulanıklaşır, çizgileri seçilmez.
+            let bulanik = min(abs(cark.hiz) / 16, 1)
+            let netlik = 1 - 0.75 * bulanik
 
-        let disN = CarkMotoru.disSayisi
-        let disYuksekligi = R * 0.12
-        let govdeR = R - disYuksekligi
+            let adimAci = CarkMotoru.adim
+            let ilk = Int(floor((cark.aci - .pi / 2) / adimAci)) - 1
+            let son = Int(ceil((cark.aci + .pi / 2) / adimAci)) + 1
 
-        // Dişler
-        var disler = Path()
-        for i in 0..<disN {
-            let orta = Double(i) / Double(disN) * 2 * .pi
-            let yariAcik = (.pi / Double(disN)) * 0.42    // dişin dip yarı genişliği
-            let yariUc = yariAcik * 0.55                  // ucu daralır
-            let noktalar = [
-                (govdeR, orta - yariAcik), (R, orta - yariUc),
-                (R, orta + yariUc), (govdeR, orta + yariAcik)
-            ]
-            for (indeks, (yari, a)) in noktalar.enumerated() {
-                let p = CGPoint(x: yari * CGFloat(cos(a)), y: yari * CGFloat(sin(a)))
-                if indeks == 0 { disler.move(to: p) } else { disler.addLine(to: p) }
-            }
-            disler.closeSubpath()
-        }
-        k.fill(disler, with: .color(tema.vurgu.opacity(0.85)))
+            for i in ilk...son {
+                let aci = Double(i) * adimAci - cark.aci
+                guard abs(aci) < .pi / 2 else { continue }
+                let y = merkezY + R * CGFloat(sin(aci))
+                let egim = cos(aci)                       // 1 ortada, 0 kenarda
+                guard egim > 0.02 else { continue }
 
-        // Gövde
-        let govde = Path(ellipseIn: CGRect(x: -govdeR, y: -govdeR,
-                                           width: govdeR * 2, height: govdeR * 2))
-        k.fill(govde, with: .color(tema.dolgu))
-        k.stroke(govde, with: .color(tema.vurgu.opacity(0.55)), lineWidth: 2)
+                // Oluk: koyu çizgi. Kalınlığı ve koyuluğu kenara doğru söner.
+                let kalinlik = max(0.7, 4.2 * CGFloat(egim))
+                let oluk = Path(CGRect(x: 0, y: y - kalinlik / 2, width: W, height: kalinlik))
+                ctx.fill(oluk, with: .color(tema.metin.opacity(0.42 * egim * netlik)))
 
-        if !sade {
-            // Kollar: gövdeyi boşaltan altı yuvarlak pencere
-            let kolSayisi = 6
-            let pencereR = govdeR * 0.20
-            let pencereMerkez = govdeR * 0.60
-            for i in 0..<kolSayisi {
-                let a = Double(i) / Double(kolSayisi) * 2 * .pi + .pi / Double(kolSayisi)
-                let c = CGPoint(x: pencereMerkez * CGFloat(cos(a)),
-                                y: pencereMerkez * CGFloat(sin(a)))
-                let p = Path(ellipseIn: CGRect(x: c.x - pencereR, y: c.y - pencereR,
-                                               width: pencereR * 2, height: pencereR * 2))
-                k.fill(p, with: .color(tema.zemin))
-                k.stroke(p, with: .color(tema.vurgu.opacity(0.25)), lineWidth: 1)
+                // Olukların arasında kalan tümsek: ince bir aydınlık çizgi.
+                let parlakY = y - kalinlik * 1.35
+                let parlak = Path(CGRect(x: 0, y: parlakY, width: W, height: max(0.5, kalinlik * 0.45)))
+                ctx.fill(parlak, with: .color(Color.white.opacity(0.10 * egim * netlik)))
             }
 
-            // Göbek
-            let gobekR = govdeR * 0.24
-            let gobek = Path(ellipseIn: CGRect(x: -gobekR, y: -gobekR,
-                                               width: gobekR * 2, height: gobekR * 2))
-            k.fill(gobek, with: .color(tema.zemin))
-            k.stroke(gobek, with: .color(tema.vurgu.opacity(0.5)), lineWidth: 1.5)
+            // Kenarlar: silindirin ufka kaçtığı yer iyice kararsın.
+            for (ust, yer) in [(true, merkezY - R), (false, merkezY + R)] {
+                let yukseklik = R * 0.34
+                let kutu = CGRect(x: 0, y: ust ? yer : yer - yukseklik, width: W, height: yukseklik)
+                ctx.fill(
+                    Path(kutu),
+                    with: .linearGradient(
+                        Gradient(colors: ust
+                                 ? [tema.zemin.opacity(0.95), tema.zemin.opacity(0)]
+                                 : [tema.zemin.opacity(0), tema.zemin.opacity(0.95)]),
+                        startPoint: CGPoint(x: 0, y: kutu.minY),
+                        endPoint: CGPoint(x: 0, y: kutu.maxY)
+                    )
+                )
+            }
 
-            // Dönüşün görülebilmesi için tek bir işaret dişi
-            let isaretR = R * 0.055
-            let isaret = Path(ellipseIn: CGRect(x: govdeR * 0.86 - isaretR, y: -isaretR,
-                                                width: isaretR * 2, height: isaretR * 2))
-            k.fill(isaret, with: .color(tema.vurgu))
+            // Tekerleğin yan yanakları: en solda ve en sağda ince koyu şerit.
+            let yanak = W * 0.035
+            for x in [CGFloat(0), W - yanak] {
+                ctx.fill(
+                    Path(CGRect(x: x, y: merkezY - R, width: yanak, height: R * 2)),
+                    with: .linearGradient(
+                        Gradient(colors: x == 0
+                                 ? [tema.zemin.opacity(0.55), tema.zemin.opacity(0)]
+                                 : [tema.zemin.opacity(0), tema.zemin.opacity(0.55)]),
+                        startPoint: CGPoint(x: x, y: 0),
+                        endPoint: CGPoint(x: x + yanak, y: 0)
+                    )
+                )
+            }
         }
     }
 
@@ -448,7 +571,7 @@ struct CarkGorunum: View {
 
     private var metinKatmani: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 10)
+            Spacer(minLength: 12)
 
             if !okunus.isEmpty {
                 Text(okunus)
@@ -463,16 +586,17 @@ struct CarkGorunum: View {
 
             VStack(spacing: 2) {
                 Text("\(sayi)")
-                    .font(.system(size: 56, weight: .light, design: .rounded))
+                    .font(.system(size: 64, weight: .light, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(tema.metin)
                     .contentTransition(.numericText(value: Double(sayi)))
                     .animation(.snappy(duration: 0.12), value: sayi)
+                    .shadow(color: tema.zemin.opacity(0.7), radius: 12)
 
                 if hedef > 0 {
                     Text("hedef \(hedef)")
                         .font(.caption2.monospacedDigit())
-                        .foregroundStyle(tema.ucuncuMetin)
+                        .foregroundStyle(tema.ikincilMetin)
                 }
             }
 
@@ -491,7 +615,7 @@ struct CarkGorunum: View {
                     } label: {
                         Image(systemName: "list.bullet")
                             .font(.system(size: 15))
-                            .foregroundStyle(tema.ucuncuMetin)
+                            .foregroundStyle(tema.ikincilMetin)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -503,21 +627,11 @@ struct CarkGorunum: View {
         .padding(.horizontal, 4)
     }
 
-    private var cikisHalkasi: some View {
-        Group {
-            if cikiliyor {
-                Circle()
-                    .stroke(tema.vurgu.opacity(0.4), lineWidth: 3)
-                    .frame(width: 70, height: 70)
-            }
-        }
-    }
-
     private var ipucuKatmani: some View {
         VStack {
             Spacer()
             if ipucuGoster {
-                Text("yukarı savur ileri · aşağı savur geri · çıkmak için basılı tut")
+                Text("savur ve bırak · bastırdıkça hızlanır · çıkmak için basılı tut")
                     .font(.caption2)
                     .foregroundStyle(tema.ucuncuMetin)
                     .padding(.bottom, 28)

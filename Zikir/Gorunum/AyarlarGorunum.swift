@@ -348,15 +348,6 @@ struct AyarlarGorunum: View {
                 }
             }
 
-            Toggle(isOn: $depo.ayarlar.carkSerbestDonus) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Çark serbest dönsün")
-                    Text("Açıkken çark savurunca dönmeye devam eder ve geçen her diş bir zikir sayar — serbest dönen fare tekerleği gibi. Kapalıyken yalnızca parmak hareket ettiği sürece sayar.")
-                        .font(.caption)
-                        .foregroundStyle(tema.ikincilMetin)
-                }
-            }
-
             Button {
                 Haptik.paylasilan.onizle(depo.ayarlar.vurusTitresimi)
             } label: {
