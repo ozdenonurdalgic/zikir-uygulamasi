@@ -8,6 +8,7 @@ struct SayacGorunum: View {
     @State private var seciciAcik = false
     @State private var sifirlaSorusu = false
     @State private var zenAcik = false
+    @State private var carkAcik = false
     @State private var otomatikAcik = false
 
     // Sürükleme durumu
@@ -63,6 +64,14 @@ struct SayacGorunum: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        carkAcik = true
+                        Haptik.paylasilan.secim()
+                    } label: {
+                        Image(systemName: "gearshape.2")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { AyarlarGorunum() } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
@@ -70,6 +79,12 @@ struct SayacGorunum: View {
             }
             .fullScreenCover(isPresented: $otomatikAcik) {
                 OtomatikGorunum()
+                    .environmentObject(depo)
+                    .environment(\.tema, depo.ayarlar.tema)
+                    .preferredColorScheme(depo.ayarlar.tema.renkSemasi)
+            }
+            .fullScreenCover(isPresented: $carkAcik) {
+                CarkGorunum()
                     .environmentObject(depo)
                     .environment(\.tema, depo.ayarlar.tema)
                     .preferredColorScheme(depo.ayarlar.tema.renkSemasi)

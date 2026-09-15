@@ -253,6 +253,10 @@ struct Ayarlar: Codable, Equatable {
     var geriSayimTitresimi: Bool = true
     /// Zen modunda dalgalar yayılırken hafif, sönümlenen bir titreşim çalsın mı.
     var zenDalgaTitresimi: Bool = true
+    /// Çark modunda çark parmak kalktıktan sonra da dönmeye devam etsin mi.
+    /// Kapalıyken yalnızca parmak hareket ettikçe sayar — savurup bırakınca
+    /// kendi kendine zikir eklemez.
+    var carkSerbestDonus: Bool = true
 
     // Otomatik zikir (metronom)
     /// Başlangıç temposu — vuruş/dakika.
@@ -330,6 +334,7 @@ extension Ayarlar {
         hedefteTitresim = try kap.decodeIfPresent(Bool.self, forKey: .hedefteTitresim) ?? v.hedefteTitresim
         geriSayimTitresimi = try kap.decodeIfPresent(Bool.self, forKey: .geriSayimTitresimi) ?? v.geriSayimTitresimi
         zenDalgaTitresimi = try kap.decodeIfPresent(Bool.self, forKey: .zenDalgaTitresimi) ?? v.zenDalgaTitresimi
+        carkSerbestDonus = try kap.decodeIfPresent(Bool.self, forKey: .carkSerbestDonus) ?? v.carkSerbestDonus
 
         // Otomatik zikir
         otomatikTempo = try kap.decodeIfPresent(Double.self, forKey: .otomatikTempo) ?? v.otomatikTempo

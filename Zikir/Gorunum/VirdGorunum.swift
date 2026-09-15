@@ -14,6 +14,7 @@ struct VirdGorunum: View {
     @State private var adimListesiAcik = false
     @State private var zenAcik = false
     @State private var otomatikAcik = false
+    @State private var carkAcik = false
 
     // Sürükleme
     @State private var flickSayildi = false
@@ -69,6 +70,14 @@ struct VirdGorunum: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
+                    carkAcik = true
+                    Haptik.paylasilan.secim()
+                } label: {
+                    Image(systemName: "gearshape.2")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
                     zenAcik = true
                     Haptik.paylasilan.secim()
                 } label: {
@@ -110,6 +119,9 @@ struct VirdGorunum: View {
                     Image(systemName: "ellipsis.circle")
                 }
             }
+        }
+        .fullScreenCover(isPresented: $carkAcik) {
+            CarkGorunum(kaynak: .vird)
         }
         .fullScreenCover(isPresented: $otomatikAcik) {
             OtomatikGorunum(kaynak: .vird)
