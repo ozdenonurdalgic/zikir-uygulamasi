@@ -359,11 +359,18 @@ eğim sıfıra iner ve çizgiler birbirine yaklaşıp kaybolur. Silindiri silind
 gibi gösteren şey bu sıkışmadır — eşit aralıklı çizilseydi düz bir tarak gibi
 dururdu. Parlaklık ve kalınlık da `cos(açı)` ile söner.
 
-**Fizik.** İki ayrı sürtünme: viskoz (`3,0·ω`) hızlıyken çok frenler ama çarkı
-matematiksel olarak hiç durdurmaz; kuru (`3,5·sign(ω)`) hızdan bağımsız sabit
-frendir ve çarkı gerçekten durduran odur. Hafif savuruş ≈3 diş, sert ≈13, var
-gücüyle ≈29 ve bir saniyede durur. Hız 1 rad/sn altına inince çark en yakın
-dişin ortasına yay-sönüm çiftiyle oturur. Parmak değince hız %18'e düşer.
+**Fizik.** İki ayrı sürtünme: viskoz (`1,1·ω`) hızlıyken çok frenler ama çarkı
+matematiksel olarak hiç durdurmaz; kuru (`0,9·sign(ω)`) hızdan bağımsız sabit
+frendir ve çarkı gerçekten durduran odur. Hafif savuruş ≈8 diş (1,4 sn), sert
+≈38 diş (2,3 sn), var gücüyle ≈83 diş (2,9 sn). Hız 1 rad/sn altına inince
+çark en yakın dişin ortasına yay-sönüm çiftiyle oturur. Parmak değince hız
+%18'e düşer.
+
+**Titreşim.** Kademe çarkın hızından gelir, kullanıcının seçtiği şiddetten
+değil: yavaşken en üst kademe (`sarsıcı`), hızlandıkça iner. Hem gerçekçi
+(çıtçıt hızlanınca ayrı darbeler uğultuya dönüşür) hem de gerekli — saniyede
+onlarca tam güç darbe motoru boğuyor. Titreşim ayarı kapalıysa hiç çalınmaz.
+Titreşimin en sık aralığı da hıza bağlı: yavaşken 10 ms, hızlıyken 55 ms.
 
 **Basınç.** SwiftUI'nin `DragGesture`'ı basınç vermediği için dokunma UIKit'e
 indi (`BasincliAlan`). Basınç iki yoldan ölçülür: 3D Touch varsa
