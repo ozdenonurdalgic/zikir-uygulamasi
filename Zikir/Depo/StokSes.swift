@@ -34,6 +34,8 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
     case kayitKanat2
     case kayitPop
     case kayitPop2
+    /// 17 farklı su damlası kaydından, vuruş başına biri (sırayla, karışık sırada).
+    case kayitSuDamlasi
     // Sentezlenenler
     case tespih
     case oltu
@@ -73,6 +75,7 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
         case .kayitKanat2:   return "Kanat 2 (kayıt)"
         case .kayitPop:      return "Pop (kayıt)"
         case .kayitPop2:     return "Pop 2 (kayıt)"
+        case .kayitSuDamlasi: return "Su damlası (kayıt)"
         case .tespih:     return "Tespih tanesi (sentez)"
         case .oltu:       return "Oltu taşı"
         case .zippo:      return "Zippo"
@@ -110,6 +113,7 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
              .kayitKanat2:   return "Kanat çırpışı; yumuşak ve havalı."
         case .kayitPop,
              .kayitPop2:     return "Yuvarlak, yumuşak pop."
+        case .kayitSuDamlasi: return "17 farklı damla kaydından, her vuruşta biri çalar."
         case .tespih:     return "Sıkıştırılmış tane; kısa, orta tiz."
         case .oltu:       return "Siyah kehribar; daha tok ve biraz uzun."
         case .zippo:      return "İnce çelik kapak; parlak ve çınlayan."
@@ -156,7 +160,19 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
         case .davul:      return "ramazan_davulu"
         case .ud:         return "ud"
         case .kanun:      return "kanun"
-        case .kapali, .motor: return nil
+        case .kapali, .motor, .kayitSuDamlasi: return nil
+        }
+    }
+
+    /// `kayitSuDamlasi` gibi, aynı sesin birden çok kaydı olduğunda: her
+    /// vuruşta bunlardan biri seçilsin diye dosya adları listesi. `dosya`
+    /// tekil dosyaya bağlı bütün sesler için burası nil kalır.
+    var varyantlar: [String]? {
+        switch self {
+        case .kayitSuDamlasi:
+            return (1...17).map { String(format: "su_damlasi_%02d", $0) }
+        default:
+            return nil
         }
     }
 
@@ -164,7 +180,7 @@ enum VurusSesi: String, Codable, CaseIterable, Identifiable {
     var kayitMi: Bool { rawValue.hasPrefix("kayit") }
 
     /// Ayarlarda önce kayıtlar, sonra sentezler; motor en sonda ayrı durur.
-    static let kayitlar: [VurusSesi] = allCases.filter { $0.dosya != nil && $0.kayitMi }
+    static let kayitlar: [VurusSesi] = allCases.filter { ($0.dosya != nil || $0.varyantlar != nil) && $0.kayitMi }
     static let sentezler: [VurusSesi] = allCases.filter { $0.dosya != nil && !$0.kayitMi }
     static let hazirlar: [VurusSesi] = kayitlar + sentezler
 }
@@ -238,35 +254,56 @@ final class StokSesCalar {
 
     // MARK: Vuruş sesi
 
+    /// Bu sesin havuzdaki anahtarı: tekil dosyada dosya adı, birden çok
+    /// kaydı olan seslerde (`varyantlar`) `rawValue`. `kapali`/`motor` için nil.
+    private func havuzAnahtari(_ ses: VurusSesi) -> String? {
+        ses.varyantlar != nil ? ses.rawValue : ses.dosya
+    }
+
     /// Seçili sesi belleğe alır. Ayarlar değiştiğinde ve ekran açılırken çağrılır.
+    ///
+    /// `varyantlar` doluysa (ör. `kayitSuDamlasi`) havuz, aynı dosyanın
+    /// `havuzBoyu` kopyası yerine bütün farklı kayıtlardan birer çalıcıyla
+    /// kurulur — hem üst üste binmeyi hem de vuruştan vuruşa doğal çeşitliliği
+    /// aynı anda çözer. Sıra bir kere karıştırılır: ne art arda aynı kayıt
+    /// tekrar eder, ne de her oturumda aynı sabit sırayla gider.
     func hazirla(_ ses: VurusSesi, sesSeviyesi: Double = 1.0) {
-        guard let dosya = ses.dosya else { return }
+        guard let anahtar = havuzAnahtari(ses) else { return }
         oturumuAc()
-        guard havuz[dosya] == nil else {
-            havuz[dosya]?.forEach { $0.volume = Float(sesSeviyesi) }
+        guard havuz[anahtar] == nil else {
+            havuz[anahtar]?.forEach { $0.volume = Float(sesSeviyesi) }
             return
         }
-        guard let url = Self.url(dosya) else { return }
 
         var calicilar: [AVAudioPlayer] = []
-        for _ in 0..<Self.havuzBoyu {
-            guard let c = try? AVAudioPlayer(contentsOf: url) else { continue }
-            c.volume = Float(sesSeviyesi)
-            c.prepareToPlay()
-            calicilar.append(c)
+        if let varyantlar = ses.varyantlar {
+            for dosya in varyantlar.shuffled() {
+                guard let url = Self.url(dosya),
+                      let c = try? AVAudioPlayer(contentsOf: url) else { continue }
+                c.volume = Float(sesSeviyesi)
+                c.prepareToPlay()
+                calicilar.append(c)
+            }
+        } else if let dosya = ses.dosya, let url = Self.url(dosya) {
+            for _ in 0..<Self.havuzBoyu {
+                guard let c = try? AVAudioPlayer(contentsOf: url) else { continue }
+                c.volume = Float(sesSeviyesi)
+                c.prepareToPlay()
+                calicilar.append(c)
+            }
         }
-        havuz[dosya] = calicilar
-        siradaki[dosya] = 0
+        havuz[anahtar] = calicilar
+        siradaki[anahtar] = 0
     }
 
     /// Bir vuruş çalar.
     func cal(_ ses: VurusSesi, sesSeviyesi: Double = 1.0) {
-        guard let dosya = ses.dosya else { return }
-        if havuz[dosya] == nil { hazirla(ses, sesSeviyesi: sesSeviyesi) }
-        guard let calicilar = havuz[dosya], !calicilar.isEmpty else { return }
+        guard let anahtar = havuzAnahtari(ses) else { return }
+        if havuz[anahtar] == nil { hazirla(ses, sesSeviyesi: sesSeviyesi) }
+        guard let calicilar = havuz[anahtar], !calicilar.isEmpty else { return }
 
-        let indeks = (siradaki[dosya] ?? 0) % calicilar.count
-        siradaki[dosya] = indeks + 1
+        let indeks = (siradaki[anahtar] ?? 0) % calicilar.count
+        siradaki[anahtar] = indeks + 1
         let calici = calicilar[indeks]
         calici.volume = Float(sesSeviyesi)
         calici.currentTime = 0
@@ -334,6 +371,9 @@ final class StokSesCalar {
 
     /// Ses dosyası pakette gerçekten var mı — ayarlarda uyarı göstermek için.
     static func dosyaVar(_ ses: VurusSesi) -> Bool {
+        if let varyantlar = ses.varyantlar {
+            return varyantlar.contains { url($0) != nil }
+        }
         guard let d = ses.dosya else { return true }
         return url(d) != nil
     }
