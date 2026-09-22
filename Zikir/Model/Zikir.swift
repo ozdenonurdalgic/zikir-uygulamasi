@@ -68,6 +68,10 @@ struct Zikir: Identifiable, Codable, Hashable {
     var okunusTam: String = ""
     /// Metnin tam meali. `anlam` kısa açıklamadır; bu meâlin kendisidir.
     var meal: String = ""
+    /// Zen ekranında isteğe bağlı gösterilen kısa öneri: bu zikri çekerken
+    /// zihinde neye odaklanılabileceğine dair bir öneri, klasik bir usul iddiası
+    /// değil. Boşsa Zen ekranında düğme çıkmaz.
+    var icsellestirme: String = ""
 
 
     init(
@@ -82,7 +86,8 @@ struct Zikir: Identifiable, Codable, Hashable {
         esmaSirasi: Int? = nil,
         kullaniciZikri: Bool = false,
         okunusTam: String = "",
-        meal: String = ""
+        meal: String = "",
+        icsellestirme: String = ""
     ) {
         self.id = id
         self.arapca = arapca
@@ -96,6 +101,7 @@ struct Zikir: Identifiable, Codable, Hashable {
         self.kullaniciZikri = kullaniciZikri
         self.okunusTam = okunusTam
         self.meal = meal
+        self.icsellestirme = icsellestirme
     }
 
     /// Harf-i tarifsiz kök üzerinden ebced-i kebîr değeri.
@@ -187,7 +193,8 @@ extension Zikir {
             esmaSirasi: try kap.decodeIfPresent(Int.self, forKey: .esmaSirasi),
             kullaniciZikri: try kap.decodeIfPresent(Bool.self, forKey: .kullaniciZikri) ?? false,
             okunusTam: try kap.decodeIfPresent(String.self, forKey: .okunusTam) ?? "",
-            meal: try kap.decodeIfPresent(String.self, forKey: .meal) ?? ""
+            meal: try kap.decodeIfPresent(String.self, forKey: .meal) ?? "",
+            icsellestirme: try kap.decodeIfPresent(String.self, forKey: .icsellestirme) ?? ""
         )
     }
 

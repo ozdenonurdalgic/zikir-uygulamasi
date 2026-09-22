@@ -47,6 +47,7 @@ struct ZenGorunum: View {
     @State private var ipucuGoster = true
     @State private var arkaSesAcik = false
     @State private var zikirSeciciAcik = false
+    @State private var icsellestirmeAcik = false
 
     // MARK: - İçerik kaynağı
 
@@ -82,6 +83,12 @@ struct ZenGorunum: View {
     }
 
     private var virdBitti: Bool { kaynak == .vird && depo.virdDurumu.tamamlandi }
+
+    /// Bu zikri çekerken zihinde neye odaklanılabileceğine dair kısa öneri.
+    /// Boşsa üst çubukta düğme çıkmaz.
+    private var icsellestirme: String {
+        kaynak == .vird ? (adimZikri?.icsellestirme ?? "") : zikir.icsellestirme
+    }
 
     var body: some View {
         ZStack {
@@ -119,6 +126,7 @@ struct ZenGorunum: View {
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .sheet(isPresented: $arkaSesAcik) { arkaSesSayfasi }
+        .sheet(isPresented: $icsellestirmeAcik) { icsellestirmeSayfasi }
         .sheet(isPresented: $zikirSeciciAcik) {
             ZikirSeciciGorunum { secilen in
                 depo.seciliZikirID = secilen.id
@@ -227,12 +235,47 @@ struct ZenGorunum: View {
             HStack {
                 arkaSesDugmesi
                 Spacer()
+                if !icsellestirme.isEmpty { icsellestirmeDugmesi }
                 if kaynak == .zikir { zikirDugmesi }
             }
             Spacer()
         }
         .padding(.top, 6)
         .padding(.horizontal, 4)
+    }
+
+    private var icsellestirmeDugmesi: some View {
+        Button {
+            icsellestirmeAcik = true
+        } label: {
+            Image(systemName: "lightbulb")
+                .font(.system(size: 15))
+                .foregroundStyle(tema.ucuncuMetin)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Nasıl içselleştirebilirsin")
+    }
+
+    /// Klasik bir usul iddiası değil, kısa bir öneri: bu zikri çekerken zihinde
+    /// neye odaklanılabileceğine dair.
+    private var icsellestirmeSayfasi: some View {
+        NavigationStack {
+            ScrollView {
+                Text(icsellestirme)
+                    .font(.body)
+                    .foregroundStyle(tema.metin)
+                    .padding()
+            }
+            .navigationTitle("Bir öneri")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Kapat") { icsellestirmeAcik = false }
+                }
+            }
+        }
+        .presentationDetents([.fraction(0.3), .medium])
     }
 
     private var zikirDugmesi: some View {

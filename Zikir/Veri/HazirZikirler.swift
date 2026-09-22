@@ -30,7 +30,8 @@ enum HazirZikirler {
             hedef: 33,
             kategori: .temel,
             kaynak: "Müslim, Mesâcid 146",
-            etiket: "Namaz tesbihatı"
+            etiket: "Namaz tesbihatı",
+            icsellestirme: "Bir eksiklik ya da hata fark ettiğin an söyle — kendi kusurunu görüp de bunu Allah'a değil kendi sınırlılığına yorman gerektiğini hatırla."
         ),
         Zikir(
             id: "temel-elhamdulillah",
@@ -40,7 +41,8 @@ enum HazirZikirler {
             hedef: 33,
             kategori: .temel,
             kaynak: "Müslim, Mesâcid 146",
-            etiket: "Namaz tesbihatı"
+            etiket: "Namaz tesbihatı",
+            icsellestirme: "Soyut 'her şeye şükür' yerine şu an gördüğün, duyduğun ya da hissettiğin tek bir somut şeye bak — bu bende değildi, verildi."
         ),
         Zikir(
             id: "temel-allahuekber",
@@ -50,7 +52,8 @@ enum HazirZikirler {
             hedef: 33,
             kategori: .temel,
             kaynak: "Müslim, Mesâcid 146",
-            etiket: "Namaz tesbihatı"
+            etiket: "Namaz tesbihatı",
+            icsellestirme: "O an seni sıkıştıran şey her ne ise — bir insan, bir korku, bir hesap — zihninde onu küçülttüğünü hayal ederek söyle."
         ),
         Zikir(
             id: "temel-tehlil",
@@ -60,7 +63,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Tirmizî, Deavât 59",
-            etiket: "Kelime-i tevhid"
+            etiket: "Kelime-i tevhid",
+            icsellestirme: "'Lâ' derken bağlandığın şeyleri (para, onay, kontrol) bir bir aklından geçir ve bırak; 'illallâh' derken tek bir noktaya dönen bir ok gibi kalbine geri gel."
         ),
         Zikir(
             id: "temel-tevhid-tam",
@@ -70,7 +74,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Buhârî, Deavât 65",
-            etiket: "Günde 100 defa"
+            etiket: "Günde 100 defa",
+            icsellestirme: "Cümleyi tek nefeste geçme; dört parçasını (ortağı yok, mülk O'nun, hamd O'nun, güç O'nun) ayrı ayrı hissederek söyle."
         ),
         Zikir(
             id: "temel-istigfar",
@@ -80,7 +85,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Müslim, Zikir 41",
-            etiket: ""
+            etiket: "",
+            icsellestirme: "Soyut bir 'af dile' değil, bugün yaptığın somut bir hatayı getir aklına; onu söylerken bırakıyormuş gibi söyle."
         ),
         Zikir(
             id: "temel-istigfar-azim",
@@ -90,7 +96,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Ebû Dâvûd, Salât 361",
-            etiket: "İstiğfar"
+            etiket: "İstiğfar",
+            icsellestirme: "Küçük bir pişmanlıkla geçiştirme — 'azîm' kelimesi gerçekten ağırlık hissettiğin bir şeyi getirmeni ister."
         ),
         Zikir(
             id: "temel-istigfar-uzun",
@@ -100,7 +107,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Ebû Dâvûd, Vitr 26",
-            etiket: ""
+            etiket: "",
+            icsellestirme: "Bunu az önceki namazındaki dağınıklığını, eksik huşûunu düşünerek söyle — istiğfar burada namazın kendisine bakar."
         ),
         Zikir(
             id: "temel-salavat",
@@ -110,7 +118,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Ahzâb 33/56",
-            etiket: "Salavât-ı şerife"
+            etiket: "Salavât-ı şerife",
+            icsellestirme: "Peygamberin (s.a.v.) bildiğin somut bir vasfını (sabrını, yumuşaklığını) hatırlayarak söyle — bu bir isim anmak değil, bir örneği çağırmaktır."
         ),
         Zikir(
             id: "temel-havkale",
@@ -120,7 +129,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Buhârî, Meğâzî 38",
-            etiket: "Cennet hazinelerinden bir hazine"
+            etiket: "Cennet hazinelerinden bir hazine",
+            icsellestirme: "Elinden gelmeyen, taşıyamadığın bir şeyi bırakma anı bu — zihninde elini açtığını ve yükü bıraktığını canlandır."
         ),
         Zikir(
             id: "temel-hasbunallah",
@@ -130,7 +140,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Âl-i İmrân 3/173",
-            etiket: ""
+            etiket: "",
+            icsellestirme: "Endişeni bir vekâlete devrettiğini düşün: iş artık senin elinde değil — taşımaya devam etmene gerek yok."
         ),
         Zikir(
             id: "temel-tesbih-hamd",
@@ -140,7 +151,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Müslim, Zikir 28",
-            etiket: "Günde 100 defa"
+            etiket: "Günde 100 defa",
+            icsellestirme: "Tenzih ve şükrü art arda söylerken ikisini birbirine bağla: eksiği görmek de nimeti görmek de aynı bakışın iki yüzüdür."
         ),
         Zikir(
             id: "temel-tesbih-azim",
@@ -150,7 +162,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Buhârî, Deavât 65",
-            etiket: "Dile hafif, mizanda ağır"
+            etiket: "Dile hafif, mizanda ağır",
+            icsellestirme: "'Azîm' kelimesini geçiştirme — bir an dur, gerçekten büyük, kavrayamadığın bir şeyi düşünmeye çalış."
         ),
         Zikir(
             id: "temel-hayy-kayyum",
@@ -160,7 +173,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Tirmizî, Deavât 91",
-            etiket: ""
+            etiket: "",
+            icsellestirme: "Tükendiğini hissettiğin anda çek: kendi gücünle değil, seni ayakta tutanın diriliğiyle durduğunu hatırla."
         ),
         Zikir(
             id: "temel-lafza-celal",
@@ -170,7 +184,8 @@ enum HazirZikirler {
             hedef: 66,
             kategori: .temel,
             kaynak: "",
-            etiket: "Ebced değeri kadar"
+            etiket: "Ebced değeri kadar",
+            icsellestirme: "Hiçbir sıfat, hiçbir tasvir ekleme — zihninde bir şekle, bir renge bile bağlama; ism-i a'zamın sadeliği tam da budur."
         ),
         Zikir(
             id: "temel-sehadet",
@@ -180,7 +195,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Müslim, Tahâret 17",
-            etiket: "Kelime-i şehâdet"
+            etiket: "Kelime-i şehâdet",
+            icsellestirme: "Bunu bir iddia gibi değil, bir tanıklık gibi söyle — mahkemede yeminli konuşan bir şahit gibi, kendi hayatının şahidi olarak."
         ),
         Zikir(
             id: "temel-subhane-rabbi-ala",
@@ -190,7 +206,8 @@ enum HazirZikirler {
             hedef: 33,
             kategori: .temel,
             kaynak: "Ebû Dâvûd, Salât 147",
-            etiket: "Secde tesbihi"
+            etiket: "Secde tesbihi",
+            icsellestirme: "Alnın yerdeyken söyle; söz bedenle birleşsin — küçüklüğünü yalnız dille değil duruşunla da hisset."
         ),
         Zikir(
             id: "temel-subhane-rabbi-azim",
@@ -200,7 +217,8 @@ enum HazirZikirler {
             hedef: 33,
             kategori: .temel,
             kaynak: "Ebû Dâvûd, Salât 147",
-            etiket: "Rükû tesbihi"
+            etiket: "Rükû tesbihi",
+            icsellestirme: "Eğilme anının kendisi ismin anlamı olsun — azameti yalnızca sözle değil, rükûun duruşuyla da anlat."
         ),
         Zikir(
             id: "temel-tesbih-tam",
@@ -210,7 +228,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Müslim, Zikir 32",
-            etiket: "Bâkiyât-ı sâlihât"
+            etiket: "Bâkiyât-ı sâlihât",
+            icsellestirme: "Bunu bir günün sonunda, o günün iyi ve kötü anlarını gözden geçirdikten sonra söyle — geriye kalacak olan bu sözlerdir."
         )
     ]
 
