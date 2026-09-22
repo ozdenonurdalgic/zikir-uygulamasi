@@ -31,6 +31,9 @@ private struct DiskVerisi: Codable {
     /// Yalnızca dışa aktarılan yedeklerde dolu olur; geri yükleme ekranında
     /// "bu yedek ne zaman alınmış" diye gösterilir.
     var yedekTarihi: Date? = nil
+    var hedefler: [Hedef] = []
+    /// **Eski biçim.** Klasör katmanı kaldırıldı; bu alan yalnızca eski
+    /// kayıtları okuyup düzleştirmek için duruyor, yeni kayıtlarda boş yazılır.
     var hedefKlasorleri: [HedefKlasoru] = []
     var hatirlaticilar: [Hatirlatici] = []
 }
@@ -60,6 +63,7 @@ extension DiskVerisi {
         virdDurumu = try kap.decodeIfPresent(VirdDurumu.self, forKey: .virdDurumu) ?? v.virdDurumu
         virdTamamlananGunler = try kap.decodeIfPresent([String].self, forKey: .virdTamamlananGunler) ?? v.virdTamamlananGunler
         yedekTarihi = try kap.decodeIfPresent(Date.self, forKey: .yedekTarihi) ?? v.yedekTarihi
+        hedefler = try kap.decodeIfPresent([Hedef].self, forKey: .hedefler) ?? v.hedefler
         hedefKlasorleri = try kap.decodeIfPresent([HedefKlasoru].self, forKey: .hedefKlasorleri) ?? v.hedefKlasorleri
         hatirlaticilar = try kap.decodeIfPresent([Hatirlatici].self, forKey: .hatirlaticilar) ?? v.hatirlaticilar
     }
@@ -80,7 +84,7 @@ final class ZikirDepo: ObservableObject {
     @Published private(set) var ozelHedefler: [String: Int] = [:]
     @Published private(set) var virdDurumu: VirdDurumu = .bos
     @Published private(set) var virdTamamlananGunler: Set<String> = []
-    @Published private(set) var hedefKlasorleri: [HedefKlasoru] = []
+    @Published private(set) var hedefler: [Hedef] = []
     @Published private(set) var hatirlaticilar: [Hatirlatici] = []
 
     @Published var ayarlar: Ayarlar = .varsayilan {
@@ -610,7 +614,10 @@ final class ZikirDepo: ObservableObject {
         ozelHedefler = disk.ozelHedefler
         virdDurumu = disk.virdDurumu
         virdTamamlananGunler = Set(disk.virdTamamlananGunler.map(Self.virdAnahtari))
-        hedefKlasorleri = disk.hedefKlasorleri
+        // Klasör katmanı kaldırıldı: eski kayıtların klasörlerindeki hedefler
+        // düz listenin sonuna eklenir. Kimliğe göre tekilleştirilir ki hem
+        // düz listede hem klasörde duran bir hedef iki kez görünmesin.
+        hedefler = Self.birlestir(disk.hedefler, disk.hedefKlasorleri.flatMap(\.hedefler))
         hatirlaticilar = disk.hatirlaticilar
     }
 
@@ -633,7 +640,7 @@ final class ZikirDepo: ObservableObject {
             ozelHedefler: ozelHedefler,
             virdDurumu: virdDurumu,
             virdTamamlananGunler: Array(virdTamamlananGunler),
-            hedefKlasorleri: hedefKlasorleri,
+            hedefler: hedefler,
             hatirlaticilar: hatirlaticilar
         )
     }
@@ -659,37 +666,44 @@ final class ZikirDepo: ObservableObject {
         return toplam
     }
 
-    func klasorEkle(_ ad: String) {
-        let temiz = ad.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !temiz.isEmpty else { return }
-        hedefKlasorleri.append(HedefKlasoru(ad: temiz))
+    /// Aynı zikir birden çok kez eklenebilir: farklı dönemler için ayrı
+    /// hedefler tutulabilsin diye tekillik aranmaz ("günde 100" ve
+    /// "haftada 1000" aynı anda anlamlıdır).
+    func hedefEkle(zikirID: String, adet: Int, duzen: HedefDuzeni) {
+        guard adet > 0 else { return }
+        hedefler.append(Hedef(zikirID: zikirID, adet: adet, duzen: duzen))
         kaydetGecikmeli()
     }
 
-    func klasorSil(_ id: UUID) {
-        hedefKlasorleri.removeAll { $0.id == id }
+    func hedefSil(_ id: UUID) {
+        hedefler.removeAll { $0.id == id }
         kaydetGecikmeli()
     }
 
-    func klasorAdiDegistir(_ id: UUID, ad: String) {
-        let temiz = ad.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !temiz.isEmpty, let indeks = hedefKlasorleri.firstIndex(where: { $0.id == id }) else { return }
-        hedefKlasorleri[indeks].ad = temiz
+    func hedefSil(indeksler: IndexSet) {
+        hedefler.remove(atOffsets: indeksler)
         kaydetGecikmeli()
     }
 
-    /// Aynı zikir birden çok kez eklenebilir: farklı dönemler ya da farklı
-    /// klasörler için ayrı hedefler tutulabilsin diye tekillik aranmaz.
-    func hedefEkle(_ hedef: Hedef, klasorID: UUID) {
-        guard let indeks = hedefKlasorleri.firstIndex(where: { $0.id == klasorID }) else { return }
-        hedefKlasorleri[indeks].hedefler.append(hedef)
+    /// Yalnızca adet ve dönem değişir. Zikir değiştirilemez: ilerleme o zikrin
+    /// geçmiş toplamlarından okunduğu için zikri değiştirmek, sayıyı sessizce
+    /// başka bir şeyin sayısı hâline getirirdi.
+    func hedefGuncelle(_ id: UUID, adet: Int, duzen: HedefDuzeni) {
+        guard adet > 0, let indeks = hedefler.firstIndex(where: { $0.id == id }) else { return }
+        hedefler[indeks].adet = adet
+        hedefler[indeks].duzen = duzen
         kaydetGecikmeli()
     }
 
-    func hedefSil(klasorID: UUID, indeksler: IndexSet) {
-        guard let indeks = hedefKlasorleri.firstIndex(where: { $0.id == klasorID }) else { return }
-        hedefKlasorleri[indeks].hedefler.remove(atOffsets: indeksler)
-        kaydetGecikmeli()
+    /// İki listeyi kimliğe göre tekilleştirerek birleştirir; sıra korunur,
+    /// ilk görülen kazanır.
+    private static func birlestir<T: Identifiable>(_ once: [T], _ sonra: [T]) -> [T] {
+        var gorulen = Set<T.ID>()
+        var sonuc: [T] = []
+        for h in once + sonra where gorulen.insert(h.id).inserted {
+            sonuc.append(h)
+        }
+        return sonuc
     }
 
     // MARK: - Hatırlatıcılar
@@ -783,8 +797,7 @@ final class ZikirDepo: ObservableObject {
 
     private func birlestirilen(_ disk: DiskVerisi) {
         // Kendi zikirleri: kimliğe göre eksik olanlar eklenir.
-        let mevcutZikirler = Set(kullaniciZikirleri.map(\.id))
-        kullaniciZikirleri += disk.kullaniciZikirleri.filter { !mevcutZikirler.contains($0.id) }
+        kullaniciZikirleri = Self.birlestir(kullaniciZikirleri, disk.kullaniciZikirleri)
 
         // Sayaçlar ve gün kayıtları: aynı anahtarda büyük olan geçerli.
         for (id, adet) in disk.sayaclar {
@@ -799,8 +812,7 @@ final class ZikirDepo: ObservableObject {
         }
 
         // Oturumlar: kimliğe göre tekilleştirilir.
-        let mevcutOturumlar = Set(oturumlar.map(\.id))
-        oturumlar += disk.oturumlar.filter { !mevcutOturumlar.contains($0.id) }
+        oturumlar = Self.birlestir(oturumlar, disk.oturumlar)
         oturumlar.sort { $0.baslangic < $1.baslangic }
 
         favoriler.formUnion(disk.favoriler)
@@ -811,21 +823,14 @@ final class ZikirDepo: ObservableObject {
             ozelHedefler[id] = hedef
         }
 
-        // Hedef klasörleri: kimliğe göre eksik olanlar eklenir, var olan
-        // klasörlerin içine de eksik hedefler eklenir.
-        for gelen in disk.hedefKlasorleri {
-            if let indeks = hedefKlasorleri.firstIndex(where: { $0.id == gelen.id }) {
-                let mevcutHedefler = Set(hedefKlasorleri[indeks].hedefler.map(\.id))
-                hedefKlasorleri[indeks].hedefler += gelen.hedefler.filter { !mevcutHedefler.contains($0.id) }
-            } else {
-                hedefKlasorleri.append(gelen)
-            }
-        }
+        // Hedefler: kimliğe göre eksik olanlar eklenir. Yedek eski biçimdeyse
+        // klasörlerindekiler de düzleştirilip katılır — yoksa eski bir yedeği
+        // geri yüklemek klasör katmanını geri getirirdi.
+        hedefler = Self.birlestir(hedefler, disk.hedefler + disk.hedefKlasorleri.flatMap(\.hedefler))
 
         // Hatırlatıcılar: kimliğe göre eksik olanlar eklenir. Bu cihazdaki
         // hatırlatmalar olduğu gibi kalır; bildirimler ekran açılınca yeniden kurulur.
-        let mevcutHatirlaticilar = Set(hatirlaticilar.map(\.id))
-        hatirlaticilar += disk.hatirlaticilar.filter { !mevcutHatirlaticilar.contains($0.id) }
+        hatirlaticilar = Self.birlestir(hatirlaticilar, disk.hatirlaticilar)
 
         // Ayarlar, seçili zikir, günün virdleri ve bugünkü vird ilerlemesi bu
         // cihazınki kalır: birleştirme geçmişi kurtarmak içindir, tercihleri

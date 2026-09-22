@@ -1,10 +1,17 @@
 import SwiftUI
 
-/// Düzenli çekilmek istenen zikirlerin klasörler hâlinde tutulduğu ekran.
+/// Hedeflerim — **zaman hedefleri**.
+///
+/// Buradaki hedef, zikrin kendi `hedef` alanından farklıdır: oradaki bir
+/// *oturumun* hedefidir (33 çek, sayaç başa dönsün), buradaki *dönem*
+/// hedefidir — "günde 100", "haftada 500".
 ///
 /// Hedefler ayrı bir sayaç tutmaz: ilerleme, uygulamanın zaten kaydettiği
 /// günlük toplamlardan hesaplanır. Zikri nereden çekersen çek — sayaç, vird,
 /// zen ya da otomatik — hedefe işler.
+///
+/// Klasör katmanı kaldırıldı; hedefler tek düz liste. Eski klasörlü kayıtlar
+/// yüklenirken düzleştiriliyor (bkz. `ZikirDepo.uygula`).
 struct HedeflerGorunum: View {
     @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
@@ -12,172 +19,123 @@ struct HedeflerGorunum: View {
 
     @State private var hedefEkleAcik = false
     @State private var yeniZikirAcik = false
-    @State private var klasorSorusu = false
-    @State private var yeniKlasorAdi = ""
-    @State private var eklenecekKlasor: UUID?
-    @State private var adiDegisenKlasor: UUID?
+    @State private var yeniZikirBekliyor = false
+    @State private var duzenlenen: Hedef?
 
     var body: some View {
         NavigationStack {
             List {
                 Group {
-                    if depo.hedefKlasorleri.isEmpty {
+                    if depo.hedefler.isEmpty {
                         bosDurum
-                    }
-
-                    ForEach(depo.hedefKlasorleri) { klasor in
-                        klasorBolumu(klasor)
+                    } else {
+                        Section {
+                            ForEach(depo.hedefler) { hedef in
+                                hedefSatiri(hedef)
+                                    .swipeActions(edge: .trailing) {
+                                        Button(role: .destructive) {
+                                            depo.hedefSil(hedef.id)
+                                        } label: {
+                                            Label("Sil", systemImage: "trash")
+                                        }
+                                        Button {
+                                            duzenlenen = hedef
+                                        } label: {
+                                            Label("Düzenle", systemImage: "slider.horizontal.3")
+                                        }
+                                        .tint(tema.vurgu)
+                                    }
+                            }
+                            .onDelete { depo.hedefSil(indeksler: $0) }
+                        } footer: {
+                            Text("İlerleme günlük toplamlardan hesaplanır; zikri "
+                                 + "sayaçtan, virdden ya da zenden çekmen fark etmez.")
+                        }
                     }
                 }
                 .temaliSatir(tema)
             }
-            .listStyle(.insetGrouped)
             .temaliListe(tema)
             .navigationTitle("Hedeflerim")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button {
-                            eklenecekKlasor = depo.hedefKlasorleri.first?.id
-                            hedefEkleAcik = true
-                        } label: {
-                            Label("Hedef ekle", systemImage: "target")
-                        }
-                        .disabled(depo.hedefKlasorleri.isEmpty)
-
-                        Button {
-                            yeniKlasorAdi = ""
-                            adiDegisenKlasor = nil
-                            klasorSorusu = true
-                        } label: {
-                            Label("Klasör ekle", systemImage: "folder.badge.plus")
-                        }
-
-                        Divider()
-
-                        Button {
-                            yeniZikirAcik = true
-                        } label: {
-                            Label("Yeni zikir yaz", systemImage: "square.and.pencil")
-                        }
+                    Button {
+                        hedefEkleAcik = true
                     } label: {
                         Image(systemName: "plus")
                     }
+                    .accessibilityLabel("Hedef ekle")
                 }
             }
-            .sheet(isPresented: $hedefEkleAcik) {
-                HedefEkleGorunum(baslangicKlasoru: eklenecekKlasor)
-                    .environmentObject(depo)
-                    .environment(\.tema, depo.ayarlar.tema)
+            .sheet(isPresented: $hedefEkleAcik, onDismiss: {
+                // Sayfa kapanma canlandırması bitmeden ikincisini açmak iOS'ta
+                // ikinci sayfanın hiç açılmamasına yol açıyor; bu yüzden
+                // gerçek kapanışı (onDismiss) beklenir, sabit gecikme değil.
+                if yeniZikirBekliyor {
+                    yeniZikirBekliyor = false
+                    yeniZikirAcik = true
+                }
+            }) {
+                HedefEkleGorunum(yeniZikirIstendi: {
+                    yeniZikirBekliyor = true
+                    hedefEkleAcik = false
+                })
+                .environmentObject(depo)
+                .environment(\.tema, depo.ayarlar.tema)
             }
-            .sheet(isPresented: $yeniZikirAcik) {
+            .sheet(isPresented: $yeniZikirAcik, onDismiss: {
+                // Yeni zikir eklendikten sonra hedef sayfası geri açılıyor ki
+                // kullanıcı az önce yazdığı zikri hemen seçebilsin.
+                hedefEkleAcik = true
+            }) {
                 YeniZikirGorunum()
                     .environmentObject(depo)
                     .environment(\.tema, depo.ayarlar.tema)
             }
-            .alert(adiDegisenKlasor == nil ? "Yeni klasör" : "Klasörü yeniden adlandır",
-                   isPresented: $klasorSorusu) {
-                TextField("Klasör adı", text: $yeniKlasorAdi)
-                Button("Kaydet") {
-                    if let id = adiDegisenKlasor {
-                        depo.klasorAdiDegistir(id, ad: yeniKlasorAdi)
-                    } else {
-                        depo.klasorEkle(yeniKlasorAdi)
-                    }
-                    yeniKlasorAdi = ""
-                    adiDegisenKlasor = nil
-                    Haptik.paylasilan.secim()
-                }
-                Button("Vazgeç", role: .cancel) {
-                    yeniKlasorAdi = ""
-                    adiDegisenKlasor = nil
-                }
-            } message: {
-                Text("Klasör, birlikte takip etmek istediğin hedefleri bir arada tutar: \"Sabah\", \"Şifa niyetine\", \"Ramazan\" gibi.")
+            .sheet(item: $duzenlenen) { hedef in
+                HedefEkleGorunum(duzenlenen: hedef, yeniZikirIstendi: {})
+                    .environmentObject(depo)
+                    .environment(\.tema, depo.ayarlar.tema)
             }
         }
     }
 
-    // MARK: - Bölümler
+    // MARK: Boş durum
 
     private var bosDurum: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Henüz hedef yok")
-                    .font(.headline)
-                    .foregroundStyle(tema.metin)
-                Text("""
-                Düzenli çekmek istediğin zikirleri buraya koy: günde 100 istiğfar, \
-                haftada 500 salavât, yılda 12.000 tehlil gibi. İlerleme, uygulamanın \
-                zaten tuttuğu sayılardan hesaplanır — zikri nereden çekersen çek buraya işler.
-                """)
-                .font(.footnote)
+        VStack(spacing: 10) {
+            Image(systemName: "target")
+                .font(.system(size: 34, weight: .light))
+                .foregroundStyle(tema.ucuncuMetin)
+            Text("Henüz hedef yok")
+                .font(.headline)
+                .foregroundStyle(tema.metin)
+            Text("Bir zikir için dönem hedefi koy: günde 100, haftada 500 gibi. "
+                 + "Bu, zikrin kendi hedefinden ayrıdır — oradaki bir oturumun "
+                 + "hedefi, buradaki dönemin.")
+                .font(.callout)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(tema.ikincilMetin)
-                .fixedSize(horizontal: false, vertical: true)
-
-                Button {
-                    yeniKlasorAdi = ""
-                    adiDegisenKlasor = nil
-                    klasorSorusu = true
-                } label: {
-                    Label("İlk klasörü oluştur", systemImage: "folder.badge.plus")
-                        .font(.subheadline)
-                }
-                .buttonStyle(.bordered)
-                .padding(.top, 2)
-            }
-            .padding(.vertical, 6)
-        }
-    }
-
-    private func klasorBolumu(_ klasor: HedefKlasoru) -> some View {
-        Section {
-            if klasor.hedefler.isEmpty {
-                Text("Bu klasörde henüz hedef yok.")
-                    .font(.footnote)
-                    .foregroundStyle(tema.ucuncuMetin)
-            }
-
-            ForEach(klasor.hedefler) { hedef in
-                hedefSatiri(hedef)
-            }
-            .onDelete { indeksler in
-                depo.hedefSil(klasorID: klasor.id, indeksler: indeksler)
-            }
 
             Button {
-                eklenecekKlasor = klasor.id
                 hedefEkleAcik = true
             } label: {
                 Label("Hedef ekle", systemImage: "plus")
-                    .font(.footnote)
+                    .font(.callout.weight(.medium))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
+                    .background(tema.vurgu.opacity(0.16), in: Capsule())
                     .foregroundStyle(tema.vurgu)
             }
-        } header: {
-            HStack {
-                Text(klasor.ad)
-                Spacer()
-                Menu {
-                    Button {
-                        yeniKlasorAdi = klasor.ad
-                        adiDegisenKlasor = klasor.id
-                        klasorSorusu = true
-                    } label: {
-                        Label("Adını değiştir", systemImage: "pencil")
-                    }
-                    Button(role: .destructive) {
-                        depo.klasorSil(klasor.id)
-                        Haptik.paylasilan.sifirlandi()
-                    } label: {
-                        Label("Klasörü sil", systemImage: "trash")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .foregroundStyle(tema.ikincilMetin)
-                }
-            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28)
+        .listRowBackground(Color.clear)
     }
+
+    // MARK: Satır
 
     private func hedefSatiri(_ hedef: Hedef) -> some View {
         let zikir = depo.zikir(hedef.zikirID)
@@ -237,46 +195,73 @@ struct HedeflerGorunum: View {
     }
 }
 
-// MARK: - Hedef ekleme
+// MARK: - Hedef ekleme / düzenleme
 
-/// Zikir seç, adet ve dönem ver, klasöre koy.
+/// Zikri mevcutlardan seç (ya da oradan yeni zikir yazmaya git), adet ve
+/// dönem ver.
+///
+/// Düzenlemede zikir değiştirilemez: ilerleme o zikrin geçmiş toplamlarından
+/// okunduğu için zikri değiştirmek, sayıyı sessizce başka bir şeyin sayısı
+/// hâline getirirdi. Zikri değiştirmek isteyen hedefi silip yenisini kurar.
 struct HedefEkleGorunum: View {
     @Environment(\.tema) private var tema
     @Environment(\.dismiss) private var kapat
     @EnvironmentObject private var depo: ZikirDepo
 
-    var baslangicKlasoru: UUID?
+    var duzenlenen: Hedef? = nil
+    /// "Listede yoksa yeni zikir yaz" — sayfayı kapatıp yeni zikir ekranını
+    /// açmak çağıranın işi; iki sayfanın sırası orada yönetiliyor.
+    var yeniZikirIstendi: () -> Void
 
     @State private var secilenZikir: Zikir?
     @State private var adet = 100
     @State private var duzen: HedefDuzeni = .gun
-    @State private var klasorID: UUID?
     @State private var seciciAcik = false
 
     private static let hazirAdetler = [33, 100, 313, 500, 1000, 5000]
+
+    private var duzenlemeMi: Bool { duzenlenen != nil }
 
     var body: some View {
         NavigationStack {
             Form {
                 Group {
                     Section("Zikir") {
-                        Button {
-                            seciciAcik = true
-                        } label: {
+                        if duzenlemeMi {
                             HStack {
-                                Text(secilenZikir?.okunus ?? "Zikir seç")
-                                    .foregroundStyle(secilenZikir == nil ? tema.ikincilMetin : tema.metin)
+                                Text(secilenZikir?.okunus ?? duzenlenen?.zikirID ?? "—")
+                                    .foregroundStyle(tema.ikincilMetin)
                                     .lineLimit(2)
                                 Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(tema.ucuncuMetin)
                             }
+                        } else {
+                            Button {
+                                seciciAcik = true
+                            } label: {
+                                HStack {
+                                    Text(secilenZikir?.okunus ?? "Zikir seç")
+                                        .foregroundStyle(secilenZikir == nil ? tema.ikincilMetin : tema.metin)
+                                        .lineLimit(2)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(tema.ucuncuMetin)
+                                }
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                yeniZikirIstendi()
+                            } label: {
+                                Label("Listede yoksa yeni zikir yaz", systemImage: "square.and.pencil")
+                                    .font(.callout)
+                                    .foregroundStyle(tema.vurgu)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
 
-                    Section("Ne kadar") {
+                    Section {
                         Picker("Dönem", selection: $duzen) {
                             ForEach(HedefDuzeni.allCases) { d in
                                 Text(d.baslik).tag(d)
@@ -314,28 +299,25 @@ struct HedefEkleGorunum: View {
                             }
                             .padding(.vertical, 2)
                         }
-                    }
-
-                    Section("Klasör") {
-                        Picker("Klasör", selection: $klasorID) {
-                            ForEach(depo.hedefKlasorleri) { klasor in
-                                Text(klasor.ad).tag(Optional(klasor.id))
-                            }
-                        }
+                    } header: {
+                        Text("Ne kadar")
+                    } footer: {
+                        Text("Dönem hedefi. Zikrin kendi hedefi (bir oturumda kaç çekilecek) "
+                             + "zikir kartından ayarlanır.")
                     }
                 }
                 .temaliSatir(tema)
             }
             .temaliListe(tema)
-            .navigationTitle("Hedef ekle")
+            .navigationTitle(duzenlemeMi ? "Hedefi düzenle" : "Hedef ekle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Vazgeç") { kapat() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Ekle") { ekle() }
-                        .disabled(secilenZikir == nil || klasorID == nil)
+                    Button(duzenlemeMi ? "Kaydet" : "Ekle") { kaydet() }
+                        .disabled(!duzenlemeMi && secilenZikir == nil)
                 }
             }
             .sheet(isPresented: $seciciAcik) {
@@ -347,7 +329,10 @@ struct HedefEkleGorunum: View {
                 .environment(\.tema, depo.ayarlar.tema)
             }
             .onAppear {
-                klasorID = baslangicKlasoru ?? depo.hedefKlasorleri.first?.id
+                guard let d = duzenlenen else { return }
+                secilenZikir = depo.zikir(d.zikirID)
+                adet = d.adet
+                duzen = d.duzen
             }
         }
     }
@@ -362,9 +347,13 @@ struct HedefEkleGorunum: View {
         }
     }
 
-    private func ekle() {
-        guard let zikir = secilenZikir, let klasorID else { return }
-        depo.hedefEkle(Hedef(zikirID: zikir.id, adet: adet, duzen: duzen), klasorID: klasorID)
+    private func kaydet() {
+        if let d = duzenlenen {
+            depo.hedefGuncelle(d.id, adet: adet, duzen: duzen)
+        } else {
+            guard let zikir = secilenZikir else { return }
+            depo.hedefEkle(zikirID: zikir.id, adet: adet, duzen: duzen)
+        }
         Haptik.paylasilan.hedefTamamlandi()
         kapat()
     }
