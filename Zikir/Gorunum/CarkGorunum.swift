@@ -28,27 +28,31 @@ final class CarkMotoru: ObservableObject {
 
     /// Hıza orantılı sürtünme (1/sn) ve hızdan bağımsız kuru sürtünme (rad/sn²).
     ///
-    /// Bu ikisi savuruşun çarkı ne kadar döndüreceğini belirler: hafif savuruş
-    /// ≈8 diş, sert ≈38, var gücüyle ≈83 diş döndürür ve çark üç saniyeye
-    /// yakın döner. Daha da uzun sürsün isteniyorsa ikisini birden küçültmek,
-    /// daha çabuk dursun isteniyorsa büyütmek yeter.
-    static let viskoz: Double = 1.1
-    static let kuru: Double = 0.9
+    /// Bu ikisi savuruşun çarkı ne kadar döndüreceğini belirler. Daha uzun
+    /// dönsün isteniyorsa ikisini birden küçültmek, daha çabuk dursun
+    /// isteniyorsa büyütmek yeter.
+    ///
+    /// Bu değerlerle: hafif savuruş 1,9 sn / 16 diş, orta 3,3 sn / 57 diş,
+    /// sert 4,1 sn / 101 diş, var gücüyle 4,2 sn / 122 diş. Rakamlar
+    /// `arac/cark_olc.py` ile bu modelin kendisinden ölçüldü — betik
+    /// `ilerle()` ile birebir aynı ayrık adımı çalıştırır, tahmin değildir.
+    static let viskoz: Double = 0.7
+    static let kuru: Double = 0.5
 
     /// Diş kuyusunun derinliği.
     ///
     /// Çıtçıtın yayı **her zaman** iter; çark hızlıyken tümsekleri atalet
-    /// sayesinde aşar, yavaşlayınca bir kuyuya düşüp kalır. Eskiden bunun
-    /// yerine "hız şu değerin altına inince yay devreye girsin" gibi bir eşik
-    /// vardı; çark eşiği geçtiği anda ele geçirildiği için duruş yapay
-    /// hissettiriyordu. Tork `-derinlik · sin(N·açı)` — kuyu dipleri tam diş
-    /// ortalarına denk gelir ve kaçış hızı `2·√(derinlik/N)` ≈ 1,2 rad/sn olur.
-    static let kuyuDerinligi: Double = 12
-    /// Kuyuya düşerken devreye giren ek sönüm (gres). Bu olmadan çark kuyuda
-    /// saniyelerce salınır; gerçek bir çıtçıt bir iki salınımda oturur.
-    static let oturmaSonumu: Double = 9
-    /// Ek sönümün hissedilmeye başladığı hız.
-    static let oturmaEsigi: Double = 3.0
+    /// sayesinde aşar, yavaşlayınca bir kuyuya düşüp kalır. Tork
+    /// `-derinlik · sin(N·açı)` — kuyu dipleri tam diş ortalarına denk gelir
+    /// ve çarkın kuyuya yakalandığı hız `2·√(derinlik/N)` olur.
+    static let kuyuDerinligi: Double = 9
+
+    /// Kuyuya düştükten **sonra** devreye giren sönüm (gres) ve hissedilmeye
+    /// başladığı hız — eşik yakalanma hızının (≈1,04 rad/sn) hemen üstünde ki
+    /// gres yalnızca kuyudaki salınımı bastırsın, serbest dönüşe karışmasın.
+    static let oturmaSonumu: Double = 20
+    static let oturmaEsigi: Double = 1.25
+
     /// Parmak değince hızın kaçta kaçı kalır.
     static let kavramaOrani: Double = 0.18
     static let enYuksekHiz: Double = 20
@@ -131,8 +135,10 @@ final class CarkMotoru: ObservableObject {
         // çark bir kuyuya düşer.
         hiz -= Self.kuyuDerinligi * sin(Double(Self.disSayisi) * aci) * dt
 
-        // Kuyuya yaklaşırken gres: hız düştükçe sönüm artar. Sert bir eşik
-        // yerine yumuşak bir rampa — geçiş fark edilmesin.
+        // Gres: yalnızca çark kuyuya yakalandıktan sonra. Eşik, yakalanma
+        // hızının hemen üstünde olduğu için serbest dönüşe karışmaz; burada
+        // yaptığı tek iş kuyudaki salınımı bir iki sallanışta oturtmak.
+        // Rampa (oran) sayesinde devreye girişi de sıfırdan başlar.
         if abs(hiz) < Self.oturmaEsigi {
             let oran = 1 - abs(hiz) / Self.oturmaEsigi
             hiz -= Self.oturmaSonumu * oran * hiz * dt
@@ -326,6 +332,7 @@ struct CarkGorunum: View {
     @State private var basiliTutuluyor = false
     @State private var ipucuGoster = true
     @State private var zikirSeciciAcik = false
+    @State private var metinSayfasiAcik = false
     @State private var hamleSayildi = false
     @State private var suruklemeTabani: CGFloat = 0
     @State private var sonTitresim = Date.distantPast
@@ -342,9 +349,24 @@ struct CarkGorunum: View {
         kaynak == .vird ? (adim?.adet ?? 0) : zikir.hedef
     }
 
+    /// Vird adımının bağlı olduğu zikir: sûre adımlarında tam okunuş ve meal
+    /// oradan gelir, adımın kendi metni kısa addır.
+    private var adimZikri: Zikir? { adim?.zikirID.flatMap { depo.zikir($0) } }
+
+    private var arapca: String {
+        kaynak == .vird ? (adim?.arapca ?? "") : zikir.arapca
+    }
+
     private var okunus: String {
         guard kaynak == .vird else { return zikir.gosterilecekOkunus }
+        if let tam = adimZikri?.okunusTam, !tam.isEmpty { return tam }
         return adim?.okunus ?? ""
+    }
+
+    private var anlam: String {
+        guard kaynak == .vird else { return zikir.gosterilecekAnlam }
+        if let m = adimZikri?.meal, !m.isEmpty { return m }
+        return adim?.anlam ?? ""
     }
 
     /// Çarkın her dişi mi sayılsın, yoksa her hamle bir mi? Sayaç ve zen
@@ -377,6 +399,11 @@ struct CarkGorunum: View {
                 depo.seciliZikirID = secilen.id
                 Haptik.paylasilan.secim()
             }
+        }
+        .sheet(isPresented: $metinSayfasiAcik) {
+            CarkMetinSayfasi(arapca: arapca, okunus: okunus, anlam: anlam)
+                .environmentObject(depo)
+                .environment(\.tema, depo.ayarlar.tema)
         }
         .onAppear {
             if kaynak == .vird { depo.virdiHazirla() }
@@ -548,6 +575,13 @@ struct CarkGorunum: View {
 
     // MARK: - Çizim
 
+    /// Metalin **ışığı**: saf beyaz değil, tema vurgusuna çalan bir ak.
+    ///
+    /// Saf beyaz parlama çarkı temadan koparıyordu — yeşil bir temada bile
+    /// gri bir makine parçası gibi duruyordu. Metal, üstüne düşen ışığı kendi
+    /// rengiyle boyar; burada da parlamanın çekirdeği ak, halesi vurgu rengi.
+    private var metalIsik: Color { tema.vurgu }
+
     private var carkKatmani: some View {
         Canvas { ctx, boyut in
             let W = boyut.width
@@ -562,20 +596,23 @@ struct CarkGorunum: View {
             // yüzey yassı görünürdü.
             let parlakY = merkezY - R * 0.28
 
-            // 1) Gövde: tema renginden türeyen metalik geçiş. Ton tamamen
-            //    temadan gelir — vurgu rengi metalin rengi, zemin ise kenarın
-            //    karanlığıdır; böylece çark her temada oraya ait durur.
+            // Çark hızlandıkça kontrast söner: dönen tekerlek bulanıklaşır.
+            let bulanik = min(abs(cark.hiz) / 18, 1)
+            let netlik = 1 - 0.55 * bulanik
+
+            // 1) Gövde: tamamen temadan türeyen metalik geçiş. Vurgu rengi
+            //    metalin rengi, zemin ise kenarın karanlığı.
             ctx.fill(
                 Path(govde),
                 with: .linearGradient(
                     Gradient(stops: [
                         .init(color: tema.zemin, location: 0.00),
-                        .init(color: tema.dolgu.opacity(0.55), location: 0.10),
-                        .init(color: tema.dolgu, location: 0.24),
-                        .init(color: tema.kart, location: 0.38),
-                        .init(color: tema.kart, location: 0.52),
-                        .init(color: tema.dolgu, location: 0.70),
-                        .init(color: tema.dolgu.opacity(0.55), location: 0.88),
+                        .init(color: tema.dolgu.opacity(0.45), location: 0.09),
+                        .init(color: tema.dolgu, location: 0.22),
+                        .init(color: tema.kart, location: 0.36),
+                        .init(color: tema.kart, location: 0.54),
+                        .init(color: tema.dolgu, location: 0.72),
+                        .init(color: tema.dolgu.opacity(0.45), location: 0.90),
                         .init(color: tema.zemin, location: 1.00),
                     ]),
                     startPoint: CGPoint(x: 0, y: govde.minY),
@@ -583,49 +620,83 @@ struct CarkGorunum: View {
                 )
             )
 
-            // 2) Metalin rengi: vurgu renginden ince bir cila. Düz gri bir
-            //    silindir temadan kopuk duruyordu.
+            // 2) Metalin cilası: vurgu renginden bir kat. Düz gri bir silindir
+            //    temadan kopuk duruyordu.
             ctx.fill(
                 Path(govde),
                 with: .linearGradient(
                     Gradient(stops: [
-                        .init(color: tema.vurgu.opacity(0.00), location: 0.00),
-                        .init(color: tema.vurgu.opacity(0.16), location: 0.34),
-                        .init(color: tema.vurgu.opacity(0.10), location: 0.60),
-                        .init(color: tema.vurgu.opacity(0.00), location: 1.00),
+                        .init(color: metalIsik.opacity(0.00), location: 0.00),
+                        .init(color: metalIsik.opacity(0.10), location: 0.18),
+                        .init(color: metalIsik.opacity(0.26), location: 0.36),
+                        .init(color: metalIsik.opacity(0.14), location: 0.58),
+                        .init(color: metalIsik.opacity(0.05), location: 0.80),
+                        .init(color: metalIsik.opacity(0.00), location: 1.00),
                     ]),
                     startPoint: CGPoint(x: 0, y: govde.minY),
                     endPoint: CGPoint(x: 0, y: govde.maxY)
                 )
             )
 
-            // 3) Parlama şeridi: dar, yumuşak bir ak bant. Silindiri yuvarlak
-            //    gösteren asıl ayrıntı budur.
-            let seritYuksekligi = R * 0.85
-            let serit = CGRect(x: 0, y: parlakY - seritYuksekligi / 2,
-                               width: W, height: seritYuksekligi)
+            // 3) Parlama. Metali mattan ayıran şey parlamanın **keskinliği**:
+            //    mat yüzeyde ışık geniş ve yayvan, metalde dar ve sert bir
+            //    çekirdek + çevresinde solgun bir hale olur. Bu yüzden tek
+            //    bant değil iki bant: geniş yumuşak hale, üstünde ince sert
+            //    çekirdek.
+            let hale = CGRect(x: 0, y: parlakY - R * 0.50, width: W, height: R * 1.00)
             ctx.fill(
-                Path(serit),
+                Path(hale),
                 with: .linearGradient(
                     Gradient(stops: [
-                        .init(color: .white.opacity(0.00), location: 0.0),
-                        .init(color: .white.opacity(0.13), location: 0.5),
-                        .init(color: .white.opacity(0.00), location: 1.0),
+                        .init(color: metalIsik.opacity(0.00), location: 0.0),
+                        .init(color: metalIsik.opacity(0.16), location: 0.5),
+                        .init(color: metalIsik.opacity(0.00), location: 1.0),
                     ]),
-                    startPoint: CGPoint(x: 0, y: serit.minY),
-                    endPoint: CGPoint(x: 0, y: serit.maxY)
+                    startPoint: CGPoint(x: 0, y: hale.minY),
+                    endPoint: CGPoint(x: 0, y: hale.maxY)
                 )
             )
 
-            // 4) Dişler. Fotoğraftaki gibi: aralarındaki boşluk neredeyse
-            //    siyah, diş yüzeyi ise ışığı tutan kalın bir blok. Önce bütün
-            //    silindir karartılır (diş araları), sonra diş yüzeyleri
-            //    üstüne aydınlık olarak çizilir.
-            ctx.fill(Path(govde), with: .color(tema.zemin.opacity(0.62)))
+            let cekirdek = CGRect(x: 0, y: parlakY - R * 0.11, width: W, height: R * 0.22)
+            ctx.fill(
+                Path(cekirdek),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: .white.opacity(0.00), location: 0.00),
+                        .init(color: .white.opacity(0.26), location: 0.45),
+                        .init(color: .white.opacity(0.30), location: 0.52),
+                        .init(color: .white.opacity(0.00), location: 1.00),
+                    ]),
+                    startPoint: CGPoint(x: 0, y: cekirdek.minY),
+                    endPoint: CGPoint(x: 0, y: cekirdek.maxY)
+                )
+            )
 
-            // Çark hızlandıkça kontrast söner: dönen tekerlek bulanıklaşır.
-            let bulanik = min(abs(cark.hiz) / 18, 1)
-            let netlik = 1 - 0.55 * bulanik
+            // 4) Kaçış kenarı (Fresnel): metal, ufka kaçarken tam kararmadan
+            //    önce ince bir hat hâlinde parlar. Bu ayrıntı olmadan silindir
+            //    kenarlarda kauçuk gibi sönük duruyor.
+            for ust in [true, false] {
+                let y = ust ? govde.minY + R * 0.10 : govde.maxY - R * 0.13
+                let kalinlik = R * 0.05
+                let kutu = CGRect(x: 0, y: y - kalinlik / 2, width: W, height: kalinlik)
+                ctx.fill(
+                    Path(kutu),
+                    with: .linearGradient(
+                        Gradient(stops: [
+                            .init(color: metalIsik.opacity(0.00), location: 0.0),
+                            .init(color: metalIsik.opacity(ust ? 0.30 : 0.18), location: 0.5),
+                            .init(color: metalIsik.opacity(0.00), location: 1.0),
+                        ]),
+                        startPoint: CGPoint(x: 0, y: kutu.minY),
+                        endPoint: CGPoint(x: 0, y: kutu.maxY)
+                    )
+                )
+            }
+
+            // 5) Dişler. Aralarındaki boşluk neredeyse siyah, diş yüzeyi ise
+            //    ışığı tutan kalın bir blok. Önce bütün silindir karartılır
+            //    (diş araları), sonra diş yüzeyleri üstüne aydınlık çizilir.
+            ctx.fill(Path(govde), with: .color(tema.zemin.opacity(0.62)))
 
             let adimAci = CarkMotoru.adim
             let ilk = Int(floor((cark.aci - .pi / 2) / adimAci)) - 1
@@ -647,45 +718,53 @@ struct CarkGorunum: View {
                 let y2 = merkezY + R * CGFloat(sin(a2))
                 let yukseklik = max(y2 - y1, 0.6)
 
-                // Parlama şeridine yakın diş daha aydınlık.
+                // Parlama şeridine yakın diş daha aydınlık. Üs 9: metalde
+                // parlama mat yüzeydekinden dar bir alana toplanır.
                 let uzaklik = abs((y1 + y2) / 2 - parlakY) / max(R, 1)
-                let parlama = exp(-Double(uzaklik * uzaklik) * 6)
-                let aydinlik = (0.30 + 0.55 * parlama) * egim * netlik
+                let parlama = exp(-Double(uzaklik * uzaklik) * 9)
+                let aydinlik = (0.26 + 0.62 * parlama) * egim * netlik
 
-                // Diş yüzeyi: üstü aydınlık (ışığa dönük), altı gölgeli. Tek
-                // renk olsaydı düz bir şerit gibi dururdu; dişe hacmini veren
-                // bu kendi içindeki geçiş.
+                // Diş yüzeyi: üstü ışığa dönük, ortası metalin kendi rengi,
+                // altı gölge. Metal izlenimini veren şey bu üç kademeli
+                // geçişin sertliği — tek renk olsaydı düz bir şerit olurdu.
                 let yuz = CGRect(x: 0, y: y1, width: W, height: yukseklik)
                 ctx.fill(
                     Path(yuz),
                     with: .linearGradient(
                         Gradient(stops: [
-                            .init(color: tema.metin.opacity(aydinlik * 0.30), location: 0.00),
-                            .init(color: tema.metin.opacity(aydinlik * 0.16), location: 0.45),
-                            .init(color: tema.zemin.opacity(0.22 * egim), location: 1.00),
+                            .init(color: tema.metin.opacity(aydinlik * 0.34), location: 0.00),
+                            .init(color: metalIsik.opacity(aydinlik * 0.42), location: 0.30),
+                            .init(color: tema.metin.opacity(aydinlik * 0.12), location: 0.62),
+                            .init(color: tema.zemin.opacity(0.30 * egim), location: 1.00),
                         ]),
                         startPoint: CGPoint(x: 0, y: yuz.minY),
                         endPoint: CGPoint(x: 0, y: yuz.maxY)
                     )
                 )
 
-                // Üst pah: dişin kenarındaki ince keskin ışık. Fotoğrafta
-                // dişleri birbirinden ayıran en belirgin ayrıntı bu.
-                let pah = max(0.6, min(2.2, yukseklik * 0.16))
+                // Üst pah: dişin kenarındaki keskin ışık — dişleri birbirinden
+                // ayıran en belirgin ayrıntı. Metalde bu hat serttir, bu
+                // yüzden ak çekirdek ayrıca vurgu rengiyle çevrelenir.
+                let pah = max(0.6, min(2.4, yukseklik * 0.17))
                 ctx.fill(
                     Path(CGRect(x: 0, y: y1, width: W, height: pah)),
-                    with: .color(.white.opacity((0.10 + 0.30 * parlama) * egim * netlik))
+                    with: .color(.white.opacity((0.12 + 0.42 * parlama) * egim * netlik))
+                )
+                ctx.fill(
+                    Path(CGRect(x: 0, y: y1 + pah, width: W, height: pah * 0.8)),
+                    with: .color(metalIsik.opacity((0.10 + 0.28 * parlama) * egim * netlik))
                 )
 
                 // Dişin dibindeki gölge: boşluğa düşen karanlık.
                 ctx.fill(
-                    Path(CGRect(x: 0, y: y2 - pah * 0.7, width: W, height: pah * 0.7)),
-                    with: .color(tema.zemin.opacity(0.45 * egim))
+                    Path(CGRect(x: 0, y: y2 - pah * 0.8, width: W, height: pah * 0.8)),
+                    with: .color(tema.zemin.opacity(0.55 * egim))
                 )
 
-                // Yıpranma izleri: yüzeydeki çizikler. Kaynakları dişin
-                // kendi indeksinden türetildiği için çarkla birlikte dönerler,
-                // ekranda sabit durmazlar.
+                // Yıpranma izleri: yüzeydeki çizikler. Kaynakları dişin kendi
+                // indeksinden türetildiği için çarkla birlikte dönerler,
+                // ekranda sabit durmazlar. Metalde çizik, mat yüzeydekinin
+                // aksine ışığı yakalayıp parlar.
                 if yukseklik > 6, netlik > 0.5 {
                     let tohum = abs(i &* 2654435761)
                     for c in 0..<3 {
@@ -697,13 +776,13 @@ struct CarkGorunum: View {
                         ctx.fill(
                             Path(CGRect(x: cx - genislik / 2, y: cy,
                                         width: genislik, height: max(0.5, pah * 0.35))),
-                            with: .color(.white.opacity(0.05 * egim * netlik))
+                            with: .color(.white.opacity(0.07 * CGFloat(parlama) * egim * netlik))
                         )
                     }
                 }
             }
 
-            // 5) Kenarlar: silindirin ufka kaçtığı yer iyice kararsın.
+            // 6) Kenarlar: silindirin ufka kaçtığı yer iyice kararsın.
             for (ust, yer) in [(true, govde.minY), (false, govde.maxY)] {
                 let yukseklik = R * 0.40
                 let kutu = CGRect(x: 0, y: ust ? yer : yer - yukseklik,
@@ -720,7 +799,7 @@ struct CarkGorunum: View {
                 )
             }
 
-            // 6) Tekerleğin yan yanakları: en solda ve en sağda koyu şerit.
+            // 7) Tekerleğin yan yanakları: en solda ve en sağda koyu şerit.
             //    Tekerleğin bir genişliği olduğunu söyleyen tek ipucu bu.
             let yanak = W * 0.05
             for x in [CGFloat(0), W - yanak] {
@@ -740,24 +819,33 @@ struct CarkGorunum: View {
 
     // MARK: - Katmanlar
 
+    /// Arapça + Türkçe okunuş + meal, diğer ekranlardaki gibi **tek blok**
+    /// hâlinde ve birlikte kayar (`ZikirMetni`). Sayı ve hedef bloğun altında
+    /// sabit kalır: metin uzunken kayan kısım yalnızca metindir.
     private var metinKatmani: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 12)
+            Spacer(minLength: 44)
 
-            if !okunus.isEmpty {
-                Text(okunus)
-                    .font(.callout)
-                    .foregroundStyle(tema.ikincilMetin)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(3)
-                    .padding(.horizontal, 40)
-            }
+            ZikirMetni(
+                arapca: arapca,
+                okunus: okunus,
+                meal: anlam,
+                arapcaGoster: depo.ayarlar.arapcaGoster,
+                mealGoster: depo.ayarlar.anlamGoster,
+                enFazlaYukseklik: 250,
+                iriOkunus: true
+            )
+            // Çarkın üstünde okunacağı için metnin arkasına hafif bir koyuluk:
+            // dişlerin dokusu yazının altında kalınca okunaklılık düşüyordu.
+            .shadow(color: tema.zemin.opacity(0.85), radius: 10)
+            .shadow(color: tema.zemin.opacity(0.55), radius: 22)
+            .padding(.horizontal, 8)
 
-            Spacer()
+            Spacer(minLength: 8)
 
             VStack(spacing: 2) {
                 Text("\(sayi)")
-                    .font(.system(size: 64, weight: .light, design: .rounded))
+                    .font(.system(size: 58, weight: .light, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(tema.metin)
                     .contentTransition(.numericText(value: Double(sayi)))
@@ -768,18 +856,39 @@ struct CarkGorunum: View {
                     Text("hedef \(hedef)")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(tema.ikincilMetin)
+                        .shadow(color: tema.zemin.opacity(0.7), radius: 8)
                 }
             }
 
-            Spacer()
-            Spacer(minLength: 40)
+            Spacer(minLength: 52)
         }
+    }
+
+    /// Metin parmakla kaydırılamaz (bkz. `metinKatmani`), bu yüzden uzun
+    /// sûrelerde tamamını okumak için ayrı bir sayfa gerekiyor. Eşik, bloğun
+    /// 250 punto içine sığmayı bıraktığı yerin biraz altında.
+    private var metinUzun: Bool {
+        (depo.ayarlar.arapcaGoster ? arapca.count : 0)
+            + okunus.count
+            + (depo.ayarlar.anlamGoster ? anlam.count : 0) > 320
     }
 
     private var ustCubuk: some View {
         VStack {
             HStack {
                 Spacer()
+                if metinUzun {
+                    Button {
+                        metinSayfasiAcik = true
+                    } label: {
+                        Image(systemName: "text.alignleft")
+                            .font(.system(size: 15))
+                            .foregroundStyle(tema.ikincilMetin)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Metnin tamamı")
+                }
                 if kaynak == .zikir {
                     Button {
                         zikirSeciciAcik = true
@@ -821,6 +930,56 @@ struct CarkGorunum: View {
                     .foregroundStyle(tema.ucuncuMetin)
                     .padding(.bottom, 28)
                     .transition(.opacity)
+            }
+        }
+    }
+}
+
+/// Çark ekranında metnin tamamı. Çarkın kendi ekranında blok parmakla
+/// kaydırılamaz — her dokunuş çarka ait olmalı — bu yüzden uzun sûreler
+/// burada, serbestçe kaydırılabilen bir sayfada okunur.
+private struct CarkMetinSayfasi: View {
+    @Environment(\.tema) private var tema
+    @Environment(\.dismiss) private var kapat
+    @EnvironmentObject private var depo: ZikirDepo
+
+    let arapca: String
+    let okunus: String
+    let anlam: String
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    if depo.ayarlar.arapcaGoster, !arapca.isEmpty {
+                        ArapcaMetin(metin: arapca, boyut: 26)
+                    }
+                    if !okunus.isEmpty {
+                        Text(okunus)
+                            .font(.body)
+                            .foregroundStyle(tema.metin)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if depo.ayarlar.anlamGoster, !anlam.isEmpty {
+                        Text(anlam)
+                            .font(.callout)
+                            .foregroundStyle(tema.ikincilMetin)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+            }
+            .background(tema.zemin)
+            .navigationTitle("Metin")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Kapat") { kapat() }
+                }
             }
         }
     }
