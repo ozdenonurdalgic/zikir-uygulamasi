@@ -88,6 +88,46 @@ enum Virdler {
             kategori: .temel,
             kaynak: "Tirmizî, Kader 7",
             etiket: "Kapanış duası"
+        ),
+        Zikir(
+            id: "vird-kaviyy-aziz",
+            arapca: "يَا قَوِيُّ يَا عَزِيزُ",
+            okunus: "Yâ Kaviyyu yâ Azîz",
+            anlam: "Ey kuvveti sonsuz, ey yenilmez olan!",
+            hedef: 33,
+            kategori: .temel,
+            kaynak: "Şûrâ 42/19",
+            etiket: "Kibirsiz özgüven"
+        ),
+        Zikir(
+            id: "vird-gafur-vedud",
+            arapca: "يَا غَفُورُ يَا وَدُودُ",
+            okunus: "Yâ Gafûru yâ Vedûd",
+            anlam: "Ey çok bağışlayan, ey çok seven ve sevilen!",
+            hedef: 33,
+            kategori: .temel,
+            kaynak: "Bürûc 85/14",
+            etiket: "Bağışlama ve sevgi"
+        ),
+        Zikir(
+            id: "vird-masaallah",
+            arapca: "مَا شَاءَ اللّٰهُ لَا قُوَّةَ إِلَّا بِاللّٰهِ",
+            okunus: "Mâşâallâh, lâ kuvvete illâ billâh",
+            anlam: "Allah dilemiştir, güç ancak Allah'tandır.",
+            hedef: 3,
+            kategori: .temel,
+            kaynak: "Kehf 18/39",
+            etiket: "Kibirden koruma"
+        ),
+        Zikir(
+            id: "vird-rabbishrah",
+            arapca: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي يَفْقَهُوا قَوْلِي",
+            okunus: "Rabbişrah lî sadrî, ve yessir lî emrî, vahlul ukdeten min lisânî, yefkahû kavlî",
+            anlam: "Rabbim! Göğsümü genişlet, işimi kolaylaştır, dilimden düğümü çöz ki sözümü anlasınlar.",
+            hedef: 3,
+            kategori: .temel,
+            kaynak: "Tâhâ 20/25-28",
+            etiket: "Ferahlık duası"
         )
     ]
 
@@ -896,7 +936,98 @@ enum Virdler {
         devamNotu: "Akşam ezkârı çoğu kişide sabahtan daha kolay tutar: gün biter, ev sakinleşir. Aynı saate bağla — vaktin kendisi hatırlatıcıdır."
     )
 
-    static let hepsi: [Vird] = [tesbihat, sabahEzkari, aksamEzkari, ucKapi, sadeIkili]
+    /// **İzzet ve İnşirah virdi** — hocanın onayladığı, ADHD ve mod düzenlemesine
+    /// yönelik iki kapılık ek program. Üç Kapı'dan bağımsız, ayrı bir virddir.
+    static let izzetInsirah = Vird(
+        id: "vird-izzet-insirah",
+        baslik: "İzzet ve İnşirah Virdi",
+        ozet: "Kibirsiz özgüven · Mod ve ferahlık",
+        bolumler: [
+            VirdBolumu(
+                id: "izzet",
+                baslik: "İzzet Kapısı",
+                altBaslik: "Kibirsiz özgüven",
+                aciklama: "İzzet Allah'a, Rasûlüne ve mü'minlere aittir (Münâfikûn 63/8); kulun bunu kendinden değil Allah'tan bilmesi kibri değil özgüveni doğurur (Fâtır 35/10).",
+                simge: "bolt.shield",
+                adimlar: [
+                    VirdAdimi(
+                        id: "izzet-kaviyy-aziz",
+                        arapca: "يَا قَوِيُّ يَا عَزِيزُ",
+                        okunus: "Yâ Kaviyyu yâ Azîz",
+                        anlam: "Ey kuvveti sonsuz, ey yenilmez olan!",
+                        adet: 33,
+                        kaynak: "Şûrâ 42/19",
+                        not: "Güç ve izzet Allah'tandır; kul bunu kendinde değil O'nda arar.",
+                        zikirID: "vird-kaviyy-aziz"
+                    ),
+                    VirdAdimi(
+                        id: "izzet-gafur-vedud",
+                        arapca: "يَا غَفُورُ يَا وَدُودُ",
+                        okunus: "Yâ Gafûru yâ Vedûd",
+                        anlam: "Ey çok bağışlayan, ey çok seven ve sevilen!",
+                        adet: 33,
+                        kaynak: "Bürûc 85/14",
+                        not: "Güç, bağışlama ve sevgiden ayrılırsa sertliğe döner; ikisi birlikte cemâlî bir izzet verir.",
+                        zikirID: "vird-gafur-vedud"
+                    ),
+                    VirdAdimi(
+                        id: "izzet-masaallah",
+                        arapca: "مَا شَاءَ اللّٰهُ لَا قُوَّةَ إِلَّا بِاللّٰهِ",
+                        okunus: "Mâşâallâh, lâ kuvvete illâ billâh",
+                        anlam: "Allah dilemiştir, güç ancak Allah'tandır.",
+                        adet: 3,
+                        kaynak: "Kehf 18/39",
+                        not: "Kibre karşı ölçü: eldeki her başarıyı Allah'a bağlamak.",
+                        zikirID: "vird-masaallah"
+                    )
+                ]
+            ),
+            VirdBolumu(
+                id: "insirah",
+                baslik: "İnşirah Kapısı",
+                altBaslik: "Mod ve ferahlık",
+                aciklama: "İnşirah: göğsün açılması, darlığın ferahlığa dönmesi.",
+                simge: "wind",
+                adimlar: [
+                    VirdAdimi(
+                        id: "insirah-rabbishrah",
+                        arapca: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي يَفْقَهُوا قَوْلِي",
+                        okunus: "Rabbişrah lî sadrî, ve yessir lî emrî, vahlul ukdeten min lisânî, yefkahû kavlî",
+                        anlam: "Rabbim! Göğsümü genişlet, işimi kolaylaştır, dilimden düğümü çöz ki sözümü anlasınlar.",
+                        adet: 3,
+                        kaynak: "Tâhâ 20/25-28",
+                        not: "Mûsâ'nın (a.s.) duası; dağınıklığa ve tıkanmaya karşı.",
+                        zikirID: "vird-rabbishrah"
+                    ),
+                    VirdAdimi(
+                        id: "insirah-basit",
+                        arapca: "يَا بَاسِطُ",
+                        okunus: "Yâ Bâsıt",
+                        anlam: "Ey dilediğine genişlik ve bolluk veren!",
+                        adet: 33,
+                        kaynak: "",
+                        not: "Daralmayı açan isim.",
+                        zikirID: "esma-21"
+                    ),
+                    VirdAdimi(
+                        id: "insirah-suresi",
+                        arapca: "أَلَمۡ نَشۡرَحۡ لَكَ صَدۡرَكَ وَوَضَعۡنَا عَنكَ وِزۡرَكَ ٱلَّذِيٓ أَنقَضَ ظَهۡرَكَ وَرَفَعۡنَا لَكَ ذِكۡرَكَ فَإِنَّ مَعَ ٱلۡعُسۡرِ يُسۡرًا إِنَّ مَعَ ٱلۡعُسۡرِ يُسۡرٗا فَإِذَا فَرَغۡتَ فَٱنصَبۡ وَإِلَىٰ رَبِّكَ فَٱرۡغَب",
+                        okunus: "İnşirah sûresi",
+                        anlam: "Göğsün açılması ve güçlükle beraber kolaylık müjdesi.",
+                        adet: 7,
+                        kaynak: "İnşirah 94",
+                        not: "",
+                        zikirID: "sure-insirah"
+                    )
+                ]
+            )
+        ],
+        olcuNotu: "Daralma olursa Kaviyy–Azîz bırakılır, İnşirah ile devam edilir.",
+        vakitNotu: "Sabah Kıyâm ve İzzet, çalışmadan önce Fetih, akşam Sekîne ve İnşirah.",
+        devamNotu: "Adet değil devam esastır; ölçüyü aşmak yerine her gün aynı yerden sürdürmek tercih edilir."
+    )
+
+    static let hepsi: [Vird] = [tesbihat, sabahEzkari, aksamEzkari, ucKapi, sadeIkili, izzetInsirah]
 
     static func vird(_ id: String) -> Vird? { hepsi.first { $0.id == id } }
 }
