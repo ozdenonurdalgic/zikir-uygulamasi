@@ -15,6 +15,10 @@ struct YeniZikirGorunum: View {
     @State private var okunus = ""
     @State private var anlam = ""
     @State private var kaynak = ""
+    @State private var etiket = ""
+    @State private var icsellestirme = ""
+    @State private var okunusTam = ""
+    @State private var meal = ""
     @State private var hedefMetni = "33"
     @State private var hedefiEbcedeBagla = false
 
@@ -30,6 +34,14 @@ struct YeniZikirGorunum: View {
         NavigationStack {
             Form {
                 Group {
+                    if let duzenlenen, !duzenlenen.kullaniciZikri {
+                        Section {
+                            Text("Bu yerleşik bir zikir. Değişikliklerin yalnızca bu cihazda geçerli olur; istersen sonradan aslına döndürebilirsin.")
+                                .font(.caption)
+                                .foregroundStyle(tema.ikincilMetin)
+                        }
+                    }
+
                     Section("Zikir") {
                         TextField("Okunuş (ör. Yâ Latîf)", text: $okunus)
                             .textInputAutocapitalization(.words)
@@ -42,6 +54,24 @@ struct YeniZikirGorunum: View {
                             .lineLimit(1...3)
 
                         TextField("Kaynak (isteğe bağlı)", text: $kaynak)
+
+                        TextField("Etiket (isteğe bağlı)", text: $etiket)
+                    }
+
+                    Section {
+                        TextField("İçselleştirme önerisi (isteğe bağlı)", text: $icsellestirme, axis: .vertical)
+                            .lineLimit(1...4)
+                    } footer: {
+                        Text("Zen ekranında ampul düğmesiyle açılan öneri. Boşsa düğme çıkmaz.")
+                    }
+
+                    Section {
+                        TextField("Tam okunuş (isteğe bağlı)", text: $okunusTam, axis: .vertical)
+                            .lineLimit(1...4)
+                        TextField("Tam meal (isteğe bağlı)", text: $meal, axis: .vertical)
+                            .lineLimit(1...4)
+                    } footer: {
+                        Text("Doluysa ekranlarda kısa okunuş/anlam yerine bu gösterilir (uzun âyet/sûre metinleri gibi).")
                     }
 
                     Section {
@@ -109,6 +139,10 @@ struct YeniZikirGorunum: View {
             okunus = duzenlenen.okunus
             anlam = duzenlenen.anlam
             kaynak = duzenlenen.kaynak
+            etiket = duzenlenen.etiket
+            icsellestirme = duzenlenen.icsellestirme
+            okunusTam = duzenlenen.okunusTam
+            meal = duzenlenen.meal
             hedefMetni = "\(duzenlenen.hedef)"
         } else {
             if !hazirArapca.isEmpty { arapca = hazirArapca }
@@ -125,6 +159,10 @@ struct YeniZikirGorunum: View {
             mevcut.okunus = temizOkunus
             mevcut.anlam = anlam.trimmingCharacters(in: .whitespacesAndNewlines)
             mevcut.kaynak = kaynak.trimmingCharacters(in: .whitespacesAndNewlines)
+            mevcut.etiket = etiket.trimmingCharacters(in: .whitespacesAndNewlines)
+            mevcut.icsellestirme = icsellestirme.trimmingCharacters(in: .whitespacesAndNewlines)
+            mevcut.okunusTam = okunusTam.trimmingCharacters(in: .whitespacesAndNewlines)
+            mevcut.meal = meal.trimmingCharacters(in: .whitespacesAndNewlines)
             mevcut.hedef = hedef
             depo.guncelle(mevcut)
         } else {

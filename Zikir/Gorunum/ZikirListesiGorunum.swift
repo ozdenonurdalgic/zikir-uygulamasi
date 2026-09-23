@@ -308,9 +308,15 @@ struct ZikirDetayGorunum: View {
                             )
                         }
 
-                        if zikir.kullaniciZikri {
-                            Button { duzenleAcik = true } label: {
-                                Label("Düzenle", systemImage: "pencil")
+                        Button { duzenleAcik = true } label: {
+                            Label("Düzenle", systemImage: "pencil")
+                        }
+
+                        if !zikir.kullaniciZikri, depo.ozelDuzenlemeler[zikir.id] != nil {
+                            Button {
+                                depo.zikirDuzenlemesiniSil(zikir)
+                            } label: {
+                                Label("Aslına dön", systemImage: "arrow.uturn.backward")
                             }
                         }
                     }

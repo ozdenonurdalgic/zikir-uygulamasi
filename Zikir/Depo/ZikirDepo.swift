@@ -10,6 +10,51 @@ enum VurusSonucu: Equatable {
     case hedef           // hedefe ulaşıldı
 }
 
+// MARK: - Yerleşik zikir düzenlemesi
+
+/// Kullanıcının yerleşik (kendi eklemediği) bir zikirde değiştirdiği metin
+/// alanları. Hedef ayrı tutulur (`ozelHedefler`) — bu yalnızca metinler içindir.
+struct ZikirDuzenlemesi: Codable, Hashable {
+    var arapca: String
+    var okunus: String
+    var anlam: String
+    var kaynak: String
+    var etiket: String
+    var icsellestirme: String
+    /// Ekranlarda `okunus` yerine tercih edilen tam okunuş (bkz. `Zikir.gosterilecekOkunus`).
+    var okunusTam: String = ""
+    /// Ekranlarda `anlam` yerine tercih edilen tam meal (bkz. `Zikir.gosterilecekAnlam`).
+    var meal: String = ""
+
+    init(arapca: String, okunus: String, anlam: String, kaynak: String,
+         etiket: String, icsellestirme: String, okunusTam: String = "", meal: String = "") {
+        self.arapca = arapca
+        self.okunus = okunus
+        self.anlam = anlam
+        self.kaynak = kaynak
+        self.etiket = etiket
+        self.icsellestirme = icsellestirme
+        self.okunusTam = okunusTam
+        self.meal = meal
+    }
+
+    /// Hoşgörülü çözümleme — bkz. `Zikir.init(from:)`, aynı gerekçe.
+    /// **Yeni bir alan eklerken buraya da bir satır ekle.**
+    init(from decoder: Decoder) throws {
+        let kap = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            arapca: try kap.decodeIfPresent(String.self, forKey: .arapca) ?? "",
+            okunus: try kap.decodeIfPresent(String.self, forKey: .okunus) ?? "",
+            anlam: try kap.decodeIfPresent(String.self, forKey: .anlam) ?? "",
+            kaynak: try kap.decodeIfPresent(String.self, forKey: .kaynak) ?? "",
+            etiket: try kap.decodeIfPresent(String.self, forKey: .etiket) ?? "",
+            icsellestirme: try kap.decodeIfPresent(String.self, forKey: .icsellestirme) ?? "",
+            okunusTam: try kap.decodeIfPresent(String.self, forKey: .okunusTam) ?? "",
+            meal: try kap.decodeIfPresent(String.self, forKey: .meal) ?? ""
+        )
+    }
+}
+
 // MARK: - Diskteki biçim
 
 private struct DiskVerisi: Codable {
@@ -25,6 +70,8 @@ private struct DiskVerisi: Codable {
     var seciliZikirID: String = "temel-subhanallah"
     /// Yerleşik zikirlerin hedefini kullanıcı değiştirdiyse burada tutulur.
     var ozelHedefler: [String: Int] = [:]
+    /// Yerleşik zikirlerin metin alanlarını kullanıcı değiştirdiyse burada tutulur.
+    var ozelDuzenlemeler: [String: ZikirDuzenlemesi] = [:]
     var virdDurumu: VirdDurumu = .bos
     /// Virdin tamamlandığı günler ("yyyy-MM-dd") — devam serisi buradan hesaplanır.
     var virdTamamlananGunler: [String] = []
@@ -60,6 +107,7 @@ extension DiskVerisi {
         favoriler = try kap.decodeIfPresent([String].self, forKey: .favoriler) ?? v.favoriler
         seciliZikirID = try kap.decodeIfPresent(String.self, forKey: .seciliZikirID) ?? v.seciliZikirID
         ozelHedefler = try kap.decodeIfPresent([String: Int].self, forKey: .ozelHedefler) ?? v.ozelHedefler
+        ozelDuzenlemeler = try kap.decodeIfPresent([String: ZikirDuzenlemesi].self, forKey: .ozelDuzenlemeler) ?? v.ozelDuzenlemeler
         virdDurumu = try kap.decodeIfPresent(VirdDurumu.self, forKey: .virdDurumu) ?? v.virdDurumu
         virdTamamlananGunler = try kap.decodeIfPresent([String].self, forKey: .virdTamamlananGunler) ?? v.virdTamamlananGunler
         yedekTarihi = try kap.decodeIfPresent(Date.self, forKey: .yedekTarihi) ?? v.yedekTarihi
@@ -82,6 +130,7 @@ final class ZikirDepo: ObservableObject {
     @Published var favoriler: Set<String> = []
     @Published var seciliZikirID: String = "temel-subhanallah"
     @Published private(set) var ozelHedefler: [String: Int] = [:]
+    @Published private(set) var ozelDuzenlemeler: [String: ZikirDuzenlemesi] = [:]
     @Published private(set) var virdDurumu: VirdDurumu = .bos
     @Published private(set) var virdTamamlananGunler: Set<String> = []
     @Published private(set) var hedefler: [Hedef] = []
@@ -121,12 +170,22 @@ final class ZikirDepo: ObservableObject {
 
     // MARK: - Zikir listesi
 
-    /// Yerleşik + kullanıcı zikirlerinin tamamı, kullanıcının hedef düzenlemeleri uygulanmış hâlde.
+    /// Yerleşik + kullanıcı zikirlerinin tamamı, kullanıcının hedef ve metin
+    /// düzenlemeleri uygulanmış hâlde.
     var tumZikirler: [Zikir] {
         (HazirZikirler.hepsi + kullaniciZikirleri).map { zikir in
-            guard let ozel = ozelHedefler[zikir.id] else { return zikir }
             var kopya = zikir
-            kopya.hedef = ozel
+            if let ozel = ozelHedefler[zikir.id] { kopya.hedef = ozel }
+            if let duzenleme = ozelDuzenlemeler[zikir.id] {
+                kopya.arapca = duzenleme.arapca
+                kopya.okunus = duzenleme.okunus
+                kopya.anlam = duzenleme.anlam
+                kopya.kaynak = duzenleme.kaynak
+                kopya.etiket = duzenleme.etiket
+                kopya.icsellestirme = duzenleme.icsellestirme
+                kopya.okunusTam = duzenleme.okunusTam
+                kopya.meal = duzenleme.meal
+            }
             return kopya
         }
     }
@@ -252,9 +311,29 @@ final class ZikirDepo: ObservableObject {
         kaydetGecikmeli()
     }
 
+    /// Var olan bir zikri günceller. Kullanıcının kendi zikriyse doğrudan
+    /// listede değişir; yerleşik bir zikirse `ozelDuzenlemeler`e bir
+    /// düzenleme olarak yazılır — kaynak koddaki tanım hiç değişmez.
     func guncelle(_ zikir: Zikir) {
-        guard let indeks = kullaniciZikirleri.firstIndex(where: { $0.id == zikir.id }) else { return }
-        kullaniciZikirleri[indeks] = zikir
+        if zikir.kullaniciZikri {
+            guard let indeks = kullaniciZikirleri.firstIndex(where: { $0.id == zikir.id }) else { return }
+            kullaniciZikirleri[indeks] = zikir
+        } else {
+            ozelHedefler[zikir.id] = zikir.hedef
+            ozelDuzenlemeler[zikir.id] = ZikirDuzenlemesi(
+                arapca: zikir.arapca, okunus: zikir.okunus, anlam: zikir.anlam,
+                kaynak: zikir.kaynak, etiket: zikir.etiket, icsellestirme: zikir.icsellestirme,
+                okunusTam: zikir.okunusTam, meal: zikir.meal
+            )
+        }
+        kaydetGecikmeli()
+    }
+
+    /// Yerleşik bir zikrin metin ve hedef düzenlemesini siler; orijinal
+    /// tanımına döner.
+    func zikirDuzenlemesiniSil(_ zikir: Zikir) {
+        ozelDuzenlemeler.removeValue(forKey: zikir.id)
+        ozelHedefler.removeValue(forKey: zikir.id)
         kaydetGecikmeli()
     }
 
@@ -612,6 +691,7 @@ final class ZikirDepo: ObservableObject {
         favoriler = Set(disk.favoriler)
         seciliZikirID = disk.seciliZikirID
         ozelHedefler = disk.ozelHedefler
+        ozelDuzenlemeler = disk.ozelDuzenlemeler
         virdDurumu = disk.virdDurumu
         virdTamamlananGunler = Set(disk.virdTamamlananGunler.map(Self.virdAnahtari))
         // Klasör katmanı kaldırıldı: eski kayıtların klasörlerindeki hedefler
@@ -638,6 +718,7 @@ final class ZikirDepo: ObservableObject {
             favoriler: Array(favoriler),
             seciliZikirID: seciliZikirID,
             ozelHedefler: ozelHedefler,
+            ozelDuzenlemeler: ozelDuzenlemeler,
             virdDurumu: virdDurumu,
             virdTamamlananGunler: Array(virdTamamlananGunler),
             hedefler: hedefler,
@@ -821,6 +902,9 @@ final class ZikirDepo: ObservableObject {
         // Özel hedefler: bu cihazdaki tercih korunur, yedek yalnızca boşlukları doldurur.
         for (id, hedef) in disk.ozelHedefler where ozelHedefler[id] == nil {
             ozelHedefler[id] = hedef
+        }
+        for (id, duzenleme) in disk.ozelDuzenlemeler where ozelDuzenlemeler[id] == nil {
+            ozelDuzenlemeler[id] = duzenleme
         }
 
         // Hedefler: kimliğe göre eksik olanlar eklenir. Yedek eski biçimdeyse
