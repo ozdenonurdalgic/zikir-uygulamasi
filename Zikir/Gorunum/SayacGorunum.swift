@@ -10,6 +10,8 @@ struct SayacGorunum: View {
     @State private var zenAcik = false
     @State private var carkAcik = false
     @State private var otomatikAcik = false
+    @State private var manuelHedefAcik = false
+    @State private var manuelHedefMetni = ""
 
     // Sürükleme durumu
     @State private var suruklemeTabani: CGFloat = 0
@@ -124,6 +126,17 @@ struct SayacGorunum: View {
                 }
             } message: {
                 Text("Çekilen \(sayi) zikir istatistiklerde kalır, sayaç sıfırdan başlar.")
+            }
+            .alert("Hedef gir", isPresented: $manuelHedefAcik) {
+                TextField("0", text: $manuelHedefMetni)
+                    .keyboardType(.numberPad)
+                Button("Vazgeç", role: .cancel) {}
+                Button("Tamam") {
+                    depo.hedefBelirle(zikir, hedef: Int(manuelHedefMetni) ?? 0)
+                    Haptik.paylasilan.secim()
+                }
+            } message: {
+                Text("0 girersen hedefsiz (serbest) sayar.")
             }
             .onAppear {
                 Haptik.paylasilan.hazirla()
@@ -370,6 +383,10 @@ struct SayacGorunum: View {
                         Text("Serbest").tag(0)
                     }
                     Divider()
+                    Button("Manuel gir…") {
+                        manuelHedefMetni = zikir.hedef > 0 ? "\(zikir.hedef)" : ""
+                        manuelHedefAcik = true
+                    }
                     if !zikir.kullaniciZikri {
                         Button("Varsayılan hedefe dön") {
                             depo.hedefiVarsayilanaDondur(zikir)
