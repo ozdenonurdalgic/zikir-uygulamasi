@@ -245,7 +245,8 @@ enum HazirZikirler {
             kaynak: "Bakara 2/255; Nesâî, Amelü'l-yevm 100",
             etiket: "Sabah & Akşam",
             okunusTam: "allâhü lâ ilâhe illâ hû. elḥayyü-lḳayyûm. lâ te'ḫuẕühû sinetüv velâ nevm. lehû mâ fi-ssemâvâti vemâ fi-l'arḍ. men ẕe-lleẕî yeşfe`u `indehû illâ biiẕnih. ya`lemü mâ beyne eydîhim vemâ ḫalfehüm. velâ yüḥîṭûne bişey'im min `ilmihî illâ bimâ şâ'. vesi`a kürsiyyühü-ssemâvâti vel'arḍ. velâ yeûdühû ḥifżuhümâ. vehüve-l`aliyyü-l`ażîm.",
-            meal: "Allah, O'ndan başka tanrı olmayan, kendisini uyuklama ve uyku tutmayan, diri, her an yaratıklarını gözetip durandır. Göklerde olan ve yerde olan ancak O'nundur. O'nun izni olmadan katında şefaat edecek kimdir? Onların işlediklerini ve işleyeceklerini bilir, dilediğinden başka ilminden hiçbir şeyi kavrayamazlar. Hükümranlığı gökleri ve yeri kaplamıştır, onların gözetilmesi O'na ağır gelmez. O yücedir, büyüktür."
+            meal: "Allah, O'ndan başka tanrı olmayan, kendisini uyuklama ve uyku tutmayan, diri, her an yaratıklarını gözetip durandır. Göklerde olan ve yerde olan ancak O'nundur. O'nun izni olmadan katında şefaat edecek kimdir? Onların işlediklerini ve işleyeceklerini bilir, dilediğinden başka ilminden hiçbir şeyi kavrayamazlar. Hükümranlığı gökleri ve yeri kaplamıştır, onların gözetilmesi O'na ağır gelmez. O yücedir, büyüktür.",
+            icsellestirme: "Tek bir kelimeye takıl: 'Kayyûm' — hiç uyumayan, seni de uyurken koruyan. Geceye ya da bir işe başlarken oku, kelimenin ağırlığını hisset."
         ),
         Zikir(
             id: "vakit-ihlas",
@@ -257,7 +258,8 @@ enum HazirZikirler {
             kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
             etiket: "Sabah & Akşam",
             okunusTam: "ḳul hüve-llâhü eḥad. allâhu-ṣṣamed. lem yelid velem yûled. velem yekül lehû küfüven eḥad.",
-            meal: "De ki: O Allah bir tektir. Allah her şeyden müstağni ve her şey O'na muhtaçtır. O doğurmamış ve doğmamıştır. Hiçbir şey O'na denk değildir."
+            meal: "De ki: O Allah bir tektir. Allah her şeyden müstağni ve her şey O'na muhtaçtır. O doğurmamış ve doğmamıştır. Hiçbir şey O'na denk değildir.",
+            icsellestirme: "Tevhidi tek cümlede topla: doğurmayan, doğurulmayan, dengi olmayan. Üç kere okurken her seferinde başka bir kelimeye vurgu koy."
         ),
         Zikir(
             id: "vakit-felak",
@@ -269,7 +271,8 @@ enum HazirZikirler {
             kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
             etiket: "Sabah & Akşam",
             okunusTam: "ḳul e`ûẕü birabbi-lfeleḳ. min şerri mâ ḫaleḳ. vemin şerri gâsiḳin iẕâ veḳab. vemin şerri-nneffâŝâti fi-l`uḳad. vemin şerri ḥâsidin iẕâ ḥased.",
-            meal: "De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\""
+            meal: "De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\" De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım.\"",
+            icsellestirme: "Görmediğin bir şerden sığınırken soyut kalma — okurken gerçekten kaygı duyduğun bir şeyi (haset, kötü niyet, karanlık) aklına getir."
         ),
         Zikir(
             id: "vakit-nas",
@@ -281,7 +284,8 @@ enum HazirZikirler {
             kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 116",
             etiket: "Sabah & Akşam",
             okunusTam: "ḳul e`ûẕü birabbi-nnâs. meliki-nnâs. ilâhi-nnâs. min şerri-lvesvâsi-lḫannâs. elleẕî yüvesvisü fî ṣudûri-nnâs. mine-lcinneti vennâs.",
-            meal: "De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\""
+            meal: "De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\" De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım.\"",
+            icsellestirme: "Vesvesenin dıştan değil çoğu zaman içinden geldiğini düşünerek oku — 'içine fısıldayan' o sesi tanı."
         ),
         Zikir(
             id: "vakit-seyyidul-istigfar",
@@ -291,7 +295,8 @@ enum HazirZikirler {
             hedef: 1,
             kategori: .vakit,
             kaynak: "Buhârî, Deavât 2",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            icsellestirme: "Aceleye getirme — cümle cümle, kendi hayatına uyarlayarak oku: 'yaptığım şeyin şerrinden sana sığınırım' derken gerçek bir şeyi düşün."
         ),
         Zikir(
             id: "vakit-bismillahillezi",
@@ -301,7 +306,8 @@ enum HazirZikirler {
             hedef: 3,
             kategori: .vakit,
             kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 13",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            icsellestirme: "Güne başlarken ya da bir işe girişirken oku — 'hiçbir şey zarar veremez' güvencesini gerçekten hissederek, aceleyle geçme."
         ),
         Zikir(
             id: "vakit-hasbiyallah",
@@ -311,7 +317,8 @@ enum HazirZikirler {
             hedef: 7,
             kategori: .vakit,
             kaynak: "Tevbe 9/129; Ebû Dâvûd, Edeb 101",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            icsellestirme: "Yedi tekrarı geçiştirme; her tekrarda o an seni sıkıştıran farklı bir şeyi düşün, hepsini tek tek O'na bırak."
         ),
         Zikir(
             id: "vakit-raditu",
@@ -321,7 +328,8 @@ enum HazirZikirler {
             hedef: 3,
             kategori: .vakit,
             kaynak: "Ebû Dâvûd, Edeb 101; Tirmizî, Deavât 13",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            icsellestirme: "Hoşnutsuzluk duyduğun bir anda oku — razı olmak pasiflik değil, kabul edip yoluna devam edebilmektir."
         ),
         Zikir(
             id: "vakit-afiyet",
@@ -331,7 +339,8 @@ enum HazirZikirler {
             hedef: 3,
             kategori: .vakit,
             kaynak: "Ebû Dâvûd, Edeb 101; İbn Mâce, Duâ 5",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            icsellestirme: "'Afiyet' yalnızca sağlık değil, her şeyin yolunda gitmesi demek — dünya ve âhireti birlikte iste, birini diğerine feda etme."
         ),
         Zikir(
             id: "vakit-euzu-kelimat",
@@ -341,7 +350,8 @@ enum HazirZikirler {
             hedef: 3,
             kategori: .vakit,
             kaynak: "Müslim, Zikir 54",
-            etiket: "Akşam"
+            etiket: "Akşam",
+            icsellestirme: "Yarattıklarının şerrinden sığınırken gördüğün ya da göremediğin bir tehdidi aklına getir — soyut bir formül olarak geçme."
         ),
         Zikir(
             id: "vakit-amenerresulu",
@@ -353,7 +363,8 @@ enum HazirZikirler {
             kaynak: "Bakara 2/285-286; Buhârî, Fedâilü'l-Kur'ân 10",
             etiket: "Akşam",
             okunusTam: "âmene-rrasûlü bimâ ünzile ileyhi mir rabbihî velmü'minûn. küllün âmene billâhi vemelâiketihî vekütübihî verusülih. lâ nüferriḳu beyne eḥadim mir rusülih. veḳâlû semi`nâ veeṭa`nâ gufrâneke rabbenâ veileyke-lmeṣîr. lâ yükellifü-llâhü nefsen illâ vus`ahâ. lehâ mâ kesebet ve`aleyhâ me-ktesebet. rabbenâ lâ tüâḫiẕnâ in nesînâ ev aḫṭa'nâ. rabbenâ velâ taḥmil `aleynâ iṣran kemâ ḥameltehû `ale-lleẕîne min ḳablinâ. rabbenâ velâ tüḥammilnâ mâ lâ ṭâḳate lenâ bih. va`fü `annâ. vagfir lenâ. verḥamnâ. ente mevlânâ fenṣurnâ `ale-lḳavmi-lkâfirîn.",
-            meal: "Peygamber ve inananlar, ona Rabb'inden indirilene inandı. Hepsi Allah'a, meleklerine, kitaplarına, peygamberlerine inandı. \"Peygamberleri arasından hiçbirini ayırdetmeyiz, işittik, itaat ettik, Rabbimiz! Affını dileriz, dönüş Sanadır\" dediler. Allah kişiye ancak gücünün yeteceği kadar yükler; kazandığı iyilik lehine, ettiği kötülük de aleyhinedir. Rabbimiz! Eğer unutacak veya yanılacak olursak bizi sorumlu tutma. Rabbimiz bizden öncekilere yüklediğin gibi, bize de ağır yük yükleme. Rabbimiz! Bize gücümüzün yetmeyeceği şeyi taşıtma, bizi affet, bizi bağışla, bize acı. Sen Mevlamızsın, kafirlere karşı bize yardım et."
+            meal: "Peygamber ve inananlar, ona Rabb'inden indirilene inandı. Hepsi Allah'a, meleklerine, kitaplarına, peygamberlerine inandı. \"Peygamberleri arasından hiçbirini ayırdetmeyiz, işittik, itaat ettik, Rabbimiz! Affını dileriz, dönüş Sanadır\" dediler. Allah kişiye ancak gücünün yeteceği kadar yükler; kazandığı iyilik lehine, ettiği kötülük de aleyhinedir. Rabbimiz! Eğer unutacak veya yanılacak olursak bizi sorumlu tutma. Rabbimiz bizden öncekilere yüklediğin gibi, bize de ağır yük yükleme. Rabbimiz! Bize gücümüzün yetmeyeceği şeyi taşıtma, bizi affet, bizi bağışla, bize acı. Sen Mevlamızsın, kafirlere karşı bize yardım et.",
+            icsellestirme: "Gece okumadan önce, o gün taşıyamadığın bir yükü düşün — 'gücümüzün yetmeyeceği bir şey yükleme' derken gerçek bir ağırlığı hatırla."
         ),
         Zikir(
             id: "vakit-asbahna",
@@ -363,7 +374,8 @@ enum HazirZikirler {
             hedef: 1,
             kategori: .vakit,
             kaynak: "Müslim, Zikir 75",
-            etiket: "Sabah"
+            etiket: "Sabah",
+            icsellestirme: "Sabaha çıktığını fark ederek oku — bu basit bir cümle değil, her sabahın kendiliğinden gelmediğinin ikrarı."
         ),
         Zikir(
             id: "vakit-emseyna",
@@ -373,7 +385,8 @@ enum HazirZikirler {
             hedef: 1,
             kategori: .vakit,
             kaynak: "Müslim, Zikir 75",
-            etiket: "Akşam"
+            etiket: "Akşam",
+            icsellestirme: "Günün nasıl geçtiğini düşünerek oku — mülk O'nun olduğu için gün sonunda hesap senin değil, teslim ettiğin bir emanetin hesabı."
         ),
         Zikir(
             id: "vakit-tesbih-100",
@@ -383,7 +396,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .vakit,
             kaynak: "Müslim, Zikir 28",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            icsellestirme: "Yüz kere derken saymayı unut, ritme bırak — sayıyı sayaç tutuyor, sen yalnızca tekrar et."
         ),
         Zikir(
             id: "vakit-tevhid-100",
@@ -393,7 +407,8 @@ enum HazirZikirler {
             hedef: 100,
             kategori: .vakit,
             kaynak: "Buhârî, Deavât 65",
-            etiket: "Sabah & Akşam"
+            etiket: "Sabah & Akşam",
+            icsellestirme: "Bunu bir gün içindeki en önemli haberi paylaşır gibi söyle — mülkün ve hamdin O'na ait olduğunu ilan ediyorsun."
         )
     ]
 

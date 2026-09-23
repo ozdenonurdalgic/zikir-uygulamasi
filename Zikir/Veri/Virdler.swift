@@ -17,7 +17,8 @@ enum Virdler {
             hedef: 100,
             kategori: .temel,
             kaynak: "Tirmizî, Deavât 64",
-            etiket: "İsm-i a'zam"
+            etiket: "İsm-i a'zam",
+            icsellestirme: "Ertelemeye başladığını fark ettiğin an çek — Kayyûm kıyâm kökünden gelir, seni de harekete geçirmesini iste."
         ),
         Zikir(
             id: "vird-kaviyy-metin",
@@ -27,7 +28,8 @@ enum Virdler {
             hedef: 33,
             kategori: .temel,
             kaynak: "",
-            etiket: "Kuvvet ve sebat"
+            etiket: "Kuvvet ve sebat",
+            icsellestirme: "Gevşediğini, dağıldığını hissettiğin an çek — Metîn sağlamlığı, Kaviyy gücü verir; ikisi birbirini tamamlar."
         ),
         Zikir(
             id: "vird-acz-kesel",
@@ -37,7 +39,8 @@ enum Virdler {
             hedef: 7,
             kategori: .temel,
             kaynak: "Buhârî, Deavât 38; Müslim, Zikir 50",
-            etiket: "Tembellikten sığınma"
+            etiket: "Tembellikten sığınma",
+            icsellestirme: "Ertelediğin bir işi düşünerek söyle — aczi (yapamamak) ile keseli (yapmak istememek) ayrı ayrı düşün, ikisi farklı hastalıktır."
         ),
         Zikir(
             id: "vird-fettah-alim",
@@ -47,7 +50,8 @@ enum Virdler {
             hedef: 100,
             kategori: .temel,
             kaynak: "",
-            etiket: "Açılış ve kavrayış"
+            etiket: "Açılış ve kavrayış",
+            icsellestirme: "Kapalı, çözümsüz görünen bir konuyu zihninde tutarak çek — Fettâh açar, Alîm neyin doğru olduğunu zaten bilir."
         ),
         Zikir(
             id: "vird-latif-habir",
@@ -57,7 +61,8 @@ enum Virdler {
             hedef: 33,
             kategori: .temel,
             kaynak: "",
-            etiket: ""
+            etiket: "",
+            icsellestirme: "Gözden kaçırdığın ince bir ayrıntıyı düşünerek çek — Latîf inceyi görür, Habîr iç yüzü bilir."
         ),
         Zikir(
             id: "vird-zidni-ilma",
@@ -67,7 +72,8 @@ enum Virdler {
             hedef: 7,
             kategori: .temel,
             kaynak: "Tâhâ 20/114",
-            etiket: ""
+            etiket: "",
+            icsellestirme: "Öğrenmekte olduğun bir şeyi düşünerek söyle — bu kısa dua, bilgiyi yeterli bulmamanın duasıdır."
         ),
         Zikir(
             id: "vird-entes-selam",
@@ -77,7 +83,8 @@ enum Virdler {
             hedef: 1,
             kategori: .temel,
             kaynak: "Müslim, Mesâcid 135",
-            etiket: "Namaz tesbihatı"
+            etiket: "Namaz tesbihatı",
+            icsellestirme: "Namazdan çıkarken söyle — Selâm'dan geldin, Selâm'a dönüyorsun; namaz içindeki huzuru dışarı taşı."
         ),
         Zikir(
             id: "vird-mukallibe-kulub",
@@ -87,7 +94,8 @@ enum Virdler {
             hedef: 1,
             kategori: .temel,
             kaynak: "Tirmizî, Kader 7",
-            etiket: "Kapanış duası"
+            etiket: "Kapanış duası",
+            icsellestirme: "Kararsız kaldığın, kalbinin değiştiğini hissettiğin bir konuyu düşünerek söyle — kalbin kimin elinde olduğunu hatırla."
         ),
         Zikir(
             id: "vird-kaviyy-aziz",
@@ -97,7 +105,8 @@ enum Virdler {
             hedef: 33,
             kategori: .temel,
             kaynak: "Şûrâ 42/19",
-            etiket: "Kibirsiz özgüven"
+            etiket: "Kibirsiz özgüven",
+            icsellestirme: "Başardığın bir şeyle övündüğün an çek — gücün gerçek kaynağını hatırla, kibir değil dayanak olsun."
         ),
         Zikir(
             id: "vird-gafur-vedud",
@@ -107,7 +116,8 @@ enum Virdler {
             hedef: 33,
             kategori: .temel,
             kaynak: "Bürûc 85/14",
-            etiket: "Bağışlama ve sevgi"
+            etiket: "Bağışlama ve sevgi",
+            icsellestirme: "Sert davrandığın birini düşünerek çek — güç sevgiyle birleşmezse sertliğe döner, ikisini birlikte iste."
         ),
         Zikir(
             id: "vird-masaallah",
@@ -117,7 +127,8 @@ enum Virdler {
             hedef: 3,
             kategori: .temel,
             kaynak: "Kehf 18/39",
-            etiket: "Kibirden koruma"
+            etiket: "Kibirden koruma",
+            icsellestirme: "Bir başarını paylaşmadan önce içinden söyle — övünme dürtüsünü, bunu kime borçlu olduğunu hatırlayarak kes."
         ),
         Zikir(
             id: "vird-rabbishrah",
@@ -127,7 +138,8 @@ enum Virdler {
             hedef: 3,
             kategori: .temel,
             kaynak: "Tâhâ 20/25-28",
-            etiket: "Ferahlık duası"
+            etiket: "Ferahlık duası",
+            icsellestirme: "Kalabalık, dağınık hissettiğin an oku — Mûsâ'nın (a.s.) bu duası, konuşamayacak kadar tıkandığı anda geldi."
         )
     ]
 
