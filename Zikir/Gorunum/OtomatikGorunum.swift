@@ -67,8 +67,21 @@ struct OtomatikGorunum: View {
 
     var body: some View {
         ZStack {
-            tema.zemin
-            DalgaAlani(motor: dalgalar, renk: tema.vurgu)
+            // **Dokunma alanı.** Yalnızca zemin + dalgalar buraya bağlı;
+            // kontrol paneli (özellikle tempo kaydırıcısı) bütün yığına
+            // bağlıydığında sürüklemesini yutuyordu — bkz. `ZenGorunum`'daki
+            // aynı gerekçe.
+            ZStack {
+                tema.zemin
+                DalgaAlani(motor: dalgalar, renk: tema.vurgu)
+            }
+            .contentShape(Rectangle())
+            .gesture(dokunma)
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: Self.cikisSuresi, maximumDistance: 40)
+                    .onEnded { _ in cik() }
+            )
+
             metinKatmani.allowsHitTesting(false)
             cikisHalkasi.allowsHitTesting(false)
 
@@ -91,12 +104,6 @@ struct OtomatikGorunum: View {
             }
             .ignoresSafeArea()
         }
-        .contentShape(Rectangle())
-        .gesture(dokunma)
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: Self.cikisSuresi, maximumDistance: 40)
-                .onEnded { _ in cik() }
-        )
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .onAppear {
