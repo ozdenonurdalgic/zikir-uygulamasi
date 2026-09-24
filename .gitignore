@@ -22,3 +22,6 @@ Packages/
 .antigravity/
 .vscode/
 .idea/
+
+# R
+.Rhistory
