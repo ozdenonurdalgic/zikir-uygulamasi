@@ -649,10 +649,12 @@ struct IcsellestirmeSatiri: View {
                 .font(.footnote.italic())
                 .foregroundStyle(tema.ikincilMetin)
                 .multilineTextAlignment(.center)
-                .lineLimit(3)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 32)
-                .frame(height: 64)
+                // Uzun cümle ayrılan yere sığana kadar küçülür, kesilmez.
+                .lineLimit(5)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 28)
+                .frame(maxWidth: .infinity)
+                .frame(height: 72)
                 .padding(.top, 14)
                 .opacity(goster ? 1 : 0)
                 .task(id: metin) { await dongu() }
