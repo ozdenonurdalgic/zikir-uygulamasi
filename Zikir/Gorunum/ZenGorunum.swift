@@ -12,7 +12,9 @@ enum ZenKaynagi {
 
 /// Zikir ve vird ekranlarının sade hâli.
 ///
-/// Ekranda yalnızca Arapça metin, okunuş, anlam ve kaçıncı çekildiği durur;
+/// Ekranda yalnızca Arapça metin, okunuş ve kaçıncı çekildiği durur (meal
+/// yok; zikrin kendisine odaklanılsın diye). İçselleştirme önerisi arada bir
+/// belirip kaybolur;
 /// başlık çubuğu, sekmeler, düğmeler yoktur. Dokunulan yerden su halkaları
 /// yayılır, kenara çarpınca geri döner ve sönene kadar devam eder. Çıkmak
 /// için ekrana basılı tutulur.
@@ -48,6 +50,7 @@ struct ZenGorunum: View {
     @State private var arkaSesAcik = false
     @State private var zikirSeciciAcik = false
     @State private var icsellestirmeAcik = false
+    @State private var dalgaAyarAcik = false
 
     // MARK: - İçerik kaynağı
 
@@ -66,12 +69,6 @@ struct ZenGorunum: View {
         guard kaynak == .vird else { return zikir.gosterilecekOkunus }
         if let tam = adimZikri?.okunusTam, !tam.isEmpty { return tam }
         return adim?.okunus ?? ""
-    }
-
-    private var anlam: String {
-        guard kaynak == .vird else { return zikir.gosterilecekAnlam }
-        if let m = adimZikri?.meal, !m.isEmpty { return m }
-        return adim?.anlam ?? ""
     }
 
     private var sayi: Int {
@@ -96,7 +93,9 @@ struct ZenGorunum: View {
             // bağlı. Daha önce bütün yığına bağlıydı ve üstteki düğmelerin
             // dokunuşlarını yutuyordu: fon sesi düğmesine basılamıyordu.
             ZStack {
-                tema.zemin
+                IsikDalgalari(tetik: sayi,
+                              siddet: depo.ayarlar.zenDalgaSiddeti,
+                              hiz: depo.ayarlar.zenDalgaHizi)
                 DalgaAlani(motor: dalgalar, renk: tema.vurgu)
             }
             .contentShape(Rectangle())
@@ -127,6 +126,7 @@ struct ZenGorunum: View {
         .persistentSystemOverlays(.hidden)
         .sheet(isPresented: $arkaSesAcik) { arkaSesSayfasi }
         .sheet(isPresented: $icsellestirmeAcik) { icsellestirmeSayfasi }
+        .sheet(isPresented: $dalgaAyarAcik) { DalgaAyarSayfasi() }
         .sheet(isPresented: $zikirSeciciAcik) {
             ZikirSeciciGorunum { secilen in
                 depo.seciliZikirID = secilen.id
@@ -169,15 +169,11 @@ struct ZenGorunum: View {
 
             Spacer(minLength: 12)
 
-            ZikirMetni(
-                arapca: arapca,
-                okunus: okunus,
-                meal: anlam,
-                arapcaGoster: depo.ayarlar.arapcaGoster,
-                mealGoster: depo.ayarlar.anlamGoster,
-                enFazlaYukseklik: 320,
-                iriOkunus: true
+            ZenMetni(
+                arapca: depo.ayarlar.arapcaGoster ? arapca : "",
+                okunus: okunus
             )
+            .frame(maxHeight: .infinity)
 
             Spacer(minLength: 24)
 
@@ -209,7 +205,9 @@ struct ZenGorunum: View {
                 }
             }
 
-            Spacer(minLength: 30)
+            IcsellestirmeSatiri(metin: icsellestirme)
+
+            Spacer(minLength: 16)
         }
         .padding(.top, 66)
         .padding(.bottom, 48)
@@ -234,6 +232,7 @@ struct ZenGorunum: View {
         VStack {
             HStack {
                 arkaSesDugmesi
+                DalgaAyarDugmesi(acik: $dalgaAyarAcik)
                 Spacer()
                 if !icsellestirme.isEmpty { icsellestirmeDugmesi }
                 if kaynak == .zikir { zikirDugmesi }
@@ -579,4 +578,97 @@ struct ZenGorunum: View {
 #Preview {
     ZenGorunum()
         .environmentObject(ZikirDepo(diskeYaz: false))
+}
+
+/// Zen ekranının metni: Arapça ve okunuş. Kaydırma yok (metin katmanı dokunuş
+/// almıyor, bütün ekran sayma alanı), bu yüzden uzun metinler — Âyetü'l-Kürsî
+/// gibi — sığana kadar küçültülüyor. `ViewThatFits` büyükten küçüğe dener,
+/// verilen yüksekliğe sığan ilk ölçeği seçer.
+struct ZenMetni: View {
+    @Environment(\.tema) private var tema
+
+    let arapca: String
+    let okunus: String
+
+    private static let olcekler: [CGFloat] = [1, 0.88, 0.76, 0.66, 0.57, 0.49, 0.42, 0.36]
+
+    private var arapcaBoyutu: CGFloat {
+        switch arapca.count {
+        case 0...18:    return 40
+        case 19...45:   return 30
+        case 46...110:  return 24
+        default:        return 22
+        }
+    }
+
+    private var okunusBoyutu: CGFloat {
+        okunus.count + arapca.count <= 160 ? 20 : 18
+    }
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            ForEach(Self.olcekler, id: \.self) { olcek in
+                blok(olcek)
+            }
+        }
+    }
+
+    private func blok(_ olcek: CGFloat) -> some View {
+        VStack(spacing: 16 * olcek) {
+            if !arapca.isEmpty {
+                ArapcaMetin(metin: arapca, boyut: arapcaBoyutu * olcek)
+                    .padding(.horizontal, 20)
+            }
+            if !okunus.isEmpty {
+                Text(okunus)
+                    .font(.system(size: okunusBoyutu * olcek))
+                    .foregroundStyle(tema.metin)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 24)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// Zen ve metronom ekranlarında içselleştirme önerisi. Ekranda sürekli durmaz:
+/// bir süre çektikten sonra belirir, birkaç saniye kalır, söner; sonra uzunca
+/// bir aradan sonra yine. Yeri baştan ayrılıyor ki cümle belirip kaybolurken
+/// sayı kıpırdamasın. Metin değişince (başka zikir, sonraki vird adımı) döngü
+/// baştan başlar.
+struct IcsellestirmeSatiri: View {
+    @Environment(\.tema) private var tema
+    let metin: String
+
+    @State private var goster = false
+
+    var body: some View {
+        if !metin.isEmpty {
+            Text(metin)
+                .font(.footnote.italic())
+                .foregroundStyle(tema.ikincilMetin)
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 32)
+                .frame(height: 64)
+                .padding(.top, 14)
+                .opacity(goster ? 1 : 0)
+                .task(id: metin) { await dongu() }
+        }
+    }
+
+    private func dongu() async {
+        goster = false
+        var bekleme: UInt64 = 20
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: bekleme * 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 1.2)) { goster = true }
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            withAnimation(.easeInOut(duration: 1.6)) { goster = false }
+            bekleme = 75
+        }
+    }
 }

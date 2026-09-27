@@ -35,6 +35,7 @@ struct OtomatikGorunum: View {
     @State private var basmaNoktasi: CGPoint = .zero
     @State private var cikiliyor = false
     @State private var ipucuGoster = true
+    @State private var dalgaAyarAcik = false
 
     private var zikir: Zikir { depo.seciliZikir }
     private var adim: VirdAdimi? { depo.virdAdimi }
@@ -49,6 +50,11 @@ struct OtomatikGorunum: View {
         guard kaynak == .vird else { return zikir.gosterilecekOkunus }
         if let tam = adimZikri?.okunusTam, !tam.isEmpty { return tam }
         return adim?.okunus ?? ""
+    }
+
+    /// Bu zikri çekerken zihinde neye odaklanılabileceğine dair kısa öneri.
+    private var icsellestirme: String {
+        kaynak == .vird ? (adimZikri?.icsellestirme ?? "") : zikir.icsellestirme
     }
 
     private var sayi: Int {
@@ -72,7 +78,10 @@ struct OtomatikGorunum: View {
             // bağlıydığında sürüklemesini yutuyordu — bkz. `ZenGorunum`'daki
             // aynı gerekçe.
             ZStack {
-                tema.zemin
+                // Her vuruşta sayı artar; yüzey tempoyla birlikte nefes alır.
+                IsikDalgalari(tetik: sayi,
+                              siddet: depo.ayarlar.zenDalgaSiddeti,
+                              hiz: depo.ayarlar.zenDalgaHizi)
                 DalgaAlani(motor: dalgalar, renk: tema.vurgu)
             }
             .contentShape(Rectangle())
@@ -84,6 +93,17 @@ struct OtomatikGorunum: View {
 
             metinKatmani.allowsHitTesting(false)
             cikisHalkasi.allowsHitTesting(false)
+
+            // Zen'deki gibi: köşede soluk bir düğme, ekranın sadeliğini bozmadan.
+            VStack {
+                HStack {
+                    DalgaAyarDugmesi(acik: $dalgaAyarAcik)
+                    Spacer()
+                }
+                Spacer()
+            }
+            .padding(.top, 6)
+            .padding(.horizontal, 4)
 
             VStack {
                 Spacer()
@@ -105,6 +125,7 @@ struct OtomatikGorunum: View {
             .ignoresSafeArea()
         }
         .statusBarHidden(true)
+        .sheet(isPresented: $dalgaAyarAcik) { DalgaAyarSayfasi() }
         .persistentSystemOverlays(.hidden)
         .onAppear {
             if kaynak == .vird { depo.virdiHazirla() }
@@ -142,15 +163,12 @@ struct OtomatikGorunum: View {
         VStack(spacing: 0) {
             Spacer(minLength: 12)
 
-            ZikirMetni(
-                arapca: arapca,
-                okunus: okunus,
-                meal: kaynak == .vird ? (adimZikri?.meal ?? "") : zikir.gosterilecekAnlam,
-                arapcaGoster: depo.ayarlar.arapcaGoster,
-                mealGoster: depo.ayarlar.anlamGoster,
-                enFazlaYukseklik: 260,
-                iriOkunus: true
+            // Zen'deki gibi: meal yok, uzun metin sığana kadar küçülür.
+            ZenMetni(
+                arapca: depo.ayarlar.arapcaGoster ? arapca : "",
+                okunus: okunus
             )
+            .frame(maxHeight: .infinity)
 
             Spacer(minLength: 20)
 
@@ -185,7 +203,9 @@ struct OtomatikGorunum: View {
                 }
             }
 
-            Spacer(minLength: 40)
+            IcsellestirmeSatiri(metin: icsellestirme)
+
+            Spacer(minLength: 24)
         }
         .padding(.top, 70)
         .padding(.bottom, 150)

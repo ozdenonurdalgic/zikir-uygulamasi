@@ -227,6 +227,10 @@ struct Ayarlar: Codable, Equatable {
     var zenArkaSes: ArkaSes = .kapali
     /// Fon sesinin seviyesi (0…1).
     var zenArkaSeviye: Double = 0.35
+    /// Zen ve metronom zeminindeki ışık dalgalarının şiddeti (0 kapalı … 2).
+    var zenDalgaSiddeti: Double = 1.0
+    /// Işık dalgalarının akış hızı (0,25 çok yavaş … 2,5).
+    var zenDalgaHizi: Double = 1.0
     /// Genel ses seviyesi (0…1).
     var sesSeviyesi: Double = 0.75
     /// Perde: 0 pes, 1 tiz.
@@ -316,6 +320,8 @@ extension Ayarlar {
         vurusSesi = try kap.decodeIfPresent(VurusSesi.self, forKey: .vurusSesi) ?? v.vurusSesi
         zenArkaSes = try kap.decodeIfPresent(ArkaSes.self, forKey: .zenArkaSes) ?? v.zenArkaSes
         zenArkaSeviye = try kap.decodeIfPresent(Double.self, forKey: .zenArkaSeviye) ?? v.zenArkaSeviye
+        zenDalgaSiddeti = try kap.decodeIfPresent(Double.self, forKey: .zenDalgaSiddeti) ?? v.zenDalgaSiddeti
+        zenDalgaHizi = try kap.decodeIfPresent(Double.self, forKey: .zenDalgaHizi) ?? v.zenDalgaHizi
         sesSeviyesi = try kap.decodeIfPresent(Double.self, forKey: .sesSeviyesi) ?? v.sesSeviyesi
         sesPerde = try kap.decodeIfPresent(Double.self, forKey: .sesPerde) ?? v.sesPerde
         sesTokluk = try kap.decodeIfPresent(Double.self, forKey: .sesTokluk) ?? v.sesTokluk
