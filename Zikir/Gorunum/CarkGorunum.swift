@@ -58,6 +58,12 @@ final class CarkMotoru: ObservableObject {
 
     /// Bir diş geçtiğinde çağrılır: `+1` ileri, `-1` geri.
     var disGecti: ((Int) -> Void)?
+    /// Duran taş parmakla yerinden koptu — itmeye başlandığı an.
+    var kalkti: (() -> Void)?
+    /// Diş geçildikten sonra taş yeni dişin ortasına oturdu.
+    var oturdu: (() -> Void)?
+
+    private var oturmaBekleniyor = false
 
     private var hedef: Double = 0
     /// Bu hamlede taşın gidebileceği açı aralığı (bkz. "Bir hamle, bir diş").
@@ -134,8 +140,11 @@ final class CarkMotoru: ObservableObject {
         var ivme = 0.0
         if parmakta {
             let gerilme = hedef - aci
-            // Duran taş yerinden kopmadı: hiçbir şey kıpırdamaz.
-            if durgunSure > 0.15, abs(gerilme) < kopmaGerilmesi { return }
+            if durgunSure > 0.15 {
+                // Duran taş yerinden kopmadı: hiçbir şey kıpırdamaz.
+                if abs(gerilme) < kopmaGerilmesi { return }
+                kalkti?()
+            }
             ivme += yay * gerilme - yaySonumu * hiz
         }
         ivme -= kuyu * sin(Double(Self.disSayisi) * aci)
@@ -159,12 +168,22 @@ final class CarkMotoru: ObservableObject {
 
         hiz = min(max(hiz, -Self.enYuksekHiz), Self.enYuksekHiz)
         durgunSure = abs(hiz) < 0.05 ? durgunSure + dt : 0
+        oturduMu()
         guard hiz != 0 else { return }
         aci += hiz * dt
+
         // Hamle sınırına dayanan taş orada durur.
         if aci > ustSinir { aci = ustSinir; if hiz > 0 { hiz = 0 } }
         if aci < altSinir { aci = altSinir; if hiz < 0 { hiz = 0 } }
         disleriIsle()
+    }
+
+    /// Diş geçildikten sonra taş dişin ortasına vardı ve durdu mu.
+    private func oturduMu() {
+        guard oturmaBekleniyor, abs(hiz) < 0.3,
+              abs(aci - Double(disIndeksi) * Self.adim) < 0.03 else { return }
+        oturmaBekleniyor = false
+        oturdu?()
     }
 
     /// Geçilen her dişi tek tek haber verir.
@@ -176,6 +195,7 @@ final class CarkMotoru: ObservableObject {
             sonDis += yon
             disGecti?(yon)
         }
+        oturmaBekleniyor = true
         // Diş geçildi: taş bu dişin ortasına kadar gidebilir, geri dönemez.
         // Sınırlar bir sonraki `kavra`ya kadar böyle kalır.
         let orta = Double(yeniDis) * Self.adim
@@ -358,6 +378,10 @@ struct CarkGorunum: View {
     @State private var metinSayfasiAcik = false
     @State private var tasAyarAcik = false
     @State private var sonTitresim = Date.distantPast
+    @State private var surtunmeCaliyor = false
+    @State private var sonSurtunme = Date.distantPast
+    /// Geçilen dişin sonucu; titreşimi taş yerine oturunca çalınır.
+    @State private var bekleyenVurus: (sonuc: VurusSonucu?, ileri: Bool)?
     @State private var sonSes = Date.distantPast
 
     private var zikir: Zikir { depo.seciliZikir }
@@ -441,11 +465,14 @@ struct CarkGorunum: View {
             }
             cark.agirlik = depo.ayarlar.carkAgirligi
             cark.disGecti = { yon in say(yon) }
+            cark.kalkti = { kalkisTitresimi() }
+            cark.oturdu = { oturmaTitresimi() }
             cark.baslat()
             UIApplication.shared.isIdleTimerDisabled = true
         }
         .onDisappear {
             cark.durdur()
+            Haptik.paylasilan.dalgaBitir()
             UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
             depo.kaydetHemen()
         }
@@ -453,6 +480,7 @@ struct CarkGorunum: View {
             if yeni != .active { cark.sifirla() }
         }
         .onChange(of: depo.ayarlar.carkAgirligi) { _, yeni in cark.agirlik = yeni }
+        .onChange(of: cark.hiz) { _, yeni in surtunmeGuncelle(yeni) }
         .task {
             try? await Task.sleep(nanoseconds: 5_000_000_000)
             withAnimation(.easeOut(duration: 0.8)) { ipucuGoster = false }
@@ -484,36 +512,62 @@ struct CarkGorunum: View {
         geriBildirim(sonuc: sonuc, ileri: yon > 0)
     }
 
-    /// Taşın dişine basılan titreşim. Dişler kalın ve taş ağır: kademe hep
-    /// üst tarafta, çok hızlıyken bile bir basamak iner. Titreşim ayarı
-    /// kapalıysa hiç çalınmaz; açıksa kademeyi kullanıcı değil taşın hızı
-    /// belirler — burada aranan şey ağırlığı hissettirmek.
-    private func disSiddeti() -> TitresimSiddeti {
-        guard depo.ayarlar.vurusTitresimi != .kapali else { return .kapali }
-        return abs(cark.hiz) < 3 ? .sarsici : .agir
+    // Titreşim üç anda gelir:
+    // 1. İtmeye başlandığı an (taş yerinden koptu) — orta bir vuruş.
+    // 2. Taş dönerken — kesintisiz, alçak bir uğultu; şiddeti dönme hızını
+    //    izler (Haptik'in sürekli titreşimi, zen dalgasıyla aynı yol).
+    // 3. Taş yeni dişin yerine oturduğu an — en güçlü vuruş (ya da doruk /
+    //    devir sonu deseni). Sayı dişin ortasını geçerken artar ama
+    //    ağırlığı veren darbe, taş yerine oturunca hissedilir.
+    // Titreşim ayarı kapalıysa hiçbiri çalınmaz.
+    private var titresimAcik: Bool { depo.ayarlar.vurusTitresimi != .kapali }
+
+    private func kalkisTitresimi() {
+        guard titresimAcik else { return }
+        sonTitresim = Date()
+        Haptik.paylasilan.vurus(.orta)
     }
 
-    /// Sayılan dişin geri bildirimi. Taş en hızlı hâlinde bile saniyede birkaç
-    /// diş geçer; titreşim ve ses her dişte çalınabilir.
+    /// Taşın hızı her değiştiğinde. Durunca susar; dönerken yavaşta hafif,
+    /// hızlandıkça biraz daha dolgun — ama hep "hafif hafif", yerine oturma
+    /// vuruşunu bastırmayacak kadar.
+    private func surtunmeGuncelle(_ hiz: Double) {
+        let h = abs(hiz)
+        guard titresimAcik, h >= 0.05 else {
+            if surtunmeCaliyor {
+                Haptik.paylasilan.dalgaBitir()
+                surtunmeCaliyor = false
+            }
+            return
+        }
+        if !surtunmeCaliyor {
+            Haptik.paylasilan.dalgaBasla()
+            surtunmeCaliyor = true
+        }
+        let simdi = Date()
+        guard simdi.timeIntervalSince(sonSurtunme) > 0.033 else { return }
+        sonSurtunme = simdi
+        Haptik.paylasilan.dalgaSeviyesi(min(0.55, 0.12 + 0.2 * h))
+    }
+
+    private func oturmaTitresimi() {
+        guard let bekleyen = bekleyenVurus else { return }
+        bekleyenVurus = nil
+        guard titresimAcik else { return }
+        sonTitresim = Date()
+        switch bekleyen.sonuc {
+        case .doruk: Haptik.paylasilan.doruk(depo.ayarlar.dorukDeseni)
+        case .hedef: Haptik.paylasilan.hedefTamamlandi()
+        default:
+            if bekleyen.ileri { Haptik.paylasilan.vurus(.sarsici) } else { Haptik.paylasilan.geriVurus(.sarsici) }
+        }
+    }
+
+    /// Sayılan dişin geri bildirimi: titreşim taş yerine oturunca
+    /// (`oturmaTitresimi`), ses hemen — dişten dişe kayarken çıkan sürtünme.
     private func geriBildirim(sonuc: VurusSonucu?, ileri: Bool) {
         let simdi = Date()
-        let hizli = abs(cark.hiz) > 5
-        let siddet = disSiddeti()
-
-        if siddet != .kapali, simdi.timeIntervalSince(sonTitresim) > 0.03 {
-            sonTitresim = simdi
-            if let sonuc, sonuc != .normal, !hizli {
-                switch sonuc {
-                case .doruk: Haptik.paylasilan.doruk(depo.ayarlar.dorukDeseni)
-                case .hedef: Haptik.paylasilan.hedefTamamlandi()
-                case .normal: break
-                }
-            } else if ileri {
-                Haptik.paylasilan.vurus(siddet)
-            } else {
-                Haptik.paylasilan.geriVurus(siddet)
-            }
-        }
+        bekleyenVurus = (sonuc, ileri)
 
         // Taş sesi: dişten dişe kayarken çıkan sürtünme. Yavaş itişte
         // kısık, hızlandıkça dolgun.
