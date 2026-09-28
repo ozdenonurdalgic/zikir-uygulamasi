@@ -3,59 +3,54 @@ import UIKit
 
 // MARK: - Çark motoru
 
-/// Serbest dönen çarkın fiziği.
+/// Ağır taş çarkın fiziği.
 ///
-/// Model, ağırlığı olan bir volan: parmak bırakınca hemen durmaz, sürtünmeyle
-/// yavaşlar. İki ayrı sürtünme var, çünkü tek başına ikisi de yanlış hissettirir:
+/// Çark hafif bir volan değil, **ağır bir taş**: döndürmek çaba istesin, zikir
+/// savurup geçilen bir şey değil, ağır ağır itilen bir hareket olsun. Çevresi
+/// 11 kalın dişe bölünmüş; her diş bir zikir.
 ///
-/// * **Viskoz** (`viskoz · ω`) hıza orantılıdır; hızlıyken çok, yavaşken az
-///   frenler. Tek başına bırakılırsa çark matematiksel olarak hiç durmaz.
-/// * **Kuru sürtünme** (`kuru · sign(ω)`) hızdan bağımsız sabit bir frendir;
-///   çarkı gerçekten durduran budur. Tek başına ise yavaşlama düz ve cansız olur.
+/// Ağırlık dört şeyden geliyor:
 ///
-/// Yavaşlayınca **diş oturması** devreye girer: çark en yakın dişin ortasına bir
-/// yay gibi çekilir ve orada durur. Gerçek bir çıtçıtlı çark iki dişin arasında
-/// durmaz; bu olmadan çark rastgele bir açıda kalır.
+/// * **Parmak taşı doğrudan sürüklemez.** Parmakla taş arasında görünmez bir
+///   yay var (`yay`, `yaySonumu`): taş parmağı gecikerek, ağır ağır izler.
+///   Parmak taşın çok önüne geçerse (`kaymaPayi`) kayar — taşı istediğin
+///   kadar hızlı çeviremezsin.
+/// * **Kalkış direnci.** Duran taş yay belli bir gerilmeyi (`kopmaGerilmesi`)
+///   aşana kadar kıpırdamaz, sonra yerinden kopar. Hafif bir dokunuş taşı
+///   oynatmaz.
+/// * **Yüksek sürtünme.** Parmak kalkınca savrulma yok; taş en fazla bir iki
+///   diş gidip durur.
+/// * **Diş kuyuları.** Taş her zaman bir dişin ortasına oturur
+///   (`-kuyu · sin(N·açı)`); iki diş arasında durmaz.
+/// * **Bir hamle, bir diş.** Parmak değdiği andan itibaren taş en fazla bir
+///   diş ilerleyebilir. Diş geçildiği anda taş o dişin ortasına kilitlenir;
+///   ikinci diş için parmağın kalkıp yeniden değmesi gerekir. Zikir böylece
+///   savrulup geçilen bir sayı değil, her biri ayrı bir itiş olur.
 ///
-/// Parmak değdiği anda çark **kavranır**: hız bir anda kırılır — dönen bir
-/// çarkı avuçla tutmak gibi.
+/// Bütün katsayılar kullanıcının seçtiği `agirlik`tan (0 hafif … 1 ağır)
+/// türetiliyor. Değerler `arac/tas_sim.py`'deki simülasyonla ayarlandı:
+/// varsayılan ağırlıkta ekranı boydan boya bir kaydırış taşı ~2 diş döndürür.
 @MainActor
 final class CarkMotoru: ObservableObject {
 
-    /// Çevredeki diş (kaburga) sayısı.
-    static let disSayisi = 33
+    /// Çevredeki diş sayısı — her diş bir zikir.
+    static let disSayisi = 11
     static var adim: Double { 2 * .pi / Double(disSayisi) }
+    static let enYuksekHiz: Double = 9
 
-    /// Hıza orantılı sürtünme (1/sn) ve hızdan bağımsız kuru sürtünme (rad/sn²).
-    ///
-    /// Bu ikisi savuruşun çarkı ne kadar döndüreceğini belirler. Daha uzun
-    /// dönsün isteniyorsa ikisini birden küçültmek, daha çabuk dursun
-    /// isteniyorsa büyütmek yeter.
-    ///
-    /// Bu değerlerle: hafif savuruş 1,9 sn / 16 diş, orta 3,3 sn / 57 diş,
-    /// sert 4,1 sn / 101 diş, var gücüyle 4,2 sn / 122 diş. Rakamlar
-    /// `arac/cark_olc.py` ile bu modelin kendisinden ölçüldü — betik
-    /// `ilerle()` ile birebir aynı ayrık adımı çalıştırır, tahmin değildir.
-    static let viskoz: Double = 0.7
-    static let kuru: Double = 0.5
+    /// 0 hafif … 1 ağır.
+    var agirlik: Double = 0.6
 
-    /// Diş kuyusunun derinliği.
-    ///
-    /// Çıtçıtın yayı **her zaman** iter; çark hızlıyken tümsekleri atalet
-    /// sayesinde aşar, yavaşlayınca bir kuyuya düşüp kalır. Tork
-    /// `-derinlik · sin(N·açı)` — kuyu dipleri tam diş ortalarına denk gelir
-    /// ve çarkın kuyuya yakalandığı hız `2·√(derinlik/N)` olur.
-    static let kuyuDerinligi: Double = 9
-
-    /// Kuyuya düştükten **sonra** devreye giren sönüm (gres) ve hissedilmeye
-    /// başladığı hız — eşik yakalanma hızının (≈1,04 rad/sn) hemen üstünde ki
-    /// gres yalnızca kuyudaki salınımı bastırsın, serbest dönüşe karışmasın.
-    static let oturmaSonumu: Double = 20
-    static let oturmaEsigi: Double = 1.25
-
-    /// Parmak değince hızın kaçta kaçı kalır.
-    static let kavramaOrani: Double = 0.18
-    static let enYuksekHiz: Double = 20
+    private var yay: Double { 60 - 42 * agirlik }
+    private var yaySonumu: Double { (1.0 + 0.8 * agirlik) * sqrt(yay) }
+    private var kopmaGerilmesi: Double { 0.06 + 0.30 * agirlik }
+    private var kaymaPayi: Double { kopmaGerilmesi + 0.7 }
+    private var kuru: Double { 1.2 + 2.8 * agirlik }
+    private var viskoz: Double { 1.0 + 2.0 * agirlik }
+    private var kuyu: Double { 5 + 3 * agirlik }
+    /// Taşın bir kuyuya yakalandığı hız.
+    private var yakalanmaHizi: Double { 2 * sqrt(kuyu / Double(Self.disSayisi)) }
+    private static let oturmaSonumu: Double = 20
 
     @Published private(set) var aci: Double = 0        // radyan
     @Published private(set) var hiz: Double = 0        // rad/sn
@@ -64,24 +59,34 @@ final class CarkMotoru: ObservableObject {
     /// Bir diş geçtiğinde çağrılır: `+1` ileri, `-1` geri.
     var disGecti: ((Int) -> Void)?
 
+    private var hedef: Double = 0
+    /// Bu hamlede taşın gidebileceği açı aralığı (bkz. "Bir hamle, bir diş").
+    private var altSinir = -Double.infinity
+    private var ustSinir = Double.infinity
+    private var durgunSure: Double = 1
     private var kaynak: DispatchSourceTimer?
     private var sonAn = Date()
     private var sonDis = 0
+
+    /// Sayım sınırları kuyuların **arasında**: taş bir kuyunun dibinde
+    /// sallanarak otururken aynı dişi ileri-geri saymasın.
+    private var disIndeksi: Int { Int(floor(aci / Self.adim + 0.5)) }
 
     // MARK: Yaşam döngüsü
 
     func baslat() {
         durdur()
         sonAn = Date()
-        sonDis = Int(floor(aci / Self.adim))
+        sonDis = disIndeksi
+        hedef = aci
         let yeni = DispatchSource.makeTimerSource(queue: .main)
         // 90 Hz: ekran 60 ya da 120 Hz olsun, fizik ikisinde de akıcı kalsın.
         yeni.schedule(deadline: .now(), repeating: 1.0 / 90.0, leeway: .milliseconds(1))
         yeni.setEventHandler { [weak self] in
             Task { @MainActor in self?.ilerle() }
         }
-        kaynak = yeni
         yeni.resume()
+        kaynak = yeni
     }
 
     func durdur() {
@@ -91,27 +96,31 @@ final class CarkMotoru: ObservableObject {
 
     // MARK: Parmak
 
+    /// Parmak değdi. Dönen taşı durdurmaz; yay onu parmağa doğru frenler.
     func kavra() {
         parmakta = true
-        hiz *= Self.kavramaOrani
-        if abs(hiz) < 0.35 { hiz = 0 }
+        hedef = aci
+        // Yeni hamle: bulunulan dişten bir ileri ya da bir geri gidilebilir.
+        let orta = Double(disIndeksi) * Self.adim
+        altSinir = orta - Self.adim
+        ustSinir = orta + Self.adim
     }
 
     /// Parmak sürüklendi. `deltaAci` radyan, ileri yönü pozitif.
     func surukle(_ deltaAci: Double) {
-        aci += deltaAci
-        disleriIsle()
+        hedef += deltaAci
+        hedef = min(max(hedef, aci - kaymaPayi), aci + kaymaPayi)
     }
 
-    /// Parmak kalktı; çark bu hızla serbest kalır.
-    func birak(hiz yeni: Double) {
+    /// Parmak kalktı; taş kendi hızıyla devam edip sürtünmeyle durur.
+    func birak() {
         parmakta = false
-        hiz = min(max(yeni, -Self.enYuksekHiz), Self.enYuksekHiz)
     }
 
     func sifirla() {
         hiz = 0
         parmakta = false
+        hedef = aci
     }
 
     // MARK: Adım
@@ -120,45 +129,59 @@ final class CarkMotoru: ObservableObject {
         let simdi = Date()
         let dt = min(simdi.timeIntervalSince(sonAn), 1.0 / 20.0)
         sonAn = simdi
-        guard dt > 0, !parmakta else { return }
+        guard dt > 0 else { return }
 
-        hiz -= Self.viskoz * hiz * dt
-        let kuruAzalma = Self.kuru * dt
+        var ivme = 0.0
+        if parmakta {
+            let gerilme = hedef - aci
+            // Duran taş yerinden kopmadı: hiçbir şey kıpırdamaz.
+            if durgunSure > 0.15, abs(gerilme) < kopmaGerilmesi { return }
+            ivme += yay * gerilme - yaySonumu * hiz
+        }
+        ivme -= kuyu * sin(Double(Self.disSayisi) * aci)
+        ivme -= viskoz * hiz
+        hiz += ivme * dt
+
+        // Kuru sürtünme. Parmaksızken yavaşladıkça söner ki taş bir tümseğin
+        // üstünde asılı kalmasın, kuyusuna kadar yuvarlansın.
+        let kuruAzalma = kuru * dt * (parmakta ? 1 : min(1, abs(hiz) / 0.6))
         if abs(hiz) <= kuruAzalma {
             hiz = 0
         } else {
             hiz -= kuruAzalma * (hiz > 0 ? 1 : -1)
         }
 
-        // Diş kuyusu: her zaman iter. Hızlıyken tümsek aşılır (ortalama etkisi
-        // sıfırdır, yalnızca dişten dişe hafif bir nabız verir), yavaşlayınca
-        // çark bir kuyuya düşer.
-        hiz -= Self.kuyuDerinligi * sin(Double(Self.disSayisi) * aci) * dt
-
-        // Gres: yalnızca çark kuyuya yakalandıktan sonra. Eşik, yakalanma
-        // hızının hemen üstünde olduğu için serbest dönüşe karışmaz; burada
-        // yaptığı tek iş kuyudaki salınımı bir iki sallanışta oturtmak.
-        // Rampa (oran) sayesinde devreye girişi de sıfırdan başlar.
-        if abs(hiz) < Self.oturmaEsigi {
-            let oran = 1 - abs(hiz) / Self.oturmaEsigi
-            hiz -= Self.oturmaSonumu * oran * hiz * dt
+        // Gres: kuyuya yakalandıktan sonra salınımı bir iki sallanışta oturtur.
+        let esik = 1.2 * yakalanmaHizi
+        if !parmakta, abs(hiz) < esik {
+            hiz -= Self.oturmaSonumu * (1 - abs(hiz) / esik) * hiz * dt
         }
 
+        hiz = min(max(hiz, -Self.enYuksekHiz), Self.enYuksekHiz)
+        durgunSure = abs(hiz) < 0.05 ? durgunSure + dt : 0
         guard hiz != 0 else { return }
         aci += hiz * dt
+        // Hamle sınırına dayanan taş orada durur.
+        if aci > ustSinir { aci = ustSinir; if hiz > 0 { hiz = 0 } }
+        if aci < altSinir { aci = altSinir; if hiz < 0 { hiz = 0 } }
         disleriIsle()
     }
 
-    /// Geçilen her dişi tek tek haber verir. Hızlı dönüşte bir karede birden
-    /// çok diş geçebilir; döngü hepsini sayar, hiçbiri atlanmaz.
+    /// Geçilen her dişi tek tek haber verir.
     private func disleriIsle() {
-        let yeniDis = Int(floor(aci / Self.adim))
+        let yeniDis = disIndeksi
         guard yeniDis != sonDis else { return }
         let yon = yeniDis > sonDis ? 1 : -1
         while sonDis != yeniDis {
             sonDis += yon
             disGecti?(yon)
         }
+        // Diş geçildi: taş bu dişin ortasına kadar gidebilir, geri dönemez.
+        // Sınırlar bir sonraki `kavra`ya kadar böyle kalır.
+        let orta = Double(yeniDis) * Self.adim
+        let ara = orta - Double(yon) * Self.adim / 2 + Double(yon) * 0.001
+        altSinir = min(orta, ara)
+        ustSinir = max(orta, ara)
     }
 }
 
@@ -333,8 +356,7 @@ struct CarkGorunum: View {
     @State private var ipucuGoster = true
     @State private var zikirSeciciAcik = false
     @State private var metinSayfasiAcik = false
-    @State private var hamleSayildi = false
-    @State private var suruklemeTabani: CGFloat = 0
+    @State private var tasAyarAcik = false
     @State private var sonTitresim = Date.distantPast
     @State private var sonSes = Date.distantPast
 
@@ -369,18 +391,14 @@ struct CarkGorunum: View {
         return adim?.anlam ?? ""
     }
 
-    /// Çarkın her dişi mi sayılsın, yoksa her hamle bir mi? Sayaç ve zen
-    /// ekranlarıyla aynı ayar; ayrı bir anahtar eklenmedi.
-    private var herDisSayar: Bool { depo.ayarlar.suruklemeCoklu }
-
     var body: some View {
         ZStack {
             carkKatmani.ignoresSafeArea()
 
             BasincliAlan(
-                basti: { _ in cark.kavra(); hamleSayildi = false; suruklemeTabani = 0 },
-                hareket: { fark, toplam, basinc in surukleHareket(fark, toplam, basinc) },
-                birakti: { hiz, basinc in birak(hiz, basinc) },
+                basti: { _ in cark.kavra() },
+                hareket: { fark, _, _ in cark.surukle(-Double(fark) / Self.surukleYaricapi) },
+                birakti: { _, _ in cark.birak() },
                 uzunBasti: { cik() },
                 basmaDurumu: { acik in basiliTutuluyor = acik },
                 uzunBasmaSuresi: Self.cikisSuresi
@@ -400,6 +418,7 @@ struct CarkGorunum: View {
                 Haptik.paylasilan.secim()
             }
         }
+        .sheet(isPresented: $tasAyarAcik) { TasAyarSayfasi() }
         .sheet(isPresented: $metinSayfasiAcik) {
             CarkMetinSayfasi(arapca: arapca, okunus: okunus, anlam: anlam)
                 .environmentObject(depo)
@@ -408,8 +427,11 @@ struct CarkGorunum: View {
         .onAppear {
             if kaynak == .vird { depo.virdiHazirla() }
             Haptik.paylasilan.hazirla()
-            StokSesCalar.gerekirseHazirla(depo.ayarlar)
-            cark.disGecti = { yon in disGecti(yon) }
+            if depo.ayarlar.carkSesi != .kapali {
+                StokSesCalar.paylasilan.hazirla(depo.ayarlar.carkSesi, sesSeviyesi: depo.ayarlar.sesSeviyesi)
+            }
+            cark.agirlik = depo.ayarlar.carkAgirligi
+            cark.disGecti = { yon in say(yon) }
             cark.baslat()
             UIApplication.shared.isIdleTimerDisabled = true
         }
@@ -421,52 +443,14 @@ struct CarkGorunum: View {
         .onChange(of: asama) { _, yeni in
             if yeni != .active { cark.sifirla() }
         }
+        .onChange(of: depo.ayarlar.carkAgirligi) { _, yeni in cark.agirlik = yeni }
         .task {
             try? await Task.sleep(nanoseconds: 5_000_000_000)
             withAnimation(.easeOut(duration: 0.8)) { ipucuGoster = false }
         }
     }
 
-    // MARK: - Hareket
-
-    /// Parmak ekranda: çark parmağı birebir takip eder. Sayım ayara bağlı —
-    /// her diş ya da hamle başına bir.
-    private func surukleHareket(_ fark: CGFloat, _ toplam: CGFloat, _ basinc: CGFloat) {
-        cark.surukle(-Double(fark) / Self.surukleYaricapi)
-
-        guard !herDisSayar else { return }      // sayımı dişler yapıyor
-        guard !hamleSayildi else { return }
-        let esik = max(12, depo.ayarlar.suruklemeEsigi)
-        if toplam <= -esik {
-            hamleSayildi = true
-            say(+1)
-        } else if toplam >= esik {
-            hamleSayildi = true
-            say(-1)
-        }
-    }
-
-    /// Parmak kalktı. Hızı savuruşun hızı **ve gücü** birlikte belirler:
-    /// aynı hızda ama daha bastırarak atılan savuruş çarkı daha çok döndürür.
-    private func birak(_ hizPt: CGFloat, _ basinc: CGFloat) {
-        let temel = -Double(hizPt) / Self.surukleYaricapi
-        let guc = 0.65 + 0.85 * Double(basinc)
-        cark.birak(hiz: temel * guc)
-        hamleSayildi = false
-        suruklemeTabani = 0
-    }
-
     // MARK: - Sayım
-
-    /// Çarkın dişi geçti. Diş her zaman **hisset**tirilir (çarkın dokusu budur)
-    /// ama sayıya ancak "her hamlede çoklu sayım" açıkken işlenir.
-    private func disGecti(_ yon: Int) {
-        if herDisSayar {
-            say(yon)
-        } else {
-            disTitresimi()
-        }
-    }
 
     private func say(_ yon: Int) {
         let sonuc: VurusSonucu?
@@ -491,59 +475,23 @@ struct CarkGorunum: View {
         geriBildirim(sonuc: sonuc, ileri: yon > 0)
     }
 
-    /// Çarkın dişine basılan titreşimin şiddeti.
-    ///
-    /// Yavaşken **en üst kademe**: tek tek geçen dişler avuçta ağır ağır
-    /// hissedilsin. Hızlandıkça kademe düşer — hem gerçekçi olduğu için (bir
-    /// çıtçıt hızlanınca ayrı ayrı darbeler uğultuya dönüşür), hem de saniyede
-    /// onlarca tam güç darbe motoru boğup elde matkap hissi yarattığı için.
-    ///
-    /// Titreşim ayarı kapalıysa hiç çalınmaz; onun dışında kademeyi çarkın
-    /// hızı belirler, kullanıcının seçtiği şiddet değil — burada aranan şey
-    /// çarkın ağırlığını hissettirmek.
+    /// Taşın dişine basılan titreşim. Dişler kalın ve taş ağır: kademe hep
+    /// üst tarafta, çok hızlıyken bile bir basamak iner. Titreşim ayarı
+    /// kapalıysa hiç çalınmaz; açıksa kademeyi kullanıcı değil taşın hızı
+    /// belirler — burada aranan şey ağırlığı hissettirmek.
     private func disSiddeti() -> TitresimSiddeti {
         guard depo.ayarlar.vurusTitresimi != .kapali else { return .kapali }
-        switch abs(cark.hiz) {
-        case ..<1.5:  return .sarsici
-        case ..<3.0:  return .agir
-        case ..<5.5:  return .guclu
-        case ..<9.0:  return .orta
-        case ..<14.0: return .hafif
-        default:      return .cokHafif
-        }
+        return abs(cark.hiz) < 3 ? .sarsici : .agir
     }
 
-    /// Titreşimin en sık ne kadar çalınabileceği. Yavaşken sınır neredeyse yok
-    /// (dişler zaten seyrek geçer), hızlandıkça açılır.
-    private func titresimAraligi() -> TimeInterval {
-        switch abs(cark.hiz) {
-        case ..<3.0:  return 0.010
-        case ..<7.0:  return 0.022
-        case ..<12.0: return 0.038
-        default:      return 0.055
-        }
-    }
-
-    /// Sayılmayan dişin tıkı. Şiddeti sayılan vuruşla aynı eğriden gelir;
-    /// tek farkı doruk/hedef desenlerinin çalınmaması.
-    private func disTitresimi() {
-        let siddet = disSiddeti()
-        guard siddet != .kapali else { return }
-        let simdi = Date()
-        guard simdi.timeIntervalSince(sonTitresim) > titresimAraligi() else { return }
-        sonTitresim = simdi
-        Haptik.paylasilan.vurus(siddet)
-    }
-
-    /// Sayılan vuruşun geri bildirimi. Şiddet yine çarkın hızından gelir;
-    /// doruk ve hedef desenleri yalnızca çark yavaşken çalınır, çünkü hızlı
-    /// dönerken uzun bir desen bir sonraki dişe yetişemez.
+    /// Sayılan dişin geri bildirimi. Taş en hızlı hâlinde bile saniyede birkaç
+    /// diş geçer; titreşim ve ses her dişte çalınabilir.
     private func geriBildirim(sonuc: VurusSonucu?, ileri: Bool) {
         let simdi = Date()
-        let hizli = abs(cark.hiz) > 6
+        let hizli = abs(cark.hiz) > 5
         let siddet = disSiddeti()
 
-        if siddet != .kapali, simdi.timeIntervalSince(sonTitresim) > titresimAraligi() {
+        if siddet != .kapali, simdi.timeIntervalSince(sonTitresim) > 0.03 {
             sonTitresim = simdi
             if let sonuc, sonuc != .normal, !hizli {
                 switch sonuc {
@@ -558,9 +506,13 @@ struct CarkGorunum: View {
             }
         }
 
-        if simdi.timeIntervalSince(sonSes) > (hizli ? 0.055 : 0.02) {
+        // Taş sesi: dişten dişe kayarken çıkan sürtünme. Yavaş itişte
+        // kısık, hızlandıkça dolgun.
+        let ses = depo.ayarlar.carkSesi
+        if ses != .kapali, simdi.timeIntervalSince(sonSes) > 0.06 {
             sonSes = simdi
-            StokSesCalar.vurusCal(depo.ayarlar)
+            let guc = 0.55 + 0.45 * min(abs(cark.hiz) / 3, 1)
+            StokSesCalar.paylasilan.cal(ses, sesSeviyesi: depo.ayarlar.sesSeviyesi * guc)
         }
     }
 
@@ -701,9 +653,9 @@ struct CarkGorunum: View {
             let adimAci = CarkMotoru.adim
             let ilk = Int(floor((cark.aci - .pi / 2) / adimAci)) - 1
             let son = Int(ceil((cark.aci + .pi / 2) / adimAci)) + 1
-            // Dişin kapladığı pay: kalanı boşluktur. Gerçek bir dişlide diş
-            // ile boşluk kabaca yarı yarıyadır, diş biraz daha geniş görünür.
-            let disPayi = 0.56
+            // Dişin kapladığı pay: kalanı boşluktur. Taş çarkta dişler kalın ve
+            // aralar dar — 11 iri blok, ağırlığı gözle de hissettirsin.
+            let disPayi = 0.70
 
             for i in ilk...son {
                 let orta = Double(i) * adimAci - cark.aci
@@ -876,6 +828,16 @@ struct CarkGorunum: View {
     private var ustCubuk: some View {
         VStack {
             HStack {
+                Button {
+                    tasAyarAcik = true
+                } label: {
+                    Image(systemName: "scalemass")
+                        .font(.system(size: 15))
+                        .foregroundStyle(tema.ikincilMetin)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Taşın ağırlığı ve sesi")
                 Spacer()
                 if metinUzun {
                     Button {
@@ -925,13 +887,78 @@ struct CarkGorunum: View {
         VStack {
             Spacer()
             if ipucuGoster {
-                Text("savur ve bırak · bastırdıkça hızlanır · çıkmak için basılı tut")
+                Text("ağır ağır çevir · her diş bir zikir · çıkmak için basılı tut")
                     .font(.caption2)
                     .foregroundStyle(tema.ucuncuMetin)
                     .padding(.bottom, 28)
                     .transition(.opacity)
             }
         }
+    }
+}
+
+/// Taş çarkın ağırlığı ve sesi. Köşedeki soluk düğmeden açılır; sayfa alçak
+/// ve yarı saydam, arkadaki taş görünür kalır.
+private struct TasAyarSayfasi: View {
+    @Environment(\.tema) private var tema
+    @Environment(\.dismiss) private var kapat
+    @EnvironmentObject private var depo: ZikirDepo
+
+    private static let sesler: [VurusSesi] = [.kayitTasKayma, .kayitTasKayma2, .kayitTas, .kayitTas2, .kapali]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Text("Taş")
+                    .font(.headline)
+                    .foregroundStyle(tema.metin)
+                Spacer()
+                Button("Kapat") { kapat() }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Ağırlık")
+                    .font(.subheadline)
+                    .foregroundStyle(tema.ikincilMetin)
+                HStack(spacing: 10) {
+                    Image(systemName: "feather").foregroundStyle(tema.ucuncuMetin)
+                    Slider(value: $depo.ayarlar.carkAgirligi, in: 0...1)
+                        .tint(tema.vurgu)
+                    Image(systemName: "scalemass.fill").foregroundStyle(tema.ucuncuMetin)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Ses")
+                    .font(.subheadline)
+                    .foregroundStyle(tema.ikincilMetin)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(Self.sesler) { ses in
+                            let secili = depo.ayarlar.carkSesi == ses
+                            Button {
+                                depo.ayarlar.carkSesi = ses
+                                if ses != .kapali {
+                                    StokSesCalar.paylasilan.onizle(ses, sesSeviyesi: depo.ayarlar.sesSeviyesi)
+                                }
+                                Haptik.paylasilan.secim()
+                            } label: {
+                                Text(ses.baslik.replacingOccurrences(of: " (kayıt)", with: ""))
+                                    .font(.footnote)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .foregroundStyle(secili ? tema.zemin : tema.metin)
+                                    .background(secili ? tema.vurgu : tema.dolgu, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(20)
+        .presentationDetents([.height(270)])
+        .presentationBackground(.ultraThinMaterial)
     }
 }
 
