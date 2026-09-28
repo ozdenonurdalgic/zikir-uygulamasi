@@ -134,7 +134,7 @@ struct EbcedGorunum: View {
                 yeniZikirAcik = true
                 Haptik.paylasilan.secim()
             } label: {
-                Label("Bu sayıyı hedef alan zikir oluştur", systemImage: "plus.circle")
+                Label("Bu sayıyı devir alan zikir oluştur", systemImage: "plus.circle")
             }
         }
     }

@@ -52,7 +52,9 @@ struct Zikir: Identifiable, Codable, Hashable {
     var arapca: String
     var okunus: String
     var anlam: String
-    /// Hedef sayı. 0 ise serbest (hedefsiz) zikir.
+    /// Devir: bir turun kaç zikir olduğu (tespihin 33'ü, 100'ü gibi). 0 ise
+    /// serbest. Alan adı eski kayıtlarla uyum için `hedef` kaldı; ekranda
+    /// "devir" diye geçer. Sayaç devri geçince halka baştan dolar.
     var hedef: Int
     var kategori: ZikirKategori
     /// Ayet / hadis referansı ya da "Gelenek" notu. Boşsa gösterilmez.
@@ -203,4 +205,42 @@ extension Zikir {
 
     /// Ekranda gösterilecek anlam: meal varsa o, yoksa kısa anlam.
     var gosterilecekAnlam: String { meal.isEmpty ? anlam : meal }
+}
+
+// MARK: - Devir
+
+extension Zikir {
+    /// İçinde bulunulan devrin doluluğu (0…1). Devir tam bittiği anda 1,
+    /// bir sonraki çekişte baştan başlar.
+    func devirIlerlemesi(_ sayi: Int) -> Double {
+        guard hedef > 0, sayi > 0 else { return 0 }
+        let kalan = sayi % hedef
+        return kalan == 0 ? 1 : Double(kalan) / Double(hedef)
+    }
+
+    /// Kaç devir tamamlandı.
+    func tamamlananDevir(_ sayi: Int) -> Int {
+        hedef > 0 ? sayi / hedef : 0
+    }
+
+    /// İçinde bulunulan devrin bitmesine kalan.
+    func devirKalani(_ sayi: Int) -> Int {
+        guard hedef > 0 else { return 0 }
+        let icinde = sayi % hedef
+        return sayi > 0 && icinde == 0 ? 0 : hedef - icinde
+    }
+
+    /// Devir tam bu sayıda mı bitti.
+    func devirBitti(_ sayi: Int) -> Bool {
+        hedef > 0 && sayi > 0 && sayi % hedef == 0
+    }
+
+    /// Sayaç, metronom ve taş ekranlarında sayının altındaki satır:
+    /// "devir 100" ya da ilk devir bittiyse "devir 100 · 12. devir".
+    func devirSatiri(_ sayi: Int) -> String {
+        let bitenler = tamamlananDevir(sayi)
+        guard bitenler > 0 else { return "devir \(hedef)" }
+        let sira = devirBitti(sayi) ? bitenler : bitenler + 1
+        return "devir \(hedef) · \(sira). devir"
+    }
 }

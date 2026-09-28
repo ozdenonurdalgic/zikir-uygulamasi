@@ -280,6 +280,8 @@ struct Ayarlar: Codable, Equatable {
 
     // Sayaç ekranı
     var kalaniGoster: Bool = false
+    /// Sayının altında devir satırı ("devir 100 · 12. devir") görünsün mü.
+    var devirGoster: Bool = true
     var ekranAcikKalsin: Bool = true
     var hedefteOtomatikSifirla: Bool = false
     var arapcaGoster: Bool = true
@@ -354,6 +356,7 @@ extension Ayarlar {
 
         // Sayaç ekranı
         kalaniGoster = try kap.decodeIfPresent(Bool.self, forKey: .kalaniGoster) ?? v.kalaniGoster
+        devirGoster = try kap.decodeIfPresent(Bool.self, forKey: .devirGoster) ?? v.devirGoster
         ekranAcikKalsin = try kap.decodeIfPresent(Bool.self, forKey: .ekranAcikKalsin) ?? v.ekranAcikKalsin
         hedefteOtomatikSifirla = try kap.decodeIfPresent(Bool.self, forKey: .hedefteOtomatikSifirla) ?? v.hedefteOtomatikSifirla
         arapcaGoster = try kap.decodeIfPresent(Bool.self, forKey: .arapcaGoster) ?? v.arapcaGoster

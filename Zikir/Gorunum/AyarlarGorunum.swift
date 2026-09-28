@@ -336,7 +336,7 @@ struct AyarlarGorunum: View {
                 Text("100'de bir").tag(100)
             }
 
-            Toggle("Hedefte özel titreşim", isOn: $depo.ayarlar.hedefteTitresim)
+            Toggle("Devir sonunda özel titreşim", isOn: $depo.ayarlar.hedefteTitresim)
             Toggle("Geri sayarken titreşim", isOn: $depo.ayarlar.geriSayimTitresimi)
 
             Toggle(isOn: $depo.ayarlar.zenDalgaTitresimi) {
@@ -358,7 +358,7 @@ struct AyarlarGorunum: View {
                 Haptik.paylasilan.hazirla()
                 Haptik.paylasilan.hedefTamamlandi()
             } label: {
-                Label("Hedef titreşimini dene", systemImage: "waveform")
+                Label("Devir titreşimini dene", systemImage: "waveform")
             }
 
             HStack(spacing: 8) {
@@ -427,8 +427,9 @@ struct AyarlarGorunum: View {
             Toggle("Sayaçta Arapça metni göster", isOn: $depo.ayarlar.arapcaGoster)
             Toggle("Sayaçta anlamı göster", isOn: $depo.ayarlar.anlamGoster)
             Toggle("Listelerde ebced değerini göster", isOn: $depo.ayarlar.ebcedGoster)
-            Toggle("Çekilen yerine kalanı göster", isOn: $depo.ayarlar.kalaniGoster)
-            Toggle("Hedefte sayacı sıfırla", isOn: $depo.ayarlar.hedefteOtomatikSifirla)
+            Toggle("Devri göster", isOn: $depo.ayarlar.devirGoster)
+            Toggle("Çekilen yerine devrin kalanını göster", isOn: $depo.ayarlar.kalaniGoster)
+            Toggle("Devir bitince sayacı sıfırla", isOn: $depo.ayarlar.hedefteOtomatikSifirla)
             Toggle("Zikir çekerken ekran kapanmasın", isOn: $depo.ayarlar.ekranAcikKalsin)
         } header: {
             Text("Görünüm")

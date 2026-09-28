@@ -14,11 +14,12 @@ import Foundation
 /// toplamda kayma olmaz: geciken bir vuruş, bir sonrakini öne çekmez.
 /// Hızlanma da aynı düzenle çalışır; her vuruşta aralık yeniden hesaplanır.
 ///
-/// ## Sınır
+/// ## Arka plan
 ///
-/// Motor yalnızca uygulama önplandayken çalışır. Titreşim (CoreHaptics) arka
-/// planda zaten çalmaz; ekranın kapanmaması ve ritmin sürmesi için ekranı açık
-/// tutan görünüm bunu kendisi ayarlar.
+/// Metronomun sesi açıkken ritim arka planda da sürer: `ArkaPlanRitim`
+/// uygulamayı sessiz bir ses döngüsüyle uyanık tutar, bu zamanlayıcı da
+/// işlemeye devam eder. Ses kapalıyken motor yalnızca önplanda çalışır —
+/// titreşim (CoreHaptics) arka planda çalmaz.
 @MainActor
 final class Ritim: ObservableObject {
 

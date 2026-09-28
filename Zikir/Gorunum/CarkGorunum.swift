@@ -367,6 +367,14 @@ struct CarkGorunum: View {
         kaynak == .vird ? depo.virdDurumu.adimSayaci : depo.sayac(zikir.id)
     }
 
+    /// Sayının altındaki satır: zikirde devir (ayardan kapatılabilir),
+    /// virdde adımın adedi.
+    private var devirSatiri: String? {
+        guard hedef > 0 else { return nil }
+        if kaynak == .vird { return "/ \(hedef)" }
+        return depo.ayarlar.devirGoster ? zikir.devirSatiri(sayi) : nil
+    }
+
     private var hedef: Int {
         kaynak == .vird ? (adim?.adet ?? 0) : zikir.hedef
     }
@@ -804,8 +812,8 @@ struct CarkGorunum: View {
                     .animation(.snappy(duration: 0.12), value: sayi)
                     .shadow(color: tema.zemin.opacity(0.7), radius: 12)
 
-                if hedef > 0 {
-                    Text("hedef \(hedef)")
+                if let satir = devirSatiri {
+                    Text(satir)
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(tema.ikincilMetin)
                         .shadow(color: tema.zemin.opacity(0.7), radius: 8)

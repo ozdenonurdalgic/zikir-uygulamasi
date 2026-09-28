@@ -225,7 +225,8 @@ final class ZikirDepo: ObservableObject {
         gunlugeEkle(zikirID: zikir.id, adet: 1)
         kaydetGecikmeli()
 
-        if zikir.hedef > 0, yeni == zikir.hedef {
+        // Her devir sonunda (100, 200, 300…) — halka baştan dolar.
+        if zikir.devirBitti(yeni) {
             oturumuKapat(zikir)
             if ayarlar.hedefteOtomatikSifirla { sayaclar[zikir.id] = 0 }
             return .hedef

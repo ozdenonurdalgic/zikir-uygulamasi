@@ -77,7 +77,7 @@ struct YeniZikirGorunum: View {
                     Section {
                         Toggle(isOn: $hedefiEbcedeBagla) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Hedef = ebced değeri")
+                                Text("Devir = ebced değeri")
                                 if Ebced.gecerliMi(arapca) {
                                     Text("Ebced-i kebîr: \(Ebced.kokKebir(arapca))")
                                         .font(.caption)
@@ -93,7 +93,7 @@ struct YeniZikirGorunum: View {
 
                         if !hedefiEbcedeBagla {
                             HStack {
-                                Text("Hedef")
+                                Text("Devir")
                                 Spacer()
                                 TextField("0", text: $hedefMetni)
                                     .keyboardType(.numberPad)
@@ -109,9 +109,9 @@ struct YeniZikirGorunum: View {
                             }
                         }
                     } header: {
-                        Text("Hedef")
+                        Text("Devir")
                     } footer: {
-                        Text(hedef > 0 ? "Hedef: \(hedef). 0 girersen hedefsiz (serbest) sayar." : "Hedefsiz — sayaç sınırsız artar.")
+                        Text(hedef > 0 ? "Bir devir \(hedef) zikir; her devir sonunda halka baştan dolar. 0 girersen devirsiz (serbest) sayar." : "Devirsiz — sayaç sınırsız artar.")
                     }
             
                 }

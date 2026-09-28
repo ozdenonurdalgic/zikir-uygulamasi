@@ -41,7 +41,7 @@ struct ZikirListesiGorunum: View {
                                 Text(kat.baslik)
                             } footer: {
                                 if kat == .esma {
-                                    Text("Hedef sayılar, her ismin harf-i tarifsiz ebced-i kebîr değeridir. Sayaç ekranından 33 / 100 / serbest hedefe geçebilirsin.")
+                                    Text("Devir sayıları, her ismin harf-i tarifsiz ebced-i kebîr değeridir. Sayaç ekranından 33 / 100 / serbest devre geçebilirsin.")
                                 } else if kat == .kendi, liste.isEmpty == false {
                                     Text("Kendi eklediğin zikirleri sola kaydırarak silebilirsin.")
                                 }
@@ -274,7 +274,7 @@ struct ZikirDetayGorunum: View {
                     }
 
                     Section("Zikir") {
-                        LabeledContent("Hedef", value: zikir.hedef > 0 ? "\(zikir.hedef)" : "Serbest")
+                        LabeledContent("Devir", value: zikir.hedef > 0 ? "\(zikir.hedef)" : "Serbest")
                         LabeledContent("Sayaç", value: "\(depo.sayac(zikir.id))")
                         LabeledContent("Bugün", value: "\(depo.bugunToplami(zikir.id))")
                         if !zikir.etiket.isEmpty {

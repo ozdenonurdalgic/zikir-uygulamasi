@@ -26,14 +26,12 @@ struct SayacGorunum: View {
     private var zikir: Zikir { depo.seciliZikir }
     private var sayi: Int { depo.sayac(zikir.id) }
 
-    private var ilerleme: Double {
-        guard zikir.hedef > 0 else { return 0 }
-        return min(1, Double(sayi) / Double(zikir.hedef))
-    }
+    /// Halka her devirde baştan dolar (tespih çeker gibi).
+    private var ilerleme: Double { zikir.devirIlerlemesi(sayi) }
 
     private var gosterilenSayi: Int {
         if depo.ayarlar.kalaniGoster, zikir.hedef > 0 {
-            return max(0, zikir.hedef - sayi)
+            return zikir.devirKalani(sayi)
         }
         return sayi
     }
@@ -127,7 +125,7 @@ struct SayacGorunum: View {
             } message: {
                 Text("Çekilen \(sayi) zikir istatistiklerde kalır, sayaç sıfırdan başlar.")
             }
-            .alert("Hedef gir", isPresented: $manuelHedefAcik) {
+            .alert("Devir gir", isPresented: $manuelHedefAcik) {
                 TextField("0", text: $manuelHedefMetni)
                     .keyboardType(.numberPad)
                 Button("Vazgeç", role: .cancel) {}
@@ -136,7 +134,7 @@ struct SayacGorunum: View {
                     Haptik.paylasilan.secim()
                 }
             } message: {
-                Text("0 girersen hedefsiz (serbest) sayar.")
+                Text("Bir devrin kaç zikir olduğu. 0 girersen devirsiz (serbest) sayar.")
             }
             .onAppear {
                 Haptik.paylasilan.hazirla()
@@ -285,8 +283,8 @@ struct SayacGorunum: View {
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
 
-                if zikir.hedef > 0 {
-                    Text(depo.ayarlar.kalaniGoster ? "kalan · hedef \(zikir.hedef)" : "hedef \(zikir.hedef)")
+                if zikir.hedef > 0, depo.ayarlar.devirGoster {
+                    Text(depo.ayarlar.kalaniGoster ? "kalan · \(zikir.devirSatiri(sayi))" : zikir.devirSatiri(sayi))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(tema.ikincilMetin)
                 }
@@ -303,7 +301,7 @@ struct SayacGorunum: View {
         .scaleEffect(nabiz)
         .overlay(alignment: .bottom) {
             if hedefTamam {
-                Label("hedef tamam", systemImage: "checkmark.seal.fill")
+                Label("devir tamam", systemImage: "checkmark.seal.fill")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.green)
                     .offset(y: 26)
@@ -315,7 +313,8 @@ struct SayacGorunum: View {
 
     private var favoriMi: Bool { depo.favoriler.contains(zikir.id) }
 
-    private var hedefTamam: Bool { zikir.hedef > 0 && sayi >= zikir.hedef }
+    /// Devir tam bu çekişte bitti mi — sonraki çekişte halka baştan başlar.
+    private var hedefTamam: Bool { zikir.devirBitti(sayi) }
 
     private var bugunkuAdet: Int { depo.bugunToplami(zikir.id) }
 
@@ -367,7 +366,7 @@ struct SayacGorunum: View {
                 .frame(width: 110)
 
                 Menu {
-                    Picker("Hedef", selection: hedefBaglantisi) {
+                    Picker("Devir", selection: hedefBaglantisi) {
                         if !Self.hazirHedefler.contains(zikir.hedef), zikir.hedef != zikir.ebced, zikir.hedef > 0 {
                             Text("Şu an · \(zikir.hedef)").tag(zikir.hedef)
                         }
@@ -388,12 +387,12 @@ struct SayacGorunum: View {
                         manuelHedefAcik = true
                     }
                     if !zikir.kullaniciZikri {
-                        Button("Varsayılan hedefe dön") {
+                        Button("Varsayılan devre dön") {
                             depo.hedefiVarsayilanaDondur(zikir)
                         }
                     }
                 } label: {
-                    Label(hedefEtiketi, systemImage: "target")
+                    Label(hedefEtiketi, systemImage: "arrow.triangle.2.circlepath")
                         .font(.subheadline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)

@@ -65,6 +65,14 @@ struct OtomatikGorunum: View {
         kaynak == .vird ? (adim?.adet ?? 0) : zikir.hedef
     }
 
+    /// Sayının altındaki satır: zikirde devir ("devir 100 · 12. devir",
+    /// ayardan kapatılabilir), virdde adımın adedi.
+    private var devirSatiri: String? {
+        guard hedef > 0 else { return nil }
+        if kaynak == .vird { return "/ \(hedef)" }
+        return depo.ayarlar.devirGoster ? zikir.devirSatiri(sayi) : nil
+    }
+
     /// Vird kaynağında hangi adımdayız — ekranda küçük bir sıra göstergesi.
     private var adimSirasi: String? {
         guard kaynak == .vird else { return nil }
@@ -135,21 +143,36 @@ struct OtomatikGorunum: View {
             // Kapanış yalnızca sınıfları yakalar; görünüm yakalansaydı ritim
             // ile görünüm birbirini tutar ve ikisi de serbest kalmazdı.
             ritim.vurus = { [depo, dalgalar, kaynak] in Self.vurusIsle(depo, dalgalar, kaynak) }
+            // Kilit ekranındaki başlat / durdur düğmeleri.
+            ArkaPlanRitim.paylasilan.baslatIstegi = { [ritim, depo] in
+                guard !ritim.calisiyor else { return }
+                Self.ritmiBaslat(ritim, depo)
+            }
+            ArkaPlanRitim.paylasilan.durdurIstegi = { [ritim] in ritim.durdur() }
         }
         .onDisappear {
             ritim.durdur()
+            ArkaPlanRitim.paylasilan.kapat()
             dalgalar.bosalt()
             UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
             depo.acikOturumlariKapat()
             depo.kaydetHemen()
         }
         .onChange(of: asama) { _, yeni in
-            // Arka planda titreşim zaten çalmaz; sessizce kaymak yerine dur.
-            if yeni != .active { ritim.durdur() }
+            // Ses açıkken ritim arka planda sürer (bkz. ArkaPlanRitim). Ses
+            // kapalıysa arka planda duyulacak ya da hissedilecek hiçbir şey
+            // kalmıyor (titreşim arka planda çalmaz); sessizce saymak yerine dur.
+            if yeni == .background, !ArkaPlanRitim.paylasilan.caliyor { ritim.durdur() }
+        }
+        .onChange(of: ritim.calisiyor) { _, calisiyor in
+            if !calisiyor { ArkaPlanRitim.paylasilan.duraklat() }
         }
         .onChange(of: ritim.vurusSayisi) { _, _ in nabizAt() }
         .onChange(of: depo.ayarlar.otomatikSes) { _, acik in
             StokSesCalar.gerekirseHazirla(depo.ayarlar, zorla: acik)
+            // Ses çalışırken açılıp kapatılırsa arka plan desteği de ona uysun.
+            if acik, ritim.calisiyor { ArkaPlanRitim.paylasilan.basla() }
+            if !acik { ArkaPlanRitim.paylasilan.duraklat() }
         }
         .task {
             try? await Task.sleep(nanoseconds: 6_000_000_000)
@@ -183,8 +206,8 @@ struct OtomatikGorunum: View {
                     .lineLimit(1)
                     .scaleEffect(nabiz)
 
-                if hedef > 0 {
-                    Text("hedef \(hedef)")
+                if let satir = devirSatiri {
+                    Text(satir)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(tema.ikincilMetin)
                 }
@@ -396,6 +419,23 @@ struct OtomatikGorunum: View {
             sonuc = depo.virdArtir()
         }
 
+        let kilitAltSatiri: String
+        switch kaynak {
+        case .vird:
+            let adet = depo.virdAdimi?.adet ?? 0
+            let s = depo.virdDurumu.adimSayaci
+            kilitAltSatiri = adet > 0 ? "\(s) / \(adet)" : "\(s)"
+        case .zikir:
+            let z = depo.seciliZikir
+            let s = depo.sayac(z.id)
+            kilitAltSatiri = z.hedef > 0 && depo.ayarlar.devirGoster
+                ? "\(s) · \(z.devirSatiri(s))" : "\(s)"
+        }
+        ArkaPlanRitim.paylasilan.bilgiGuncelle(
+            baslik: kaynak == .vird ? (depo.virdAdimi?.okunus ?? depo.aktifVird.baslik) : depo.seciliZikir.gosterilecekOkunus,
+            altSatir: kilitAltSatiri
+        )
+
         if depo.ayarlar.otomatikSes {
             var ses = depo.ayarlar
             ses.sesAcik = true          // otomatik modun kendi anahtarı geçerli
@@ -420,8 +460,10 @@ struct OtomatikGorunum: View {
 
         switch kaynak {
         case .zikir:
-            // Hedefe varıldı; sürecek başka adım yok.
-            return false
+            // Devir bitti: özel titreşim ve dalga devri belli etti; metronom
+            // durmaz, bir sonraki devre akar (binlerce çekerken her 100'de
+            // durması istenmez).
+            return true
         case .vird:
             // Adım doldu: sonrakine geç ve sürmeye devam et. Son adımdıysa
             // virdSonraki() virdi tamamlar, o zaman da dururuz.
@@ -436,14 +478,21 @@ struct OtomatikGorunum: View {
             ritim.durdur()
             return
         }
+        Self.ritmiBaslat(ritim, depo)
+        // Başlayınca panel çekilsin, ekran sadeleşsin.
+        withAnimation(.easeOut(duration: 0.4).delay(0.6)) { panelAcik = false }
+    }
+
+    /// Ritmi ayarlardaki tempoyla başlatır; ses açıksa arka plana da hazırlar.
+    /// Hem ekrandaki düğme hem kilit ekranı buradan geçer.
+    private static func ritmiBaslat(_ ritim: Ritim, _ depo: ZikirDepo) {
         let hizlanma = depo.ayarlar.otomatikHizlanma
         ritim.baslat(
             tempo: depo.ayarlar.otomatikTempo,
             varis: hizlanma ? depo.ayarlar.otomatikVarisTempo : nil,
             hizlanmaSuresi: hizlanma ? depo.ayarlar.otomatikHizlanmaDakika * 60 : 0
         )
-        // Başlayınca panel çekilsin, ekran sadeleşsin.
-        withAnimation(.easeOut(duration: 0.4).delay(0.6)) { panelAcik = false }
+        if depo.ayarlar.otomatikSes { ArkaPlanRitim.paylasilan.basla() }
     }
 
     /// Ekrana vurulan ritmi tempoya çevirir.
