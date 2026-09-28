@@ -47,7 +47,6 @@ struct ZenGorunum: View {
     @State private var flickSayildi = false
     @State private var cikiliyor = false
     @State private var ipucuGoster = true
-    @State private var arkaSesAcik = false
     @State private var zikirSeciciAcik = false
     @State private var icsellestirmeAcik = false
     @State private var dalgaAyarAcik = false
@@ -122,9 +121,9 @@ struct ZenGorunum: View {
             }
             .ignoresSafeArea()
         }
+        .fonSesi()
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
-        .sheet(isPresented: $arkaSesAcik) { arkaSesSayfasi }
         .sheet(isPresented: $icsellestirmeAcik) { icsellestirmeSayfasi }
         .sheet(isPresented: $dalgaAyarAcik) { DalgaAyarSayfasi() }
         .sheet(isPresented: $zikirSeciciAcik) {
@@ -137,14 +136,10 @@ struct ZenGorunum: View {
             if kaynak == .vird { depo.virdiHazirla() }
             Haptik.paylasilan.hazirla()
             StokSesCalar.gerekirseHazirla(depo.ayarlar)
-            StokSesCalar.paylasilan.arkaBaslat(depo.ayarlar.zenArkaSes,
-                                               seviye: depo.ayarlar.zenArkaSeviye)
             UIApplication.shared.isIdleTimerDisabled = true
         }
         .onDisappear {
             haptikGorevi?.cancel()
-            // Fon sesi zen ekranına aittir; çıkınca susar.
-            StokSesCalar.paylasilan.arkaDurdur()
             Haptik.paylasilan.dalgaBitir()
             dalgalar.bosalt()
             UIApplication.shared.isIdleTimerDisabled = depo.ayarlar.ekranAcikKalsin
@@ -231,7 +226,9 @@ struct ZenGorunum: View {
     private var ustCubuk: some View {
         VStack {
             HStack {
-                arkaSesDugmesi
+                // Fon sesi sol üstte, ipucu gibi sönümlenmez: zen sırasında
+                // sesi kısmak isteyen ekrandan çıkmak zorunda kalmasın.
+                FonSesiDugmesi()
                 DalgaAyarDugmesi(acik: $dalgaAyarAcik)
                 Spacer()
                 if !icsellestirme.isEmpty { icsellestirmeDugmesi }
@@ -287,76 +284,6 @@ struct ZenGorunum: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-    }
-
-    /// Fon sesi düğmesi: sol üstte, ipucu gibi sönümlenmez — zen sırasında
-    /// sesi kısmak isteyen ekrandan çıkmak zorunda kalmasın.
-    private var arkaSesDugmesi: some View {
-        Button {
-            arkaSesAcik = true
-        } label: {
-            Image(systemName: depo.ayarlar.zenArkaSes == .kapali
-                  ? "speaker.slash" : "speaker.wave.2")
-                .font(.system(size: 15))
-                .foregroundStyle(tema.ucuncuMetin)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-    }
-
-    /// Fon sesi seçimi. Ayarlar ekranına gitmeye gerek kalmasın diye burada.
-    private var arkaSesSayfasi: some View {
-        NavigationStack {
-            List {
-                Group {
-                    Section {
-                        ForEach(ArkaSes.allCases) { ses in
-                            Button {
-                                depo.ayarlar.zenArkaSes = ses
-                                StokSesCalar.paylasilan.arkaBaslat(ses, seviye: depo.ayarlar.zenArkaSeviye)
-                                Haptik.paylasilan.secim()
-                            } label: {
-                                HStack {
-                                    Text(ses.baslik).foregroundStyle(tema.metin)
-                                    Spacer()
-                                    if depo.ayarlar.zenArkaSes == ses {
-                                        Image(systemName: "checkmark").foregroundStyle(tema.vurgu)
-                                    }
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    } header: {
-                        Text("Fon sesi")
-                    } footer: {
-                        Text("Kayıt dikişsiz döngü olacak şekilde üretildi; sonu başına bağlanır, kesinti duyulmaz.")
-                    }
-
-                    if depo.ayarlar.zenArkaSes != .kapali {
-                        Section("Seviye") {
-                            Slider(value: $depo.ayarlar.zenArkaSeviye, in: 0...1) { editing in
-                                if !editing {
-                                    StokSesCalar.paylasilan.arkaSeviye(depo.ayarlar.zenArkaSeviye)
-                                }
-                            }
-                            .onChange(of: depo.ayarlar.zenArkaSeviye) { _, yeni in
-                                StokSesCalar.paylasilan.arkaSeviye(yeni)
-                            }
-                        }
-                    }
-                }
-                .temaliSatir(tema)
-            }
-            .temaliListe(tema)
-            .navigationTitle("Fon sesi")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Kapat") { arkaSesAcik = false }
-                }
-            }
-        }
-        .presentationDetents([.medium])
     }
 
     private var ipucuKatmani: some View {

@@ -215,6 +215,9 @@ struct HedefEkleGorunum: View {
 
     @State private var secilenZikir: Zikir?
     @State private var adet = 100
+    /// Adet alanında yazılan metin. Ayrı tutuluyor ki alan silinip yeniden
+    /// yazılırken araya "1" girmesin; geçerli her sayı `adet`e işlenir.
+    @State private var adetYazisi = "100"
     @State private var duzen: HedefDuzeni = .gun
     @State private var seciciAcik = false
 
@@ -269,14 +272,22 @@ struct HedefEkleGorunum: View {
                         }
                         .pickerStyle(.segmented)
 
-                        Stepper(value: $adet, in: 1...1_000_000, step: adetAdimi) {
+                        Stepper(value: $adet, in: 1...Self.enFazlaAdet, step: adetAdimi) {
                             HStack {
                                 Text("Adet")
                                 Spacer()
-                                Text("\(adet)")
+                                // Elle yazılabilir; artı/eksi büyük sayılarda adımı büyütür.
+                                TextField("Adet", text: $adetYazisi)
+                                    .keyboardType(.numberPad)
+                                    .multilineTextAlignment(.trailing)
                                     .font(.body.monospacedDigit().weight(.medium))
                                     .foregroundStyle(tema.vurgu)
+                                    .frame(maxWidth: 150)
                             }
+                        }
+                        .onChange(of: adetYazisi) { _, yeni in adetYazildi(yeni) }
+                        .onChange(of: adet) { _, yeni in
+                            if Int(adetYazisi) != yeni { adetYazisi = "\(yeni)" }
                         }
 
                         ScrollView(.horizontal, showsIndicators: false) {
@@ -302,8 +313,8 @@ struct HedefEkleGorunum: View {
                     } header: {
                         Text("Ne kadar")
                     } footer: {
-                        Text("Dönem hedefi. Zikrin kendi hedefi (bir oturumda kaç çekilecek) "
-                             + "zikir kartından ayarlanır.")
+                        Text("Dönem hedefi. Zikrin kendi devri (bir turda kaç çekilecek) "
+                             + "sayaç ekranından ayarlanır.")
                     }
                 }
                 .temaliSatir(tema)
@@ -337,13 +348,32 @@ struct HedefEkleGorunum: View {
         }
     }
 
+    /// Bir dönem hedefinin üst sınırı: bir milyar.
+    private static let enFazlaAdet = 1_000_000_000
+
+    /// Yazılan metni `adet`e işler: yalnızca rakam, en fazla bir milyar.
+    /// Boşken ya da 0 iken `adet` son geçerli değerinde kalır.
+    private func adetYazildi(_ yeni: String) {
+        let rakamlar = String(yeni.filter(\.isNumber).prefix(10))
+        if rakamlar != yeni { adetYazisi = rakamlar; return }
+        guard let sayi = Int(rakamlar), sayi > 0 else { return }
+        if sayi > Self.enFazlaAdet {
+            adetYazisi = "\(Self.enFazlaAdet)"
+            return
+        }
+        adet = sayi
+    }
+
     /// Büyük sayılarda tek tek artırmak eziyet olur.
     private var adetAdimi: Int {
         switch adet {
-        case ..<100:    return 1
-        case ..<1000:   return 10
-        case ..<10000:  return 100
-        default:        return 1000
+        case ..<100:         return 1
+        case ..<1000:        return 10
+        case ..<10000:       return 100
+        case ..<100_000:     return 1000
+        case ..<1_000_000:   return 10_000
+        case ..<10_000_000:  return 100_000
+        default:             return 1_000_000
         }
     }
 

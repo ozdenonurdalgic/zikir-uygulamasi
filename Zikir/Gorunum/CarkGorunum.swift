@@ -418,6 +418,7 @@ struct CarkGorunum: View {
             ustCubuk
             ipucuKatmani.allowsHitTesting(false)
         }
+        .fonSesi()
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .sheet(isPresented: $zikirSeciciAcik) {
@@ -846,6 +847,7 @@ struct CarkGorunum: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Taşın ağırlığı ve sesi")
+                FonSesiDugmesi()
                 Spacer()
                 if metinUzun {
                     Button {

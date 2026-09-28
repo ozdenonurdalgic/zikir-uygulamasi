@@ -9,6 +9,7 @@ struct VirdGorunum: View {
     @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
 
+    @State private var fonSesiAcik = false
     @State private var notlarAcik = false
     @State private var sifirlaSorusu = false
     @State private var adimListesiAcik = false
@@ -60,6 +61,15 @@ struct VirdGorunum: View {
         .navigationTitle(vird.baslik)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    fonSesiAcik = true
+                    Haptik.paylasilan.secim()
+                } label: {
+                    Image(systemName: depo.ayarlar.zenArkaSes == .kapali ? "speaker.slash" : "speaker.wave.2")
+                }
+                .accessibilityLabel("Fon sesi")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     otomatikAcik = true
@@ -143,6 +153,8 @@ struct VirdGorunum: View {
         } message: {
             Text("Bugünkü ilerleme sıfırlanır. Çekilen zikirler istatistiklerde kalır.")
         }
+        .fonSesi()
+        .sheet(isPresented: $fonSesiAcik) { FonSesiSayfasi() }
         .onAppear {
             depo.virdiHazirla()
             Haptik.paylasilan.hazirla()

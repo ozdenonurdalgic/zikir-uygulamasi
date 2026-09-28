@@ -49,6 +49,7 @@
 		C014C45DC0B3BE968296BEB9 /* Haptik.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47BC15C09AD180D2ED9BFE31 /* Haptik.swift */; };
 		C517BF144252A5A29FB5766B /* GunGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96280051097434BC351F54A4 /* GunGorunum.swift */; };
 		DCD535EB1FFE1AC0710DDB0D /* IstatistikGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C18F430EAA7020CF3AC742E /* IstatistikGorunum.swift */; };
+		1FE9DCE5524EED481FA88A07 /* FonSesi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B8CD5FFDE231F573D2E1753 /* FonSesi.swift */; };
 		C7ACB1899245EF7DB7B6A5F4 /* SonradanEkleGorunum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 772002AF4B1A940AA2924452 /* SonradanEkleGorunum.swift */; };
 		FEC7FBBAADC950E9DFCB9990 /* ZikirDepo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EB089C3731AC1DD81E18687 /* ZikirDepo.swift */; };
 /* End PBXBuildFile section */
@@ -94,6 +95,7 @@
 		8CCF6429A7B0091DBF569D4A /* HazirZikirler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HazirZikirler.swift; sourceTree = "<group>"; };
 		96280051097434BC351F54A4 /* GunGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GunGorunum.swift; sourceTree = "<group>"; };
 		9C18F430EAA7020CF3AC742E /* IstatistikGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IstatistikGorunum.swift; sourceTree = "<group>"; };
+		6B8CD5FFDE231F573D2E1753 /* FonSesi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FonSesi.swift; sourceTree = "<group>"; };
 		772002AF4B1A940AA2924452 /* SonradanEkleGorunum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SonradanEkleGorunum.swift; sourceTree = "<group>"; };
 		A94CEE9194855F6225FD5F35 /* Bilesenler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bilesenler.swift; sourceTree = "<group>"; };
 		E8E917A52FA69CC7B24D78E6 /* Ayarlar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ayarlar.swift; sourceTree = "<group>"; };
@@ -166,6 +168,7 @@
 				2502D20003D8A4DFBC4D0F60 /* HedeflerGorunum.swift */,
 				96280051097434BC351F54A4 /* GunGorunum.swift */,
 				9C18F430EAA7020CF3AC742E /* IstatistikGorunum.swift */,
+				6B8CD5FFDE231F573D2E1753 /* FonSesi.swift */,
 				772002AF4B1A940AA2924452 /* SonradanEkleGorunum.swift */,
 				7B96E0E7A949E41CF2777108 /* KokGorunum.swift */,
 				521F89E7335A931609C9F6BC /* OtomatikGorunum.swift */,
@@ -305,6 +308,7 @@
 				6D8733F4C5BAA116216E1C1A /* IsikDalgasi.metal in Sources */,
 				BDAD8F0AB7336FA4FAFC05F4 /* HakkindaGorunum.swift in Sources */,
 				DCD535EB1FFE1AC0710DDB0D /* IstatistikGorunum.swift in Sources */,
+				1FE9DCE5524EED481FA88A07 /* FonSesi.swift in Sources */,
 				C7ACB1899245EF7DB7B6A5F4 /* SonradanEkleGorunum.swift in Sources */,
 				AE0E92F7A40EC1A1C94466D9 /* KokGorunum.swift in Sources */,
 				B7A484CC189CDFFC683F28AD /* SayacGorunum.swift in Sources */,

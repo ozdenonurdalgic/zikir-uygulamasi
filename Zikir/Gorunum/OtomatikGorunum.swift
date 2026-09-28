@@ -104,7 +104,8 @@ struct OtomatikGorunum: View {
 
             // Zen'deki gibi: köşede soluk bir düğme, ekranın sadeliğini bozmadan.
             VStack {
-                HStack {
+                HStack(spacing: 0) {
+                    FonSesiDugmesi()
                     DalgaAyarDugmesi(acik: $dalgaAyarAcik)
                     Spacer()
                 }
@@ -132,6 +133,7 @@ struct OtomatikGorunum: View {
             }
             .ignoresSafeArea()
         }
+        .fonSesi()
         .statusBarHidden(true)
         .sheet(isPresented: $dalgaAyarAcik) { DalgaAyarSayfasi() }
         .persistentSystemOverlays(.hidden)

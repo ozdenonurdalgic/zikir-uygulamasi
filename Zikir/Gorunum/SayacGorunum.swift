@@ -11,6 +11,8 @@ struct SayacGorunum: View {
     @State private var carkAcik = false
     @State private var otomatikAcik = false
     @State private var sonradanEkleAcik = false
+    @State private var ayarlarAcik = false
+    @State private var fonSesiAcik = false
     @State private var manuelHedefAcik = false
     @State private var manuelHedefMetni = ""
 
@@ -52,56 +54,74 @@ struct SayacGorunum: View {
                 // kapanınca bu ekrana dönülür.
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
+                        fonSesiAcik = true
+                        Haptik.paylasilan.secim()
+                    } label: {
+                        Image(systemName: depo.ayarlar.zenArkaSes == .kapali ? "speaker.slash" : "speaker.wave.2")
+                    }
+                    .accessibilityLabel("Fon sesi")
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
                         sonradanEkleAcik = true
                         Haptik.paylasilan.secim()
                     } label: {
                         Label("Sonradan ekle", systemImage: "plus")
                     }
                 }
+                // Modlar tek menüde. Ayrı ayrı dururken büyük yazı boyutunda
+                // çubuğa sığmıyor, iOS fazlasını "•••" altına topluyordu ve
+                // ayarlar oraya düşünce açılmıyordu.
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        otomatikAcik = true
-                        Haptik.paylasilan.secim()
+                    Menu {
+                        Button {
+                            otomatikAcik = true
+                        } label: {
+                            Label("Metronom", systemImage: "metronome")
+                        }
+                        Button {
+                            zenAcik = true
+                        } label: {
+                            Label("Zen", systemImage: "water.waves")
+                        }
+                        Button {
+                            carkAcik = true
+                        } label: {
+                            Label("Taş", systemImage: "gearshape.2")
+                        }
+                        Divider()
+                        // Boş (metinsiz) sayaç. Listede "Serbest sayaç" olarak da
+                        // duruyor ama orada aranması gerekiyordu.
+                        Button {
+                            depo.acikOturumlariKapat()
+                            depo.seciliZikirID = depo.seciliZikirID == "temel-serbest"
+                                ? "temel-subhanallah" : "temel-serbest"
+                            Haptik.paylasilan.secim()
+                        } label: {
+                            Label(depo.seciliZikirID == "temel-serbest" ? "Zikre dön" : "Serbest sayaç",
+                                  systemImage: depo.seciliZikirID == "temel-serbest"
+                                    ? "circle.inset.filled" : "circle.dashed")
+                        }
                     } label: {
-                        Image(systemName: "metronome")
+                        Image(systemName: "square.stack.3d.up")
                     }
+                    .accessibilityLabel("Modlar")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    // Düz düğme + navigationDestination: araç çubuğundaki
+                    // NavigationLink, yanında sayfa açan başka düğmeler varken
+                    // dokunuşa yanıt vermeyebiliyordu.
                     Button {
-                        zenAcik = true
-                        Haptik.paylasilan.secim()
+                        ayarlarAcik = true
                     } label: {
-                        Image(systemName: "water.waves")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        carkAcik = true
-                        Haptik.paylasilan.secim()
-                    } label: {
-                        Image(systemName: "gearshape.2")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    // Boş (metinsiz) sayaç. Listede "Serbest sayaç" olarak da
-                    // duruyor ama orada aranması gerekiyordu; tek dokunuşla
-                    // geçilebilsin diye buraya da kondu.
-                    Button {
-                        depo.acikOturumlariKapat()
-                        depo.seciliZikirID = depo.seciliZikirID == "temel-serbest"
-                            ? "temel-subhanallah" : "temel-serbest"
-                        Haptik.paylasilan.secim()
-                    } label: {
-                        Image(systemName: depo.seciliZikirID == "temel-serbest"
-                              ? "circle.inset.filled" : "circle.dashed")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink { AyarlarGorunum() } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
+                    .accessibilityLabel("Ayarlar")
                 }
             }
+            .fonSesi()
+            .navigationDestination(isPresented: $ayarlarAcik) { AyarlarGorunum() }
+            .sheet(isPresented: $fonSesiAcik) { FonSesiSayfasi() }
             .fullScreenCover(isPresented: $otomatikAcik) {
                 OtomatikGorunum()
                     .environmentObject(depo)

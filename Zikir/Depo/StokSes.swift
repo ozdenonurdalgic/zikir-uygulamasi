@@ -305,6 +305,21 @@ final class StokSesCalar {
         if arkaCalar?.isPlaying == false { arkaCalar?.play() }
     }
 
+    /// Bütün modların ortak fon sesi: her ekran görünürken ister, kaybolurken
+    /// bırakır; ses son istek kalkınca susar. Sayaçtan zen'e geçerken ses
+    /// kesilmesin, zen'den dönünce de sürsün diye (bkz. `Gorunum/FonSesi.swift`).
+    private var fonIstekleri = 0
+
+    func fonIste(_ ses: ArkaSes, seviye: Double) {
+        fonIstekleri += 1
+        arkaBaslat(ses, seviye: seviye)
+    }
+
+    func fonBirak() {
+        fonIstekleri = max(0, fonIstekleri - 1)
+        if fonIstekleri == 0 { arkaDurdur() }
+    }
+
     func arkaSeviye(_ seviye: Double) {
         arkaCalar?.volume = Float(seviye)
     }
