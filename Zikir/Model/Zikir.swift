@@ -145,8 +145,14 @@ struct Oturum: Identifiable, Codable, Hashable {
     var hedef: Int
     var baslangic: Date
     var bitis: Date
+    /// Uygulama dışında çekilip sonradan eklendi mi (bkz. `ZikirDepo.sonradanEkle`).
+    /// İsteğe bağlı: eski kayıtlarda bu alan yok, `nil` okunur.
+    var elle: Bool? = nil
+    /// Sonradan eklenirken sayaca da işlendi mi — silinince oradan da düşülsün diye.
+    var sayacaEklendi: Bool? = nil
 
     var hedefeUlasti: Bool { hedef > 0 && adet >= hedef }
+    var elleMi: Bool { elle == true }
     var sure: TimeInterval { max(0, bitis.timeIntervalSince(baslangic)) }
 }
 

@@ -5,6 +5,7 @@ struct IstatistikGorunum: View {
     @Environment(\.tema) private var tema
     @EnvironmentObject private var depo: ZikirDepo
     @State private var aralik: Aralik = .otuzGun
+    @State private var ekleAcik = false
 
     enum Aralik: String, CaseIterable, Identifiable {
         case yediGun = "7 gün"
@@ -40,6 +41,18 @@ struct IstatistikGorunum: View {
             .listStyle(.insetGrouped)
             .temaliListe(tema)
             .navigationTitle("İstatistik")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        ekleAcik = true
+                    } label: {
+                        Label("Kayıt ekle", systemImage: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $ekleAcik) {
+                SonradanEkleGorunum(zikirID: depo.seciliZikirID)
+            }
         }
     }
 
@@ -167,7 +180,7 @@ struct IstatistikGorunum: View {
     // MARK: - Geçmiş
 
     private var gecmisBolumu: some View {
-        Section("Son oturumlar") {
+        Section {
             ForEach(depo.oturumlar.prefix(15)) { oturum in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -182,7 +195,11 @@ struct IstatistikGorunum: View {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("\(oturum.adet)")
                             .font(.subheadline.monospacedDigit().weight(.medium))
-                        if oturum.hedefeUlasti {
+                        if oturum.elleMi {
+                            Label("elle", systemImage: "pencil")
+                                .font(.caption2)
+                                .foregroundStyle(tema.ikincilMetin)
+                        } else if oturum.hedefeUlasti {
                             Label("hedef", systemImage: "checkmark.seal.fill")
                                 .font(.caption2)
                                 .foregroundStyle(.green)
@@ -193,7 +210,20 @@ struct IstatistikGorunum: View {
                         }
                     }
                 }
+                .swipeActions {
+                    if oturum.elleMi {
+                        Button(role: .destructive) {
+                            depo.elleKaydiSil(oturum)
+                        } label: {
+                            Label("Sil", systemImage: "trash")
+                        }
+                    }
+                }
             }
+        } header: {
+            Text("Son oturumlar")
+        } footer: {
+            Text("✎ elle: sonradan eklenen kayıt. Yanlışsa sola kaydırıp silebilirsin; o günün toplamından düşer.")
         }
     }
 

@@ -10,6 +10,7 @@ struct SayacGorunum: View {
     @State private var zenAcik = false
     @State private var carkAcik = false
     @State private var otomatikAcik = false
+    @State private var sonradanEkleAcik = false
     @State private var manuelHedefAcik = false
     @State private var manuelHedefMetni = ""
 
@@ -47,6 +48,16 @@ struct SayacGorunum: View {
             .navigationTitle("Tesbih")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Sonradan ekleme: istatistikteki "+" ile aynı sayfa. Sayfa
+                // kapanınca bu ekrana dönülür.
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        sonradanEkleAcik = true
+                        Haptik.paylasilan.secim()
+                    } label: {
+                        Label("Sonradan ekle", systemImage: "plus")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         otomatikAcik = true
@@ -108,6 +119,9 @@ struct SayacGorunum: View {
                     .environmentObject(depo)
                     .environment(\.tema, depo.ayarlar.tema)
                     .preferredColorScheme(depo.ayarlar.tema.renkSemasi)
+            }
+            .sheet(isPresented: $sonradanEkleAcik) {
+                SonradanEkleGorunum(zikirID: zikir.id)
             }
             .sheet(isPresented: $seciciAcik) {
                 ZikirSeciciGorunum { secilen in
@@ -380,6 +394,13 @@ struct SayacGorunum: View {
                             Text("Ebced · \(zikir.ebced)").tag(zikir.ebced)
                         }
                         Text("Serbest").tag(0)
+                    }
+                    Divider()
+                    Divider()
+                    Button {
+                        sonradanEkleAcik = true
+                    } label: {
+                        Label("Sonradan ekle…", systemImage: "plus.circle")
                     }
                     Divider()
                     Button("Manuel gir…") {

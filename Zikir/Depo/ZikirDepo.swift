@@ -279,6 +279,52 @@ final class ZikirDepo: ObservableObject {
         oturumBaslangici[zikir.id] = nil
     }
 
+    // MARK: - Sonradan ekleme
+
+    /// Uygulama dışında çekilenleri (tespihle, uygulamayı açmayı unutarak)
+    /// sonradan kaydeder. Adet seçilen günün kaydına yazılır; istatistik, gün
+    /// serisi ve Hedeflerim oradan hesaplandığı için kendiliğinden güncellenir.
+    /// `sayacaEkle` açıksa sayaç da o kadar ilerler (kaldığı yerden devam).
+    /// Kayıt, istatistikte ayrı görünsün ve geri alınabilsin diye `elle`
+    /// işaretli bir oturum olarak da tutulur.
+    func sonradanEkle(_ zikir: Zikir, adet: Int, tarih: Date, sayacaEkle: Bool) {
+        guard adet > 0 else { return }
+        let anahtar = gunAnahtari(tarih)
+        var gun = gunlukler[anahtar] ?? [:]
+        gun[zikir.id] = (gun[zikir.id] ?? 0) + adet
+        gunlukler[anahtar] = gun
+        if sayacaEkle { sayaclar[zikir.id] = sayac(zikir.id) + adet }
+
+        let takvim = Calendar.current
+        let an = takvim.isDateInToday(tarih)
+            ? Date()
+            : takvim.date(bySettingHour: 12, minute: 0, second: 0, of: tarih) ?? tarih
+        var kayit = Oturum(zikirID: zikir.id, zikirAdi: zikir.okunus, adet: adet,
+                           hedef: zikir.hedef, baslangic: an, bitis: an)
+        kayit.elle = true
+        kayit.sayacaEklendi = sayacaEkle
+        // Liste yeniden eskiye; geçmiş bir güne eklenen kayıt kendi yerine girer.
+        let yer = oturumlar.firstIndex { $0.bitis < an } ?? oturumlar.endIndex
+        oturumlar.insert(kayit, at: yer)
+        if oturumlar.count > 300 { oturumlar = Array(oturumlar.prefix(300)) }
+        kaydetGecikmeli()
+    }
+
+    /// Sonradan eklenmiş bir kaydı geri alır: o günün toplamından ve
+    /// (eklenirken işlendiyse) sayaçtan düşer.
+    func elleKaydiSil(_ kayit: Oturum) {
+        guard kayit.elleMi, let i = oturumlar.firstIndex(where: { $0.id == kayit.id }) else { return }
+        let anahtar = gunAnahtari(kayit.bitis)
+        var gun = gunlukler[anahtar] ?? [:]
+        gun[kayit.zikirID] = max(0, (gun[kayit.zikirID] ?? 0) - kayit.adet)
+        gunlukler[anahtar] = gun
+        if kayit.sayacaEklendi == true {
+            sayaclar[kayit.zikirID] = max(0, sayac(kayit.zikirID) - kayit.adet)
+        }
+        oturumlar.remove(at: i)
+        kaydetGecikmeli()
+    }
+
     /// Ekrandan çıkarken açık oturumu kapatmak için.
     func acikOturumlariKapat() {
         for (id, _) in oturumBaslangici {
