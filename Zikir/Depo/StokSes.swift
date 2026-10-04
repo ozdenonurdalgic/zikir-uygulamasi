@@ -341,10 +341,10 @@ final class StokSesCalar {
 
     private static func url(_ ad: String) -> URL? {
         for uzanti in uzantilar {
-            if let u = Bundle.main.url(forResource: ad, withExtension: uzanti, subdirectory: "Sesler") {
+            if let u = Bundle(for: ZikirDepo.self).url(forResource: ad, withExtension: uzanti, subdirectory: "Sesler") {
                 return u
             }
-            if let u = Bundle.main.url(forResource: ad, withExtension: uzanti) {
+            if let u = Bundle(for: ZikirDepo.self).url(forResource: ad, withExtension: uzanti) {
                 return u
             }
         }

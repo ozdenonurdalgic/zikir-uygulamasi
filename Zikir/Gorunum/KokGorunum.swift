@@ -4,7 +4,11 @@ import SwiftUI
 /// sekmenin değişebilmesi için paylaşılan küçük bir durum nesnesi.
 @MainActor
 final class Yonlendirme: ObservableObject {
-    @Published var sekme: KokGorunum.Sekme = .sayac
+    /// Uygulama kapatılıp açılınca aynı sekmeden devam edilsin.
+    @Published var sekme: KokGorunum.Sekme =
+        KokGorunum.Sekme(rawValue: UserDefaults.standard.string(forKey: "zikir.sekme") ?? "") ?? .sayac {
+        didSet { UserDefaults.standard.set(sekme.rawValue, forKey: "zikir.sekme") }
+    }
 }
 
 struct KokGorunum: View {
@@ -12,7 +16,7 @@ struct KokGorunum: View {
     @StateObject private var yonlendirme = Yonlendirme()
     @Environment(\.scenePhase) private var asama
 
-    enum Sekme: Hashable { case sayac, zikirler, gun, hedefler, istatistik }
+    enum Sekme: String, Hashable { case sayac, zikirler, gun, hedefler, istatistik }
 
     var body: some View {
         TabView(selection: $yonlendirme.sekme) {

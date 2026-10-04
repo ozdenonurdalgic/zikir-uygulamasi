@@ -31,7 +31,7 @@ struct IsikDalgalari: View {
                     let nabiz = Float(exp(-max(0, simdi.timeIntervalSince(sonVurus)) * 2.8))
                     GeometryReader { olcu in
                         Rectangle()
-                            .colorEffect(ShaderLibrary.isikDalgasi(
+                            .colorEffect(ShaderLibrary.bundle(Bundle(for: ZikirDepo.self)).isikDalgasi(
                                 .float2(olcu.size),
                                 .float(zaman),
                                 .float(nabiz),

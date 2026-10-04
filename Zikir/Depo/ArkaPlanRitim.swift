@@ -93,7 +93,7 @@ final class ArkaPlanRitim {
 
     /// Kilit ekranındaki görsel: uygulamanın logosu (`Assets/Logo`).
     private lazy var kapak: MPMediaItemArtwork? = {
-        guard let logo = UIImage(named: "Logo") else { return nil }
+        guard let logo = UIImage(named: "Logo", in: Bundle(for: ZikirDepo.self), with: nil) else { return nil }
         return MPMediaItemArtwork(boundsSize: logo.size) { _ in logo }
     }()
 
