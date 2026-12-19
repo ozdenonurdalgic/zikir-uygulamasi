@@ -1,3 +1,17 @@
+# Zikir (iOS)
+
+An offline dhikr (prayer bead) counter for iOS, written in SwiftUI. Includes the 99 Names of God, post-prayer tasbih, morning and evening remembrances, daily litanies, an abjad numeral calculator and usage statistics.
+
+- **Two counting modes:** tap anywhere, or swipe up and down (one swipe counts once).
+- **Custom haptics** built with CoreHaptics: adjustable strength and several "milestone" patterns.
+- No dependencies, no network access, no permissions; data stays on the device.
+- An Android version built natively in Kotlin / Jetpack Compose: [zikir-android](https://github.com/ozdenonurdalgic/zikir-android). Both apps show the same content, generated from one source.
+
+**Tech:** Swift, SwiftUI, CoreHaptics · iOS 17+
+
+---
+*Türkçe açıklama aşağıda.*
+
 # Zikir — iOS zikirmatik
 
 SwiftUI ile yazılmış, çevrimdışı çalışan zikirmatik. Esmâü'l-Hüsnâ, namaz tesbihatı,
